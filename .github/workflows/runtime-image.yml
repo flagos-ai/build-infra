@@ -181,6 +181,10 @@ jobs:
 
       - name: Build runtime image
         if: ${{ !inputs.record_only }}
+        # Via env, never inlined into the script: a value that names
+        # $LD_LIBRARY_PATH would be expanded by this shell before docker sees it.
+        env:
+          RUNTIME_ENV: ${{ matrix.runtime_env }}
         run: |
           flaggems_ver="${{ inputs.flaggems }}"
           [[ -z "$flaggems_ver" ]] && flaggems_ver="${{ matrix.flaggems_version }}"
@@ -256,7 +260,7 @@ jobs:
             --build-arg "TRITON_EXTRA_PKGS=${{ matrix.triton_extra_pkgs }}" \
             --build-arg "INCLUDE_TESTS=false" \
             --build-arg "FLAGGEMS_VERSION=${flaggems_ver}" \
-            --build-arg "RUNTIME_ENV=${{ matrix.runtime_env }}" \
+            --build-arg "RUNTIME_ENV=${RUNTIME_ENV}" \
             -t "${image_tag}" \
             -f runtime/Containerfile runtime/
 
