@@ -52,6 +52,10 @@ To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<v
 
 Pass `-e FLAGGEMS_VERSION=<version>` to `docker run` to install that FlagGems release before the application starts — no rebuild. `-e FLAGGEMS_VERSION=latest` takes the newest build on the **daily** line instead, which leads the next release; it is the newest on that line, not the newest compared to what the image already carries. The wheel is about 13 MB and is fetched once per container. An in-container install keeps the rest of the stack as built, and a request that cannot be met stops the container rather than starting on a different FlagGems.
 
+## Environment
+
+- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH`
+
 ## Launch
 
 **With the container toolkit** *(optional)*:

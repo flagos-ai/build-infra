@@ -74,6 +74,10 @@ title: "kunlunxin-xre5.37.1"
 
 给 `docker run` 传入 `-e FLAGGEMS_VERSION=<版本>`，即可在应用启动前装上该 FlagGems 发布版，无需重建镜像。`-e FLAGGEMS_VERSION=latest` 取的是**每日线**上的最新构建（领先于下一个发布版）：它是「每日线最新」，不与镜像里已有的版本比较。wheel 约 13 MB，每个容器只取一次。容器内安装会保持其余依赖与构建时一致；请求装不上时容器直接起不来，而不是带着另一个 FlagGems 启动。
 
+## 环境变量
+
+- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH`
+
 ## 启动
 
 **使用容器工具包** *(可选)*：
