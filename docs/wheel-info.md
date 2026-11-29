@@ -110,13 +110,16 @@
   一条记录一个标量组合；同一版本在第二个平台发布时新增一条记录，而不是把
   平台值追加进已有记录——拼接出来的组合（`cp312` 配 `aarch64`、`any` 配
   `linux_x86_64`）描述的是不存在的产物。
-- **`pypi_index` 唯一可多值。** 只有一个发布通道时为字符串，多个通道时为列表且
-  `flagos-pypi-hosted` 排首位。其它三个机器字段恒定单值。
-- **`pypi_index` 面向官网抓取程序：一个 wheel 一个下载地址。** 它记的是用户实际
-  下载的那个索引，vendor 索引上的副本属于内部分发便利，不进这个字段。与厂商
-  torch 版本无关的包（如 `megatron-core`）发到 `flagos-pypi-hosted`；
-  `configs.yaml wheel_hosted_publishers` 按 `(python, arch)` 指定由哪个后端推
-  送，避免同名文件互相覆盖。
+- **`pypi_index` 是标量：一个 wheel 一个下载地址。** 它记的是官网抓取程序使用的
+  那一个索引，不是发布到过的所有索引——发布到哪些索引和对外提供哪个下载地址是
+  两回事。与 python 版本、硬件体系结构相关而与厂商无关的包发到
+  `flagos-pypi-hosted`；按 vendor/backend 分别打包的包发到各自的 vendor 索引，
+  此时该索引就是它的 `pypi_index`。`configs.yaml wheel_hosted_publishers` 按
+  `(python, arch)` 指定由哪个后端推送 hosted，避免同名文件互相覆盖。
+- **三类 wheel 不进目录**：repacked 的 wheel（如 `vllm`，只发 per-vendor 索引
+  供内部使用，不对外二次分发）、daily 构建、以及从分支 head 打包的 wheel
+  （版本里带 `.devN` 或 `+g<sha>…` 的提交标识）。`record` 遇到这些事件跳过并打
+  note，不写行、不产生提交。
 - **manifest 中的 `pkg` 是目录中的包名，不是 wheel 文件名。** 文件名不足以
   推出包名（`vllm_plugin_fl` 对应目录名 `vllm-plugin-fl`，`sglang_fl` 对应
   `sglang-fl`），因此包名由各发布步骤显式给出。

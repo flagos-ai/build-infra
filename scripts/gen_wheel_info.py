@@ -16,11 +16,13 @@
 
 """Record wheel publish events into ``packaging/packages.yaml``.
 
-``packaging/packages.yaml`` is the wheel package catalog, and it is its own
-record of what was published: each version row's ``pypi_index`` / ``python`` /
-``os`` / ``arch`` are the union of the publish events that produced it. The
-human copy — package order, ``short_name``, and the per-version ``desc_zh`` /
-``desc_en`` / ``notes`` / ``notes_en`` — is hand-written, edited in place.
+``packaging/packages.yaml`` is the wheel package catalog: each version row's
+``python`` / ``os`` / ``arch`` describe the wheel those events published, and
+``pypi_index`` names the one lane the site links to. Where a build publishes and
+which lane we advertise are separate facts — a release may fan out to every
+vendor index for convenience and still be advertised on one. The human copy —
+package order, ``short_name``, and the per-version ``desc_zh`` / ``desc_en`` /
+``notes`` / ``notes_en`` — is hand-written, edited in place.
 
 So the publish step of every wheel workflow (the single source of truth for what
 exists) appends one line to a manifest, and ``record`` merges those lines into
@@ -31,7 +33,7 @@ duplicating it, which is what makes a re-run of a publish a no-op — no commit,
 no PR. A version nobody has described yet gets a stub row and a printed note,
 so the record PR shows a reviewer what still needs writing.
 
-Events only, never full revalidation: a row is the union of the events that
+Events only, never full revalidation: a row keeps the platform of the events that
 produced it, and an event that was later superseded is kept.
 
 The catalog's other top-level key, ``sources``, records where each package's
@@ -90,18 +92,27 @@ _OS_ARCH = {
     "any": ("any", "any"),
 }
 
-# Canonical sort order for one pypi_index list: `flagos-pypi-hosted` first, then
-# alphabetical. Fixed so a render is deterministic whichever order events arrived
-# in. python/os/arch are scalars now, so they need no order.
+# The lane a wheel is advertised on. Publishing and advertising are two
+# different facts: a release may fan out to every vendor index for convenience,
+# while the site links to exactly one download. Daily wheels are not catalogued
+# at all, so `flagos-pypi-daily` never designates a row.
+_ADVERTISED_LANE = "flagos-pypi-hosted"
+
+# Repacked upstream products: rebuilt for internal use, distributed only on the
+# vendor indexes, never a download the site offers.
+_REPACKED_PACKAGES = ("vllm", "sglang")
+
+# setuptools-scm's branch-head encodings: a commit local (`+g<sha7>`, sometimes
+# with `.d<date>`) and the `.devN` marker.
+_BRANCH_HEAD_RE = re.compile(r"\.dev\d|(?:^|\+)g[0-9a-f]{7}(?:\.|$)|\.d\d{8}")
 
 # A version row's key order. A row created here has to match what a hand-written
 # one looks like, or the merge would silently reformat the file around it.
 _ROW_KEYS = ("version", "pypi_index", "desc_zh", "desc_en", "notes", "notes_en",
              "python", "os", "arch")
-# Machine fields the record may write. python/os/arch are scalars because a row
-# is one wheel: several values there would describe a product that does not
-# exist (an aarch64 wheel on every index). Only pypi_index may hold a list —
-# the same bytes hosted on several lanes.
+# Machine fields the record may write. All four are scalars because a row is one
+# wheel: several python/os/arch values would describe a product that does not
+# exist, and several indexes would describe lanes nobody links to.
 _MACHINE_FIELDS = ("pypi_index", "python", "os", "arch")
 
 
@@ -143,10 +154,18 @@ def _manifest_rows(manifest: Path) -> list[tuple[str, str, str, str]]:
     return rows
 
 
-def _canonical_indexes(indexes) -> str | list[str]:
-    """One lane renders as a plain string, several as a leading-hosted list."""
-    out = sorted(set(indexes), key=lambda i: (i != "flagos-pypi-hosted", i))
-    return out[0] if len(out) == 1 else out
+def _advertised_index(lanes, current: str) -> str:
+    """The one lane the site links to, out of every lane a wheel sits on.
+
+    No hosted copy and several vendor copies means the link is a decision, not
+    a derivation: the row keeps what it already had and the reviewer sets it.
+    """
+    lanes = {i for i in lanes if i}
+    if _ADVERTISED_LANE in lanes:
+        return _ADVERTISED_LANE
+    if len(lanes) == 1:
+        return next(iter(lanes))
+    return current or ""
 
 
 def _as_list(value) -> list[str]:
@@ -158,17 +177,23 @@ def _as_list(value) -> list[str]:
 
 
 def _merge_event(row: dict, index: str, py: str, os_: str, arch: str) -> bool:
-    """Union one publish event's index into a row; True if changed.
+    """Merge one publish event into a row; True if changed.
 
-    The row is one wheel (version + python + os + arch), so the only thing an
-    event can contribute is another lane carrying the same bytes. Unchanged
-    means the event was already recorded — that is the whole idempotency story,
-    so it has to be answered by comparing the row, not by remembering the event
-    somewhere else.
+    The row is one wheel (version + python + os + arch) and carries the single
+    lane it is advertised on. An event from any other lane leaves the row
+    alone — the bytes being copied to a vendor index does not move the download
+    link. Unchanged means the event was already recorded, which is the whole
+    idempotency story.
     """
-    indexes = _as_list(row.get("pypi_index")) + [index]
+    current = row.get("pypi_index")
+    if isinstance(current, list):
+        # A legacy multi-lane row: which one we advertise is a human decision,
+        # so the event neither grows nor shrinks it.
+        advertised = current
+    else:
+        advertised = _advertised_index([current, index], current or "")
     new = {
-        "pypi_index": _canonical_indexes(indexes),
+        "pypi_index": advertised,
         "python": py,
         "os": os_,
         "arch": arch,
@@ -215,6 +240,23 @@ def _new_row(version: str, py: str, os_: str, arch: str) -> dict:
     return row
 
 
+def _skip_reason(pkg: str, version: str, index: str) -> str | None:
+    """Why a publish event must not create or touch a catalog row, if it must not.
+
+    A repacked wheel is an upstream product rebuilt for internal use and is
+    distributed only on the vendor indexes, so it is never a download the site
+    offers. Daily builds and wheels cut from a branch head have no release
+    identity; their version carries the commit or a ``.dev`` marker.
+    """
+    if pkg in _REPACKED_PACKAGES:
+        return "repacked wheels are internal, not catalogued"
+    if index == "flagos-pypi-daily":
+        return "daily builds are not catalogued"
+    if _BRANCH_HEAD_RE.search(version):
+        return "branch-head builds are not catalogued"
+    return None
+
+
 def _apply_manifest(data: dict, manifest: Path) -> tuple[int, list[str]]:
     """Merge every manifest line into the catalog; return (changed rows, notes)."""
     changed = 0
@@ -224,6 +266,11 @@ def _apply_manifest(data: dict, manifest: Path) -> tuple[int, list[str]]:
         if not parsed:
             sys.exit(f"Error: cannot parse wheel filename: {filename}")
         _version, py, os_, arch = parsed
+
+        skip = _skip_reason(pkg, version, index)
+        if skip:
+            notes.append(f"skipped `{pkg} {version}`: {skip}")
+            continue
 
         pkg_block = _find_package(data, pkg)
         if pkg_block is None:
