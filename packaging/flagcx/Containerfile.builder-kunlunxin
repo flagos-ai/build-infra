@@ -163,6 +163,7 @@ RUN set -eu; \
       'import importlib' \
       'import importlib.metadata' \
       'import os' \
+      'import sys' \
       'import sysconfig' \
       '' \
       'for name in ("torch", "setuptools", "setuptools_scm", "wheel", "packaging",' \
