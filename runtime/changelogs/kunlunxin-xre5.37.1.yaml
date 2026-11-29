@@ -32,7 +32,7 @@ tags:
       torch_xmlir 直接失败。厂商把它与 SDK 其余部分一起交付，但没有任何地方
       声明这个依赖。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T07:56:44.781Z'
   - reason: >-
       Moves flagcx to 0.14.1+xre5.37.1, the cp312 build, and off 0.14.0, which
       is no longer on the index. The wheel is unchanged in kind; the tag is
