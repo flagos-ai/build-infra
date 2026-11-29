@@ -1,0 +1,57 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Per-image changelog. Schema:
+#   image:  repo image name (no tag)
+#   tags:   one block per tag that has been published, newest first. Only the
+#           latest (registry-resident) tag carries entries; superseded tags
+#           are folded into its entries as history — the registry no longer
+#           holds them, so this file is their only trace.
+#   entries: ordered newest first; one entry per substantive change.
+#     date:        push_time, backfilled by the app-image workflow after push.
+#                  Empty while a build is pending review/gate.
+#     reason:      why this rebuild happened — the change that matters for
+#                  THIS image (not the mechanical bump). Human-written
+#                  markdown, one item per bullet; published beside the image.
+#     reason_zh:   the same reason in Chinese, same structure (one item per
+#                  bullet). Required on a new entry; absent on the entries
+#                  dated before the field existed.
+#     upstream_prs: PENDING PRs in OTHER repos (vllm-plugin-FL / FlagGems /
+#                  ...) that this build is waiting on — a tracking list, so a
+#                  merged PR does not belong here (its change is already in
+#                  the tag being built). build-infra PRs are the delivery
+#                  action itself and are NOT listed here.
+
+image: vllm0.32.0-thead-ppu2.2.1
+tags:
+- tag: 2.3.0-0.5.0.dev0_g00a52d1.d20261129
+  entries:
+  - date: ''
+    reason: |-
+      - First delivery on the PPU SDK 2.2.1 line: torch 2.13.0 (was 2.10.0),
+        which is also what lets torchvision and torchaudio install — their
+        multimodal path is why this image carries them.
+      - flash_attn_3 is the 2.2.1 build of the same 2.8.2 line the 2.1.0 image
+        uses; 3.0.0 has a ppu2.2.1 build too but is a different major.
+      - The plugin is `0.5.0.dev0`, built from the release tag rather than the
+        0.5.0-dev branch head the 2.1.0 image used, so the version is
+        reproducible instead of carrying a commit and date.
+    reason_zh: |-
+      - 在 PPU SDK 2.2.1 线上的首次交付：torch 2.13.0（原 2.10.0），这也正是
+        torchvision 与 torchaudio 能装上的前提——本镜像带它们是为了多模态路径。
+      - flash_attn_3 是 2.1.0 镜像所用 2.8.2 线的 2.2.1 构建；3.0.0 也有
+        ppu2.2.1 构建，但属于另一个主版本。
+      - 插件版本为 `0.5.0.dev0`，由 release tag 构建，而非 2.1.0 镜像所用的
+        0.5.0-dev 分支头，因此版本可复现，不带 commit 与日期。
+    upstream_prs: []
