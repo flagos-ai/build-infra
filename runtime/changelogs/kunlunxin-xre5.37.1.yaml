@@ -22,6 +22,18 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: >-
+      Prepends the torch_xmlir directory to this backend's LD_LIBRARY_PATH.
+      torch_xmlir ships its own libbkcl.so, but the SDK's copy of that soname
+      wins on the loader path and lacks bkcl_all_to_all_v_hybrid_params, so
+      importing torch_xmlir fails. Nothing else about the image changes.
+    reason_zh: >-
+      为该后端的 LD_LIBRARY_PATH 前置 torch_xmlir 目录。torch_xmlir 自带一份
+      libbkcl.so，但加载路径上先命中的是 SDK 的同名副本，它缺少
+      bkcl_all_to_all_v_hybrid_params，导致 import torch_xmlir 失败。镜像其余
+      内容不变。
+    upstream_prs: []
+    date: ''
+  - reason: >-
       Adds proteus 0.1.0 to this backend's runtime dependencies. xmlir's core
       library links libProteusOps.so, which only that package ships, so
       importing torch_xmlir fails without it. The vendor delivers it with the
