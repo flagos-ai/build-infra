@@ -276,7 +276,10 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   build:
-    needs: resolve
+    needs: [resolve, plan-native]
+    # Each backend consumes one flavor, so the pure-python wheel is built only
+    # when the dispatch includes a backend that has no native row to build.
+    if: ${{ inputs.backend == '' || inputs.backend == 'all' || fromJSON(needs.plan-native.outputs.matrix).include[0] == null }}
     runs-on: ${{ fromJSON(needs.resolve.outputs.runson) }}
     env:
       WORK: /tmp/vllm-plugin-${{ github.run_id }}
