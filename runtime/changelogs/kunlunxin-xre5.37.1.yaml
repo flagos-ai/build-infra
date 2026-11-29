@@ -22,6 +22,19 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: >-
+      Aligns this backend's pins with the vendor's cp312 builds, which the row
+      needs now that it is python 3.12: flagtree 0.7.1+xpu3.6, flash_attn
+      2.4.2+2b2086c, xformers 0.0.29+f02edb4.d20260401, xmlir 1.0.0.1 and
+      torch_xray 2.0.7, in place of the cp310 builds each replaced. Nothing
+      else about the dependency set changes.
+    reason_zh: >-
+      把该后端的 pin 对齐到厂商的 cp312 构建——这行现在是 python 3.12，非 cp312
+      的轮子装不进去：flagtree 0.7.1+xpu3.6、flash_attn 2.4.2+2b2086c、
+      xformers 0.0.29+f02edb4.d20260401、xmlir 1.0.0.1、torch_xray 2.0.7，
+      各自替换原来的 cp310 版本。依赖集合的其余部分不变。
+    upstream_prs: []
+    date: ''
+  - reason: >-
       Moves the vendor triton to 3.0.0+f69a5406, the cp312 build shipped in the
       vendor's xsglang bundle, in place of this line's own 3.6.0+gitcd2d6c1b
       pick. The 3.6.0 build is not part of what the vendor delivers for this
