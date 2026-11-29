@@ -1,0 +1,188 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# FlagCX build-toolchain image for the kunlunxin row's wheel.
+#
+# WHY THIS EXISTS: this row's builder is not about the glibc floor. Its base
+# and runtime images are already ubuntu:22.04 (glibc 2.35, the row's floor), and
+# the runtime carries the whole SDK. The wheel, though, is a cp3X extension on
+# the vendor's torch, and the runtime's interpreter is still 3.10 while the row
+# moved to 3.12 — so the wheel build has no 3.12 environment to stand in for
+# until that runtime is rebuilt, and it cannot be rebuilt before its own
+# dependencies resolve. This image breaks that circle: 22.04, python 3.12, and
+# the row's torch pin, so the wheel comes out cp312 without waiting on the
+# runtime.
+#
+# Everything here mirrors base/kunlunxin-xre5.37.1 rather than inventing a
+# second installation path: the same five vendor packages out of the same
+# filestore directory, in the same order. What the base does differently is
+# reconcile the sonames XRE and xcudart both ship; that step is disabled there
+# right now (see its comment), and this image does not carry it either — it
+# installs both deliveries and leaves the loader to resolve them exactly as the
+# wheel build's own environment does today.
+#
+# The SDK-floor proof cannot be a device probe: a docker-build RUN has no GPU.
+# `import torch` stands in for the wheel build — it is pure-CPU and pulls
+# libtorch_cuda's libcudart.so.12, so it only imports if the vendor xcudart is
+# on the loader path — and a bare dlopen of libbkcl.so proves the xccl half
+# FlagCX links is present.
+
+FROM ubuntu:22.04
+
+# After FROM: a pre-FROM ARG is not in scope for the RUNs below.
+ARG FILE_STORE=https://resource.flagos.net/repository/flagos-filestore/kunlunxin
+ARG CUDA_PACKAGE=cuda_12.9.0_575.51.03_linux.run
+ARG XRE_PACKAGE=xre-Linux-x86_64-cuda12-5.37.1.0.run
+ARG XCUDART_PACKAGE=xcudart_package.deb
+ARG MPI_PACKAGE=mpich-3.3.2.tar.gz
+ARG XCCL_PACKAGE=xccl_Linux_x86_64_cuda12.tar.gz
+ARG BUILDER_ASSERT
+ARG TORCH_PIN
+ARG NUMPY_PIN
+ARG VENDOR_PYPI
+ARG EXTRA_PYPI
+ARG PYTHON_VERSION=3.12
+ARG RUNTIME_PREREQS
+
+# Never baked as ENV: the proxy is a build-time fact of one RUN.
+ARG HTTPS_PROXY=
+ARG http_proxy=
+ARG https_proxy=
+# The node's own value, not a second copy here that could silently win.
+ARG no_proxy=
+
+# python 3.12 from deadsnakes, wired by hand — add-apt-repository goes through
+# Launchpad's REST API, which the runner proxy answers with 500. pciutils is
+# what the vendor installers' own checks call; gflags/glog are what the FlagCX
+# build links.
+RUN set -eux; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates gnupg curl wget git unzip \
+        build-essential gcc g++ cmake make pkg-config \
+        pciutils libnuma1 libgomp1 libelf1; \
+    curl -fsSL \
+        "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
+        | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg; \
+    echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
+        > /etc/apt/sources.list.d/deadsnakes.list; \
+    apt-get update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        python3.12 python3.12-venv python3.12-dev \
+        libgflags-dev libgoogle-glog-dev; \
+    rm -rf /var/lib/apt/lists/*
+
+# CUDA first, then XRE, then xcudart — the order base/<key> installs them in,
+# and XRE's installer expects the toolkit to be there.
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /cuda.run "${FILE_STORE}/${CUDA_PACKAGE}"; \
+    bash /cuda.run --toolkit --silent; \
+    rm -f /cuda.run
+
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/xre.run "${FILE_STORE}/${XRE_PACKAGE}"; \
+    cd /tmp; \
+    bash /tmp/xre.run --no-kernel-modules --skip-module-load --no-kunlun-modprobe \
+        --no-peermem --no-dkms --no-questions; \
+    rm -rf /tmp/*
+
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /xcudart.deb "${FILE_STORE}/${XCUDART_PACKAGE}"; \
+    dpkg -i --instdir /usr/local /xcudart.deb; \
+    rm -f /xcudart.deb
+
+# MPI keeps the base image's layout (mpich-3.3.2/ under /usr/local, and the
+# libmpi.so.0 link the base creates — the row's MPI_HOME and FlagCX's link line
+# both assume it). xccl unpacks to its own root.
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /mpi.tgz "${FILE_STORE}/${MPI_PACKAGE}"; \
+    tar xf /mpi.tgz -C /usr/local; \
+    ln -s /usr/local/mpich-3.3.2/lib/libmpi.so /usr/local/mpich-3.3.2/lib/libmpi.so.0; \
+    rm -f /mpi.tgz
+
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o /xccl.tgz "${FILE_STORE}/${XCCL_PACKAGE}"; \
+    tar xf /xccl.tgz -C /usr/local; \
+    rm -f /xccl.tgz
+
+# The row's SDK assert, checked here rather than as an unresolved symbol later.
+RUN set -eux; \
+    for path in ${BUILDER_ASSERT}; do \
+        test -e "$path" || { echo "assert: $path is missing" >&2; exit 1; }; \
+    done
+
+# The loader path the runtime image hands its own processes, minus the pieces
+# this image does not install (xccl's own dir is here because FlagCX links
+# libbkcl out of it — the row's make_env names the same root).
+ENV LD_LIBRARY_PATH="/usr/local/xccl_Linux_x86_64/so:/usr/local/mpich-3.3.2/lib:/usr/local/xpu/so:/usr/local/xpu/lib:/usr/local/xcudart/lib"
+
+# Interpreter and torch, the things the runtime image used to provide. prereqs
+# and numpy from the general mirror, the torch pin from the vendor index LAST so
+# its local version resolves there while its own nvidia deps resolve on the
+# mirror — the same split the runtime's DEPS install makes.
+ENV VIRTUAL_ENV=/flagos \
+    PATH="/flagos/bin:${PATH}"
+# `_installed` is what makes a failed install FAIL. Without it the loop's last
+# command is the sleep, so three dead attempts exit 0, the layer is cached as
+# though torch were in it, and the probe below only reports a missing module.
+RUN set -eux; \
+    python${PYTHON_VERSION} -m venv /flagos; \
+    /flagos/bin/pip install --no-cache-dir --upgrade pip; \
+    /flagos/bin/pip install --no-cache-dir --index-url "${EXTRA_PYPI}" \
+        ${RUNTIME_PREREQS} ${NUMPY_PIN} wheel packaging; \
+    _installed=1; \
+    for i in 1 2 3; do \
+        if PIP_INDEX_URL="${EXTRA_PYPI}" \
+           PIP_EXTRA_INDEX_URL="${VENDOR_PYPI}" \
+           PIP_TRUSTED_HOST=resource.flagos.net \
+           /flagos/bin/pip install --no-cache-dir "${TORCH_PIN}"; then \
+            _installed=0; break; \
+        fi; \
+        echo "torch install attempt $i failed, retrying in 10s..."; sleep 10; \
+    done; \
+    [ "${_installed}" -eq 0 ] || { echo "ERROR: torch install failed after 3 attempts" >&2; exit 1; }
+
+# The probe the wheel build stands in for. `import torch` is pure-CPU and, under
+# this loader path, resolving at all proves the vendor xcudart is where the
+# build will find it; the bkcl dlopen proves the xccl half. TORCH_DEVICE_BACKEND
+# _AUTOLOAD=0: the probe must not do more than the build it stands in for.
+RUN set -eu; \
+    printf '%s\n' \
+      'import ctypes' \
+      'import importlib' \
+      'import importlib.metadata' \
+      'import os' \
+      'import sysconfig' \
+      '' \
+      'for name in ("torch", "setuptools", "setuptools_scm", "wheel", "packaging",' \
+      '             "torch.utils.cpp_extension"):' \
+      '    importlib.import_module(name)' \
+      '' \
+      'header = os.path.join(sysconfig.get_paths()["include"], "Python.h")' \
+      'assert os.path.exists(header), "no Python.h under %s" % header' \
+      '' \
+      'want_minor = int(os.environ["PYTHON_VERSION"].split(".", 1)[1])' \
+      'assert sys.version_info[:2] == (3, want_minor), "the venv is %s, the row says %s" % (sys.version_info[:2], os.environ["PYTHON_VERSION"])' \
+      '' \
+      'import torch' \
+      'want_torch = os.environ["TORCH_PIN"].split("==", 1)[1]' \
+      'have_torch = importlib.metadata.version("torch")' \
+      'assert have_torch == want_torch, "torch %s, the row pins %s" % (have_torch, want_torch)' \
+      '' \
+      'ctypes.CDLL("libbkcl.so")' \
+      'print(">>> build env: %s, cp3%d, torch %s, bkcl dlopen"' \
+      '      % (sys.executable, want_minor, torch.__version__))' \
+    | TORCH_DEVICE_BACKEND_AUTOLOAD=0 PYTHON_VERSION="${PYTHON_VERSION}" \
+      TORCH_PIN="${TORCH_PIN}" \
+      /flagos/bin/python -
