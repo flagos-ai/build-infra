@@ -1113,6 +1113,7 @@ vendors:
         - flash_attn==2.4.2+2b2086c
         - hydrax==0.1.0
         - hyperparameter==0.5.6
+        - proteus==0.1.0
         - psutil==6.1.0
         - regex==2026.4.4
         - torch==2.9.0+cu129

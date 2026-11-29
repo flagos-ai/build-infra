@@ -22,6 +22,18 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: >-
+      Adds proteus 0.1.0 to this backend's runtime dependencies. xmlir's core
+      library links libProteusOps.so, which only that package ships, so
+      importing torch_xmlir fails without it. The vendor delivers it with the
+      same bundle as the rest of the SDK, but nothing declared it.
+    reason_zh: >-
+      为该后端的运行时依赖新增 proteus 0.1.0。xmlir 的核心库链接
+      libProteusOps.so，而该文件只由 proteus 携带，缺少它时 import
+      torch_xmlir 直接失败。厂商把它与 SDK 其余部分一起交付，但没有任何地方
+      声明这个依赖。
+    upstream_prs: []
+    date: ''
+  - reason: >-
       Moves flagcx to 0.14.1+xre5.37.1, the cp312 build, and off 0.14.0, which
       is no longer on the index. The wheel is unchanged in kind; the tag is
       what makes it installable into this row's python 3.12.
