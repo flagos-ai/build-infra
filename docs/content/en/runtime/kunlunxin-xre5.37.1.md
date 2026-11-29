@@ -56,7 +56,7 @@ title: "kunlunxin-xre5.37.1"
 - `torch_xray==2.0.4`
 - `torchaudio==2.9.0+cu129`
 - `torchvision==0.24.0+cu129`
-- <span class="muted"><code class="plain">triton==3.6.0+gitcd2d6c1b</code></span>
+- <span class="muted"><code class="plain">triton==3.0.0+f69a5406</code></span>
 - `xflashinfer_ops==0.2.669+463a571c`
 - `xformers==0.0.29+1e7a8ec.d20260114`
 - `xmlir==1.0.0.1+20260605`
