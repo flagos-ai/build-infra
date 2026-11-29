@@ -41,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
    && rm -rf /var/lib/apt/lists/*
 
 # ── Install CUDA ────────────────────────────────────────────────
-RUN curl --retry 5 --retry-delay 5 --retry-all-errors -o /cuda.run ${FILE_STORE}/cuda/${CUDA_PACKAGE} \
+RUN curl --retry 5 --retry-delay 5 --retry-all-errors -o /cuda.run ${FILE_STORE}/kunlunxin/${CUDA_PACKAGE} \
     && bash cuda.run --toolkit --silent \
     && rm /cuda.run
 
