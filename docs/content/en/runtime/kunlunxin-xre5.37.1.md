@@ -105,6 +105,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-11-29 05:52:50*
+
+Moves flagcx to 0.14.1+xre5.37.1, the cp312 build, and off 0.14.0, which is no longer on the index. The wheel is unchanged in kind; the tag is what makes it installable into this row's python 3.12.
+
 *2026-11-10 09:09:44*
 
 Rebuild to ship the current in-image helper script: the `compiler` script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR` instead of re-downloading the wheel every time (#1709). The FlagTree version request also accepts an explicit `--index-url`, which selects the one index the wheel is fetched from (#1613). The venv PATH prefix is re-asserted after a vendor SDK env script overwrites it (#1486). Nothing else about the image changes.
