@@ -21,6 +21,27 @@ image: flagos-runtime-thead-ppu2.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - Rebuilt because the first delivery shipped a CUDA torch: the pins were
+        bare versions, so pip took the public `2.13.0` (which reports
+        `+cu130`) over this index's `2.13.0+v0.2.0.ppu2.2.1`. That torch
+        cannot drive the PPU — `torch.cuda.is_available()` was False.
+      - Every pin now carries its local tag (torch, torchvision, torchaudio and
+        triton), so only `flagos-pypi-thead` can satisfy them. The four wheels
+        are on that index, renamed from the vendor's build-tag filenames to the
+        versions their metadata declares.
+      - Nothing else about the image changes.
+    reason_zh: |-
+      - 重建原因：首次交付带的是 CUDA 版 torch。当时 pin 为裸版本号，pip 取用了
+        公网的 `2.13.0`（自报 `+cu130`），而非本索引的
+        `2.13.0+v0.2.0.ppu2.2.1`。该 torch 无法驱动 PPU——
+        `torch.cuda.is_available()` 为 False。
+      - 现在所有 pin（torch、torchvision、torchaudio、triton）都带 local 标签，
+        只有 `flagos-pypi-thead` 能满足。这四个 wheel 已在该索引上，且已由厂商的
+        构建标签文件名改为其 metadata 声明的版本。
+      - 镜像其余内容不变。
+    upstream_prs: []
   - date: '2026-11-28T14:43:48.157Z'
     reason: |-
       - First delivery on the PPU SDK 2.2.1 base: python 3.12, torch 2.13.0,
