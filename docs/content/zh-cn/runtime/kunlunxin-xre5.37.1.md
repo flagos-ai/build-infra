@@ -35,7 +35,7 @@ title: "kunlunxin-xre5.37.1"
 
 ### Python
 
-3.10
+3.12
 
 ### 主要 Python 软件包
 
@@ -57,9 +57,9 @@ title: "kunlunxin-xre5.37.1"
 - `torchaudio==2.9.0+cu129`
 - `torchvision==0.24.0+cu129`
 - <span class="muted"><code class="plain">triton==3.6.0+gitcd2d6c1b</code></span>
+- `xflashinfer_ops==0.2.669+463a571c`
 - `xformers==0.0.29+1e7a8ec.d20260114`
 - `xmlir==1.0.0.1+20260605`
-- `xtorch_ops==0.1.2935+50a5d6a4`
 
 ### 切换编译器
 
@@ -67,7 +67,7 @@ title: "kunlunxin-xre5.37.1"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+<后端>3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+xpu3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 

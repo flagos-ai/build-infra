@@ -35,12 +35,12 @@ backend key：`kunlunxin-xre5.37.1`。芯片 P800 OAM，SDK 叫 XRE，FlagTree �
 - FlagTree `0.6.1+xpu3.6` 上 **flash 类 attention kernel 根本编不过**
   （`TritonSDNNLegalize` / `TritonSDNNCombineBefore` 报 "Could not find PtrState returned by
   the loop"）；强改 `is_sdnn=False` 走 KT_CLUSTER 管线也同样失败。出路由架构决定：
-  attention 交给厂商原生 `xtorch_ops`（VPF #268）+ 升 vendor triton 到 3.6.0。
+  attention 交给厂商原生 `xflashinfer_ops` + 升 vendor triton 到 3.6.0。
 - vendor triton **3.0.0** 的两个缺陷由 3.6.0 修复：XTDK-LLVM19 的 `SetVector::front()`
   空集合 C++ assert（**直接 abort 整个 EngineCore 进程**，不是可捕的 Python 异常）、
   以及 import 期急载 AMD 后端缺 `libz3.so.4`。
-- **`xtorch_ops` 不在任何公开索引里**，标准 runtime 镜像也没有它 —— 用它得到的结果在干净镜像上
-  不可复现，必须钉进 `deps:`。
+- **`xflashinfer_ops` 不在任何公开索引里**，只随厂商的 `xsglang_ubuntu2204_x86_64.tar.gz`
+  交付 —— 用它得到的结果在干净镜像上不可复现，必须钉进 `deps:` 并传到内部索引。
 
 ## 设备状态危险
 

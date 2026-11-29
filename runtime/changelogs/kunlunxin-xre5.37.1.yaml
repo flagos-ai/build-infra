@@ -22,6 +22,18 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: >-
+      Replaces the vendor attention package xtorch_ops 0.1.2935+50a5d6a4 with
+      xflashinfer_ops 0.2.669+463a571c, which is what the vendor's current
+      xsglang bundle ships. The old package is not on the index any more, so a
+      rebuild could not resolve it. Nothing else about the dependency set
+      changes.
+    reason_zh: >-
+      厂商的 attention 包由 xtorch_ops 0.1.2935+50a5d6a4 换成
+      xflashinfer_ops 0.2.669+463a571c，即厂商当前 xsglang 交付包里携带的版本。
+      旧包已不在索引上，重建时解析不到。依赖集合的其余部分不变。
+    upstream_prs: []
+    date: ''
+  - reason: >-
       Rebuild to ship the current in-image helper script: the `compiler`
       script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR`
       instead of re-downloading the wheel every time (#1709). The FlagTree

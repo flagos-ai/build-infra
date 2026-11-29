@@ -1119,7 +1119,7 @@ vendors:
         - torchvision==0.24.0+cu129
         - torch_plugin==0.1.0
         - torch_xray==2.0.4
-        - xtorch_ops==0.1.2935+50a5d6a4
+        - xflashinfer_ops==0.2.669+463a571c
         - xformers==0.0.29+1e7a8ec.d20260114
         - xmlir==1.0.0.1+20260605
         - numpy==1.26.4
