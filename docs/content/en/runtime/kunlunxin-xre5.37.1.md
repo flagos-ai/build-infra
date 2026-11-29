@@ -43,7 +43,7 @@ title: "kunlunxin-xre5.37.1"
 - `benchflow==1.0.0`
 - `colorama==0.4.6`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+xre5.37.1`
+- `flagcx==0.14.1+xre5.37.1`
 - `flagtree==0.7.1+xpu3.6`
 - `flash_attn==2.4.2+2b2086c`
 - `hydrax==0.1.0`
