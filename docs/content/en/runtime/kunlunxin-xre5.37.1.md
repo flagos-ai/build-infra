@@ -106,6 +106,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-11-29 07:56:44*
+
+Adds proteus 0.1.0 to this backend's runtime dependencies. xmlir's core library links libProteusOps.so, which only that package ships, so importing torch_xmlir fails without it. The vendor delivers it with the same bundle as the rest of the SDK, but nothing declared it.
+
 *2026-11-29 05:52:50*
 
 Moves flagcx to 0.14.1+xre5.37.1, the cp312 build, and off 0.14.0, which is no longer on the index. The wheel is unchanged in kind; the tag is what makes it installable into this row's python 3.12.
