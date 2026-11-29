@@ -144,7 +144,12 @@ ARG no_proxy=
 # staging reproduces: configs.yaml still pins 0.7.0+xpu3.6, whose setup.py
 # predates the LLVM 19 staging and cannot be built from these inputs. A daily
 # run overrides it.
-ARG FLAGTREE_VERSION=0.7.1a1+xpu3.6
+#
+# 0.7.1+xpu3.6, not 0.7.1a1: the alpha declares xpu-sdnn-objects_v0.3.6.9.0,
+# which is not the version staged below and is not on the filestore either, so
+# its build stops at setup's download from the vendor's bucket. 0.7.1 declares
+# 0.3.6.9.1, the one staged here.
+ARG FLAGTREE_VERSION=0.7.1+xpu3.6
 
 # Wheel version, defaulting to the ref so one arg drives both. FlagTree appends a
 # dirty "+git<sha>" unless it holds the vendor's FLAGTREE_PYPI_KEY or finds no
