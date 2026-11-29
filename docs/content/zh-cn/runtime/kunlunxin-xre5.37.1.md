@@ -110,6 +110,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-11-29 10:43:55*
+
+为该后端的 LD_LIBRARY_PATH 前置 torch_xmlir 目录。torch_xmlir 自带一份 libbkcl.so，但加载路径上先命中的是 SDK 的同名副本，它缺少 bkcl_all_to_all_v_hybrid_params，导致 import torch_xmlir 失败。镜像其余 内容不变。
+
 *2026-11-29 07:56:44*
 
 为该后端的运行时依赖新增 proteus 0.1.0。xmlir 的核心库链接 libProteusOps.so，而该文件只由 proteus 携带，缺少它时 import torch_xmlir 直接失败。厂商把它与 SDK 其余部分一起交付，但没有任何地方 声明这个依赖。

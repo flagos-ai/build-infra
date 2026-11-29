@@ -110,6 +110,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-11-29 10:43:55*
+
+Prepends the torch_xmlir directory to this backend's LD_LIBRARY_PATH. torch_xmlir ships its own libbkcl.so, but the SDK's copy of that soname wins on the loader path and lacks bkcl_all_to_all_v_hybrid_params, so importing torch_xmlir fails. Nothing else about the image changes.
+
 *2026-11-29 07:56:44*
 
 Adds proteus 0.1.0 to this backend's runtime dependencies. xmlir's core library links libProteusOps.so, which only that package ships, so importing torch_xmlir fails without it. The vendor delivers it with the same bundle as the rest of the SDK, but nothing declared it.
