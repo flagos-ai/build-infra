@@ -44,8 +44,8 @@ title: "kunlunxin-xre5.37.1"
 - `colorama==0.4.6`
 - `flag_gems==5.4.0`
 - `flagcx==0.14.0+xre5.37.1`
-- `flagtree==0.7.0+xpu3.6`
-- `flash_attn==2.4.2+7e2dd4d`
+- `flagtree==0.7.1+xpu3.6`
+- `flash_attn==2.4.2+2b2086c`
 - `hydrax==0.1.0`
 - `hyperparameter==0.5.6`
 - `numpy==1.26.4`
@@ -53,13 +53,13 @@ title: "kunlunxin-xre5.37.1"
 - `regex==2026.4.4`
 - `torch==2.9.0+cu129`
 - `torch_plugin==0.1.0`
-- `torch_xray==2.0.4`
+- `torch_xray==2.0.7`
 - `torchaudio==2.9.0+cu129`
 - `torchvision==0.24.0+cu129`
 - <span class="muted"><code class="plain">triton==3.0.0+f69a5406</code></span>
 - `xflashinfer_ops==0.2.669+463a571c`
-- `xformers==0.0.29+1e7a8ec.d20260114`
-- `xmlir==1.0.0.1+20260605`
+- `xformers==0.0.29+f02edb4.d20260401`
+- `xmlir==1.0.0.1`
 
 ### 切换编译器
 
@@ -67,7 +67,7 @@ title: "kunlunxin-xre5.37.1"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+xpu3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.1+xpu3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 
