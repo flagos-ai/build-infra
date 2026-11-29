@@ -1446,19 +1446,19 @@ vendors:
       flagtree: flagtree==0.7.0+ppu3.6
       flagtree_daily: flagtree-ppu
       # The fallback compiler, and what an upper-layer `Requires-Dist: triton`
-      # resolves to: 3.7.1 installs as 3.7.1+v0.1.0.ppu2.2.0 and coexists with
-      # torch 2.13.0. FlagTree stays the default compiler.
-      triton: triton==3.7.1
+      # resolves to. FlagTree stays the default compiler.
+      triton: triton==3.7.1+v0.1.0.ppu2.2.0
       deps:
-        # The variant the vendor's selector resolves on this SDK line; the
-        # wheels it builds report bare versions, so the pins name those.
-        - torch==2.13.0
+        # Every pin carries its local tag, as the 2.1.0 line's do. A bare pin
+        # would be satisfied by the same release number from the public index,
+        # which is a CUDA build and cannot drive the PPU.
+        - torch==2.13.0+v0.2.0.ppu2.2.1
         # The multimodal path needs torchvision (vLLM decodes and transforms
         # images through it). Both resolve only against torch 2.13 here: with
         # torch 2.10 the selector rejected every candidate, including the
         # ppu2.2.1-labelled torchvision 0.24.0.
-        - torchvision==0.28.0
-        - torchaudio==2.11.0
+        - torchvision==0.28.0+v0.1.0.ppu2.2.0
+        - torchaudio==2.11.0+v0.1.0.ppu2.2.0
         - numpy==1.26.4
       deps_app:
         vllm0.32.0:
