@@ -1,6 +1,7 @@
 # thead（平头哥）
 
-backend key：`thead-ppu2.1.0`（T-Head ZW810E），PPU 2.1.0 SDK 线。
+backend key：`thead-ppu2.1.0`（T-Head ZW810E），PPU 2.1.0 SDK 线；
+`thead-ppu2.2.1` 是同设备的 PPU 2.2.1 线。
 
 > **适用平台：阿里云 PAI-DSW。** base 直接 `FROM` 平头哥的 PAI-DSW 训练镜像，
 > runtime 叠在其上，整条线在 PAI-DSW 环境里构建+验证——base/runtime 的镜像描述里
@@ -50,6 +51,47 @@ torchvision / torchaudio 从厂商的 `pypi_generic` 目录取真 wheel（`pypi_
 上的 5 KB `setup.py` 只是按平台回拉真 wheel 的存根）。两者带编译扩展，
 转存时保留厂商的 `cp312-cp312-linux_x86_64` 文件名与平台标签；torch 当初被
 改名为 `py3-none-any` 是厂商自己的打包选择，不要套用到这两个上。
+
+## transformer_engine：厂商包 + 我们的 metadata 补丁
+
+SDK 2.2.1 上 TE 只有厂商预编译包可用（官方源码编译会撞 #2028 / #2029），而我们索引上那
+一份是 repack，metadata 被改过。三个前提条件先记清楚：
+
+- **厂商 `pypi_index` 里的 `transformer_engine-*.tar.gz` 不是源码**，是 7 KB 的选择器：
+  它读 `pypi_generic/transformer_engine/index.json`，按 (python, os, cuda, torch, sdk)
+  回拉真 wheel。所以从厂商源装必须 `--no-build-isolation`——隔离环境里没有 torch，
+  选择器直接报 `Import torch failed`。
+- **要 `2.16+v0.1.0.ppu2.2.0`，不是 `ppu2.2.1`**：torch 2.13.0 对应的条目建于 SDK
+  2.2.0，靠 `"2.2.0": {"supported": ["2.2.1"]}` 声明可用于 2.2.1。请求 `ppu2.2.1` 会
+  命中 `setup.py` 的防呆分支（`python_requires=">9.9"`），报一个与真实原因无关的
+  `requires a different Python`。
+- **选择器硬编码 `USE_MANYLINUX = True`**，OS 键永远是 `alios7u2`；索引里
+  `ubuntu2404` 的条目从 pip 这条路走不到，读它的报错时要记得这一点。
+
+repack 的改动只有两处，都在 `.dist-info/METADATA`，`RECORD` 重算后重新打包：
+
+| 改动 | 原因 |
+|---|---|
+| 新增 `Requires-Dist: ml-dtypes>=0.5.4,<0.6` | `onnx` / `onnx-ir` / `onnxscript` 对 ml-dtypes 只有下限，会解到 0.6/0.7，而这两个版本都要求 `numpy>=2.0.0`，把 runtime 的 `1.26.4` 顶掉。0.5.4 是 py3.12 上仍接受 `numpy>=1.26` 的最后一版 |
+| `Metadata-Version: 2.1 → 2.2` | 厂商包带 `Dynamic:` 字段，metadata 2.1 下非法，twine 拒收（`dynamic introduced in metadata version 2.2`） |
+
+产物在 `flagos-pypi-thead`，文件名与版本沿用厂商原名。这是厂商的正式版本包、只是换了
+分发渠道，**不进 `packages.yaml`**（那里记我们自己构建发布的制品）。
+
+复现（构建步，只产出这一个 wheel；`--no-deps` 的作用是别让 pip 顺带构建 torch 等依赖，
+依赖不参与 repack，安装时照常从索引解析）：
+
+```bash
+pip wheel --no-build-isolation --no-deps \
+  "transformer_engine==2.16+v0.1.0.ppu2.2.0" -w /tmp/te
+```
+
+再改上述两行 → 重算 `RECORD` → 重新打包。
+
+设备侧的事实一并记在这里，免得再从 issue 里翻：TE 的 FP8 要 compute capability ≥ 8.9、
+mxfp8 要 ≥ 10.0，而 ZW810E 报 `(8, 0)`，所以 FP8/mxfp8 在这台设备上不可用（与构建方式
+无关）；cuDNN 依赖的 fused 算子另需 `nvidia-cudnn-frontend>=1.23`，缺了就静默跳过。
+bf16/fp16 正常。
 
 ## 指针
 
