@@ -902,6 +902,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.5.0.dev0+g00a52d1.d20261129
+    pypi_index: flagos-pypi-nvidia
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
 - name: megatron-core
   short_name: Megatron-LM-FL
   versions:
