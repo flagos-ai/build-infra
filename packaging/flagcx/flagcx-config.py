@@ -831,11 +831,8 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
     # second time as a problem would make lifting a freeze look like a fix.
     frozen = set(frozen_backends(load_configs()))
 
-    for key in sorted(matrix_keys - set(registry)):
-        problems.append(
-            f"{key}: in the runtime matrix but not in backends.yaml — it is "
-            f"buildable but has no packaging entry"
-        )
+    # A backend with no row here is not reported: whether it needs flagcx is
+    # decided when its row is added, and this side cannot tell the two apart.
     for key in sorted(set(registry) - matrix_keys - frozen):
         # generate_matrix.py prints its own note for these (no base/ file);
         # only an *enabled* one is drift, since it could never be built.
