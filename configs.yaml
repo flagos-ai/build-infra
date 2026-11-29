@@ -1095,8 +1095,8 @@ vendors:
           PATH: /usr/local/xpu/bin:$PATH
           LD_LIBRARY_PATH: /usr/local/xpu/lib:/usr/local/xcudart/lib
         runtime:
-          # torch_xmlir ships its own libbkcl.so; the SDK's same-soname copy wins
-          # on the loader path and lacks bkcl_all_to_all_v_hybrid_params.
+          # torch_xmlir ships its own libbkcl.so; the SDK copy lacks
+          # bkcl_all_to_all_v_hybrid_params, so its directory goes first.
           LD_LIBRARY_PATH: /flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH
         app:
           sglang:

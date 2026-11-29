@@ -277,6 +277,10 @@ def main():
     )
     parser.add_argument("--tag", "-t", help="Override image tag")
     parser.add_argument("--push", action="store_true", help="Push after building")
+    parser.add_argument("--no-cache", action="store_true", help="Build without layer cache")
+    parser.add_argument(
+        "--skip-cpp", action="store_true", help="Leave out the C++ extension wheel"
+    )
     parser.add_argument(
         "--dry-run", action="store_true", help="Print command without executing"
     )
@@ -310,6 +314,8 @@ def main():
         include_tests_override=args.include_tests,
     )
     build_args["FLAGGEMS_VERSION"] = args.flaggems or configs.get("flaggems", "")
+    if args.skip_cpp:
+        build_args["CPP_EXTRA"] = ""
 
     image_name = f"flagos-runtime-{vendor}-{backend}"
     version = configs["version"]
@@ -340,6 +346,8 @@ def main():
 
     cmd = ["docker", "build"]
     cmd += internal_hosts(repo_root, f"{vendor}-{backend}")
+    if args.no_cache:
+        cmd.append("--no-cache")
     for key, value in build_args.items():
         cmd.extend(["--build-arg", f"{key}={value}"])
     for key, value in labels.items():

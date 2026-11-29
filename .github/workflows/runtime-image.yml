@@ -182,83 +182,13 @@ jobs:
       - name: Build runtime image
         if: ${{ !inputs.record_only }}
         run: |
-          flaggems_ver="${{ inputs.flaggems }}"
-          [[ -z "$flaggems_ver" ]] && flaggems_ver="${{ matrix.flaggems_version }}"
-
-          image_tag="${IMAGE_TAG}"
-
-          cpp_extra="${{ matrix.cpp_extra }}"
-          [[ "${{ inputs.skip_cpp }}" == "true" ]] && cpp_extra=""
-
-          no_cache_arg=""
-          [[ "${{ inputs.no_cache }}" == "true" ]] && no_cache_arg="--no-cache"
-
-          # OCI provenance labels (mirrors scripts/build_base.py). revision is
-          # the runtime build commit — stamped via CLI --label because the
-          # multi-stage runtime/Containerfile inherits the base image's labels.
-          git_revision="${{ github.sha }}"
-          git_created="$(git show -s --format=%cI HEAD)"
-          label_args="--label org.opencontainers.image.version=${{ matrix.version }} \
-            --label org.opencontainers.image.revision=${git_revision} \
-            --label org.opencontainers.image.created=${git_created} \
-            --label last-updated=${git_created} \
-            --label org.opencontainers.image.source=https://github.com/flagos-ai/build-infra \
-            --label flagos.base=${{ matrix.base_image }} \
-            --label flagos.flaggems=${flaggems_ver}"
-
-          # Classic builder does not forward the runner proxy into the build —
-          # relay it as --build-arg (ARG-only: never reaches image config).
-          # no_proxy is relayed verbatim: the host knows which endpoints are
-          # internal, and a value invented here overrides that knowledge. A
-          # host-set NO_PROXY (flagos.net, the mirrors, ...) is what keeps the
-          # FILE_STORE curls off the proxy; substituting loopback for it sent
-          # them through the tunnel, which answered 500.
-          proxy_args=""
-          http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
-          https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
-          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
-          if [ -n "$http_proxy_val" ] || [ -n "$https_proxy_val" ]; then
-            if [ -n "$http_proxy_val" ]; then
-              proxy_args="${proxy_args}--build-arg http_proxy=${http_proxy_val} "
-            fi
-            if [ -n "$https_proxy_val" ]; then
-              proxy_args="${proxy_args}--build-arg https_proxy=${https_proxy_val} "
-            fi
-            if [ -n "$no_proxy_val" ]; then
-              proxy_args="${proxy_args}--build-arg no_proxy=${no_proxy_val}"
-            fi
-          fi
-
-          # The Nexus host this row reaches (build-config.yml
-          # nexus_overrides), resolved to an address on the runner. A build
-          # container inherits the daemon's resolv.conf but not its
-          # /etc/hosts, so a host that lives only in the node's hosts file has
-          # to be handed to docker explicitly. Empty for every row on the
-          # public host, which is all but the 910C pair.
-          add_host_args="$(PYTHONPATH=scripts python3 -c "from pathlib import Path; from build_base import internal_hosts; print(' '.join(internal_hosts(Path('.'), '${{ matrix.name }}')))")"
-
-          docker build \
-            ${no_cache_arg} \
-            ${label_args} \
-            ${proxy_args} \
-            ${add_host_args} \
-            --build-arg "BASE_IMAGE=${{ matrix.base_image }}" \
-            --build-arg "PYTHON_VERSION=${{ matrix.python_version }}" \
-            --build-arg "FLAGOS_PYPI=${{ matrix.flagos_pypi }}" \
-            --build-arg "DAILY_PYPI=${{ matrix.daily_pypi }}" \
-            --build-arg "EXTRA_PYPI=${{ matrix.extra_pypi }}" \
-            --build-arg "DEPS=${{ matrix.deps }}" \
-            --build-arg "RUNTIME_PREREQS=${{ needs.set-matrix.outputs.runtime_prereqs }}" \
-            --build-arg "CPP_EXTRA=${cpp_extra}" \
-            --build-arg "FLAGTREE_PKG=${{ matrix.flagtree_pkg }}" \
-            --build-arg "FLAGTREE_DAILY_PKG=${{ matrix.flagtree_daily_pkg }}" \
-            --build-arg "TRITON_PKG=${{ matrix.triton_pkg }}" \
-            --build-arg "TRITON_EXTRA_PKGS=${{ matrix.triton_extra_pkgs }}" \
-            --build-arg "INCLUDE_TESTS=false" \
-            --build-arg "FLAGGEMS_VERSION=${flaggems_ver}" \
-            --build-arg "RUNTIME_ENV=${{ matrix.runtime_env }}" \
-            -t "${image_tag}" \
-            -f runtime/Containerfile runtime/
+          extra_args=""
+          if [ "${{ inputs.no_cache }}" = "true" ]; then extra_args="$extra_args --no-cache"; fi
+          if [ "${{ inputs.skip_cpp }}" = "true" ]; then extra_args="$extra_args --skip-cpp"; fi
+          python3 scripts/build_runtime.py "${{ matrix.name }}" \
+            --tag "${IMAGE_TAG}" \
+            --flaggems "${{ inputs.flaggems }}" \
+            ${extra_args}
 
       # The check runs before the push, not after: an image this step rejects
       # never reaches the registry, which is the whole point of building on the

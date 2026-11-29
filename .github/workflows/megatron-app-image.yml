@@ -179,6 +179,11 @@ jobs:
           }
 
       - name: Build megatron app image
+        # Config values arrive through env, not inlined here: this shell would
+        # otherwise expand any variable reference inside them.
+        env:
+          APP_ENV: ${{ matrix.app_env }}
+          APP_DEPS: ${{ matrix.app_deps }}
         run: |
           set -euo pipefail
           host="${{ needs.set-matrix.outputs.harbor_host }}"
@@ -260,8 +265,8 @@ jobs:
             --build-arg "MEGATRON_VERSION=${wheel_version}" \
             --build-arg "FLAGOS_PYPI=${{ matrix.flagos_pypi }}" \
             --build-arg "EXTRA_PYPI=${{ matrix.extra_pypi }}" \
-            --build-arg "APP_ENV=${{ matrix.app_env }}" \
-            --build-arg "APP_DEPS=${{ matrix.app_deps }}" \
+            --build-arg "APP_ENV=${APP_ENV}" \
+            --build-arg "APP_DEPS=${APP_DEPS}" \
             --label "org.opencontainers.image.version=${{ matrix.version }}" \
             --label "org.opencontainers.image.revision=${commit}" \
             --label "org.opencontainers.image.created=${created}" \
