@@ -23,6 +23,7 @@
 | `verify_open_pr.py` | verify-driver record 任务：结果落定后开 PR | ✅ |
 | `verify-nodes.example.yaml` | 验证节点映射样例（19 条，agent 用） | — |
 | `verify-debug-loop` | 验证调试循环辅助脚本（verify-orchestrator.md §4.2 引用） | — |
+| [`nodes/actions-runner/`](nodes/actions-runner/README.md) | PAI-DSW pod 上的自托管 runner 守护（无 systemd：supervisord program + 重启循环） | — |
 | `annotate_version_tsv.py` | extract 任务：版本 TSV 打标注 → GitHub artifact | ✅ |
 | `collect_version_tsvs.py` | accumulate 任务：git state 分支跨 retry 持久化版本 TSV | ✅ |
 | `finalize_descriptions.py` | 描述文档定稿（review-gated PR 用，`--done` 两模式） | ✅ |
