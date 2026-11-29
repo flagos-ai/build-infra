@@ -29,7 +29,7 @@ tags:
       flagcx 换到 cp312 的 0.14.1+xre5.37.1，原来的 0.14.0 已不在索引上。轮子的
       性质不变，换的是让它可以装进本行 python 3.12 的标签。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T05:52:50.741Z'
   - reason: >-
       Aligns this backend's pins with the vendor's cp312 builds, which the row
       needs now that it is python 3.12: flagtree 0.7.1+xpu3.6, flash_attn
@@ -42,7 +42,7 @@ tags:
       xformers 0.0.29+f02edb4.d20260401、xmlir 1.0.0.1、torch_xray 2.0.7，
       各自替换原来的 cp310 版本。依赖集合的其余部分不变。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T05:52:50.741Z'
   - reason: >-
       Moves the vendor triton to 3.0.0+f69a5406, the cp312 build shipped in the
       vendor's xsglang bundle, in place of this line's own 3.6.0+gitcd2d6c1b
@@ -58,7 +58,7 @@ tags:
       的 SetVector::front() 空集合 abort、import 期缺 libz3.so.4）在这一版里是否
       仍在，未验证。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T05:52:50.741Z'
   - reason: >-
       Replaces the vendor attention package xtorch_ops 0.1.2935+50a5d6a4 with
       xflashinfer_ops 0.2.669+463a571c, which is what the vendor's current
@@ -70,7 +70,7 @@ tags:
       xflashinfer_ops 0.2.669+463a571c，即厂商当前 xsglang 交付包里携带的版本。
       旧包已不在索引上，重建时解析不到。依赖集合的其余部分不变。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T05:52:50.741Z'
   - reason: >-
       Rebuild to ship the current in-image helper script: the `compiler`
       script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR`
