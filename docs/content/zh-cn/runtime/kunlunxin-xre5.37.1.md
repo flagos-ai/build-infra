@@ -49,6 +49,7 @@ title: "kunlunxin-xre5.37.1"
 - `hydrax==0.1.0`
 - `hyperparameter==0.5.6`
 - `numpy==1.26.4`
+- `proteus==0.1.0`
 - `psutil==6.1.0`
 - `regex==2026.4.4`
 - `torch==2.9.0+cu129`
@@ -108,6 +109,18 @@ xpu-smi
 *2026-11-29 05:52:50*
 
 flagcx 换到 cp312 的 0.14.1+xre5.37.1，原来的 0.14.0 已不在索引上。轮子的 性质不变，换的是让它可以装进本行 python 3.12 的标签。
+
+*2026-11-29 05:52:50*
+
+把该后端的 pin 对齐到厂商的 cp312 构建——这行现在是 python 3.12，非 cp312 的轮子装不进去：flagtree 0.7.1+xpu3.6、flash_attn 2.4.2+2b2086c、 xformers 0.0.29+f02edb4.d20260401、xmlir 1.0.0.1、torch_xray 2.0.7， 各自替换原来的 cp310 版本。依赖集合的其余部分不变。
+
+*2026-11-29 05:52:50*
+
+厂商 triton 从本线自选的 3.6.0+gitcd2d6c1b 换成厂商 xsglang 交付包里携带的 cp312 版 3.0.0+f69a5406。3.6.0 并不在厂商为该 SDK 交付的清单里，两侧对编译器 的认知不一致。docs/vendors/kunlunxin.md 记录的两个 3.0.0 缺陷（XTDK-LLVM19 的 SetVector::front() 空集合 abort、import 期缺 libz3.so.4）在这一版里是否 仍在，未验证。
+
+*2026-11-29 05:52:50*
+
+厂商的 attention 包由 xtorch_ops 0.1.2935+50a5d6a4 换成 xflashinfer_ops 0.2.669+463a571c，即厂商当前 xsglang 交付包里携带的版本。 旧包已不在索引上，重建时解析不到。依赖集合的其余部分不变。
 
 *2026-11-10 09:09:44*
 

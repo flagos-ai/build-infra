@@ -27,6 +27,7 @@
 - `hydrax==0.1.0`
 - `hyperparameter==0.5.6`
 - `numpy==1.26.4`
+- `proteus==0.1.0`
 - `psutil==6.1.0`
 - `regex==2026.4.4`
 - `torch==2.9.0+cu129`
@@ -86,6 +87,18 @@ xpu-smi
 *2026-11-29 05:52:50*
 
 Moves flagcx to 0.14.1+xre5.37.1, the cp312 build, and off 0.14.0, which is no longer on the index. The wheel is unchanged in kind; the tag is what makes it installable into this row's python 3.12.
+
+*2026-11-29 05:52:50*
+
+Aligns this backend's pins with the vendor's cp312 builds, which the row needs now that it is python 3.12: flagtree 0.7.1+xpu3.6, flash_attn 2.4.2+2b2086c, xformers 0.0.29+f02edb4.d20260401, xmlir 1.0.0.1 and torch_xray 2.0.7, in place of the cp310 builds each replaced. Nothing else about the dependency set changes.
+
+*2026-11-29 05:52:50*
+
+Moves the vendor triton to 3.0.0+f69a5406, the cp312 build shipped in the vendor's xsglang bundle, in place of this line's own 3.6.0+gitcd2d6c1b pick. The 3.6.0 build is not part of what the vendor delivers for this SDK, so the two sides disagreed on the compiler. Whether the two 3.0.0 defects recorded in docs/vendors/kunlunxin.md (the XTDK-LLVM19 SetVector::front() abort and the missing libz3.so.4 at import) persist in this build is not verified here.
+
+*2026-11-29 05:52:50*
+
+Replaces the vendor attention package xtorch_ops 0.1.2935+50a5d6a4 with xflashinfer_ops 0.2.669+463a571c, which is what the vendor's current xsglang bundle ships. The old package is not on the index any more, so a rebuild could not resolve it. Nothing else about the dependency set changes.
 
 *2026-11-10 09:09:44*
 
