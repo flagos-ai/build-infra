@@ -29,7 +29,7 @@ scenarios:
       ascend-cann9.2.1:      {T: "⬜", F: "⬜"}
       iluvatar-corex5.0.1:   {T: "⬜", F: "⬜"}
       thead-ppu2.1.0:        {T: "⬜", F: "—"}
-      thead-ppu2.2.1:        {T: "⬜", F: "⬜"}
+      thead-ppu2.2.1:        {T: "⛔", F: "✅"}
       hygon-dtk26.04:        {T: "⬜", F: "⬜"}
       kunlunxin-xre5.37.1:   {T: "⬜", F: "⬜"}
 
@@ -55,7 +55,13 @@ backends:
     image_tag: "2.3.0-0.5.0.dev0_g814b6d3.d20261117"
   thead-ppu2.2.1:
     deps_app: true
-    launch_docs: false
+    launch_docs: true
+    image_tag: "2.3.0-0.5.0.dev0_g00a52d1.d20261129"
+    note: "Triton 路径需 flag_gems ≥ 5.5.0。runtime 钉的 5.4.0 在 libentry
+      里调厂商 triton 的 ppu driver 时少传一个参数（driver.py:678
+      TypeError: 16 arguments, 15 given）；裸 kernel 与 FlagTree 路径均正常。
+      换 flag_gems 5.5.0.dev20261128 后同一镜像 serve 通过、补全命中 Paris，
+      故待 pin 上抬并重建 runtime 后重验。"
   hygon-dtk26.04:
     deps_app: true
     launch_docs: true
