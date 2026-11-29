@@ -22,6 +22,22 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: >-
+      Moves the vendor triton to 3.0.0+f69a5406, the cp312 build shipped in the
+      vendor's xsglang bundle, in place of this line's own 3.6.0+gitcd2d6c1b
+      pick. The 3.6.0 build is not part of what the vendor delivers for this
+      SDK, so the two sides disagreed on the compiler. Whether the two 3.0.0
+      defects recorded in docs/vendors/kunlunxin.md (the XTDK-LLVM19
+      SetVector::front() abort and the missing libz3.so.4 at import) persist in
+      this build is not verified here.
+    reason_zh: >-
+      厂商 triton 从本线自选的 3.6.0+gitcd2d6c1b 换成厂商 xsglang 交付包里携带的
+      cp312 版 3.0.0+f69a5406。3.6.0 并不在厂商为该 SDK 交付的清单里，两侧对编译器
+      的认知不一致。docs/vendors/kunlunxin.md 记录的两个 3.0.0 缺陷（XTDK-LLVM19
+      的 SetVector::front() 空集合 abort、import 期缺 libz3.so.4）在这一版里是否
+      仍在，未验证。
+    upstream_prs: []
+    date: ''
+  - reason: >-
       Replaces the vendor attention package xtorch_ops 0.1.2935+50a5d6a4 with
       xflashinfer_ops 0.2.669+463a571c, which is what the vendor's current
       xsglang bundle ships. The old package is not on the index any more, so a

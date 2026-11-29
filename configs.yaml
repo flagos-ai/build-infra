@@ -1085,8 +1085,9 @@ vendors:
       hardware: ["Kunlunxin P800"]
       driver: "5.37.1"
       python: "3.12"
-      triton: triton==3.6.0+gitcd2d6c1b
-      # triton: triton==3.0.0+a48aedef
+      # The vendor triton from their xsglang bundle (cp312); 3.6.0 was this
+      # line's own earlier pick and they do not ship it.
+      triton: triton==3.0.0+f69a5406
       flagtree: flagtree==0.7.0+xpu3.6
       flagtree_daily: flagtree-kunlunxin
       env:
