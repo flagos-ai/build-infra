@@ -21,7 +21,7 @@ image: flagos-runtime-thead-ppu2.2.1
 tags:
 - tag: 2.3.0
   entries:
-  - date: ''
+  - date: '2026-11-29T05:35:25.654Z'
     reason: |-
       - Rebuilt because the first delivery shipped a CUDA torch: the pins were
         bare versions, so pip took the public `2.13.0` (which reports
