@@ -69,3 +69,21 @@ docker run --rm -it \
   -v /dev:/dev \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## Changelog
+
+### 2.3.0-0.5.0.dev0_g00a52d1.d20261129
+
+*2026-11-29 07:45:50*
+
+- First delivery on the PPU SDK 2.2.1 line: torch 2.13.0 (was 2.10.0),
+  which is also what lets torchvision and torchaudio install — their
+  multimodal path is why this image carries them.
+- flash_attn_3 is the vendor's prebuilt wheel for this environment —
+  3.0.0, whose local tag names torch 2.13 / CUDA 13.0, so a torch bump
+  needs a new wheel. It is published under the version its own metadata
+  declares; the vendor's copy shipped under a build-tag filename, which
+  pip rejects as an inconsistent version.
+- The plugin is `0.5.0.dev0`, built from the release tag rather than the
+  0.5.0-dev branch head the 2.1.0 image used, so the version is
+  reproducible instead of carrying a commit and date.
