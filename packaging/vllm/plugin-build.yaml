@@ -99,7 +99,7 @@ backends:
     # FATALs "No CMAKE_CUDA_COMPILER", so the cmake path is dead here. Build the
     # host-side TUs with plain g++ instead (verified on-node 2026-10-21: .so
     # registers _C::weak_ref_tensor on CUDA and weak-refs a cuda:0 tensor).
-    # python 3.10 -> the wheel folds to cp310.
+    # python 3.12 -> the wheel folds to cp312.
     # NO torch.__file__ derivation: importing torch on kunlunxin prints a
     # "Libraries loaded from different directories!" banner to STDOUT (with
     # dashes), which would land in any $(python3 -c "import torch; ...") capture
@@ -107,7 +107,7 @@ backends:
     # in every backend's runtime image, so hardcode it the way the on-node
     # verification did (klx_gpp2.sh) and keep the build banner-free.
     gpp_direct: true
-    torch_prefix: /flagos/lib/python3.10/site-packages/torch
+    torch_prefix: /flagos/lib/python3.12/site-packages/torch
     apt: [libgflags-dev, libgoogle-glog-dev]
 
   metax-maca3.8.1.3:
