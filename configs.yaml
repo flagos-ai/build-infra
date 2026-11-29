@@ -1460,6 +1460,12 @@ vendors:
         - torchvision==0.28.0
         - torchaudio==2.11.0
         - numpy==1.26.4
+      deps_app:
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
+          # The 2.2.1 build of the 2.8.2 line the 2.1.0 row uses; 3.0.0 also
+          # has a ppu2.2.1 build but is a different major.
+          - flash_attn_3==2.8.2+v0.2.0.ppu2.2.1
       sdk:
         - PPU SDK 2.2.1 (x86_64)
 
