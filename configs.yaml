@@ -1463,9 +1463,10 @@ vendors:
       deps_app:
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261126
-          # The 2.2.1 build of the 2.8.2 line the 2.1.0 row uses; 3.0.0 also
-          # has a ppu2.2.1 build but is a different major.
-          - flash_attn_3==2.8.2+v0.2.0.ppu2.2.1
+          # The vendor's prebuilt wheel for this environment; its local tag is
+          # what pip resolves, so the pin carries it whole. That tag also names
+          # torch 2.13 / CUDA 13.0, so a torch bump needs a new wheel here.
+          - flash_attn_3==3.0.0+cu130torch2.13.0ubuntu2404oe
       sdk:
         - PPU SDK 2.2.1 (x86_64)
 
