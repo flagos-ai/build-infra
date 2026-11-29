@@ -85,7 +85,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 天数智芯 | COREX 5.0.1 | ⬜ | ⬜ |
 | 昆仑芯 | XRE 5.37.1 | ⬜ | ⬜ |
 | 平头哥 | PPU 2.1.0 | ⬜ | — |
-| 平头哥 | PPU 2.2.1 | ⬜ | ⬜ |
+| 平头哥 | PPU 2.2.1 | ⛔ | ✅ |
 
 **后端级上游 PR（验证/镜像基于 PR 分支 Head 的跟踪项）**
 
@@ -228,7 +228,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | COREX 5.0.1 | ✅ | ✅ | ✅ | — |
 | XRE 5.37.1 | ✅ | ⬜ | ⬜ | — |
 | PPU 2.1.0 | ✅ | ✅ | ✅ | — |
-| PPU 2.2.1 | ✅ | ⬜ | ⬜ | — |
+| PPU 2.2.1 | ✅ | ✅ | ✅ | Triton 路径需 flag_gems ≥ 5.5.0。runtime 钉的 5.4.0 在 libentry 里调厂商 triton 的 ppu driver 时少传一个参数（driver.py:678 TypeError: 16 arguments, 15 given）；裸 kernel 与 FlagTree 路径均正常。 换 flag_gems 5.5.0.dev20261128 后同一镜像 serve 通过、补全命中 Paris， 故待 pin 上抬并重建 runtime 后重验。 |
 
 
 <!-- /status-matrix:facility:vllm0.32.0 -->
