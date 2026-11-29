@@ -91,3 +91,18 @@ docker run --rm -it \
   -v /dev:/dev \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## 更新日志
+
+### 2.3.0-0.5.0.dev0_g00a52d1.d20261129
+
+*2026-11-29 07:45:50*
+
+- 在 PPU SDK 2.2.1 线上的首次交付：torch 2.13.0（原 2.10.0），这也正是
+  torchvision 与 torchaudio 能装上的前提——本镜像带它们是为了多模态路径。
+- flash_attn_3 为厂商针对本环境的预编译 wheel——3.0.0，其 local 标签标明了
+  torch 2.13 / CUDA 13.0，故升级 torch 时需要换新 wheel。本索引上的文件以其
+  自身 metadata 声明的版本发布；厂商原件用的是构建标签文件名，pip 会判为
+  版本不一致而拒收。
+- 插件版本为 `0.5.0.dev0`，由 release tag 构建，而非 2.1.0 镜像所用的
+  0.5.0-dev 分支头，因此版本可复现，不带 commit 与日期。

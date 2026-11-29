@@ -37,7 +37,7 @@ image: vllm0.32.0-thead-ppu2.2.1
 tags:
 - tag: 2.3.0-0.5.0.dev0_g00a52d1.d20261129
   entries:
-  - date: ''
+  - date: '2026-11-29T07:45:50.167Z'
     reason: |-
       - First delivery on the PPU SDK 2.2.1 line: torch 2.13.0 (was 2.10.0),
         which is also what lets torchvision and torchaudio install — their
