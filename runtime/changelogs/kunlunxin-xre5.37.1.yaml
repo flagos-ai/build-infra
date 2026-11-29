@@ -32,7 +32,7 @@ tags:
       bkcl_all_to_all_v_hybrid_params，导致 import torch_xmlir 失败。镜像其余
       内容不变。
     upstream_prs: []
-    date: ''
+    date: '2026-11-29T10:43:55.379Z'
   - reason: >-
       Adds proteus 0.1.0 to this backend's runtime dependencies. xmlir's core
       library links libProteusOps.so, which only that package ships, so
