@@ -1126,7 +1126,7 @@ vendors:
         - numpy==1.26.4
         # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
         # the package's libflagcx.so, and a local label needs an exact pin.
-        - flagcx==0.14.0+xre5.37.1
+        - flagcx==0.14.1+xre5.37.1
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
