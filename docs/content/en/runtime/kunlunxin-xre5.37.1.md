@@ -35,7 +35,7 @@ title: "kunlunxin-xre5.37.1"
 
 ### Python
 
-3.10
+3.12
 
 ### Major Python packages
 
@@ -57,9 +57,9 @@ title: "kunlunxin-xre5.37.1"
 - `torchaudio==2.9.0+cu129`
 - `torchvision==0.24.0+cu129`
 - <span class="muted"><code class="plain">triton==3.6.0+gitcd2d6c1b</code></span>
+- `xflashinfer_ops==0.2.669+463a571c`
 - `xformers==0.0.29+1e7a8ec.d20260114`
 - `xmlir==1.0.0.1+20260605`
-- `xtorch_ops==0.1.2935+50a5d6a4`
 
 ### Switch compiler
 
@@ -67,7 +67,7 @@ This image includes both FlagTree (default) and Triton. To switch, run `compiler
 
 ### Choosing a FlagTree version
 
-To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+<backend>3.6` form to pin one build.
+To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+xpu3.6` form to pin one build.
 
 ### Choosing a FlagGems version
 
