@@ -22,7 +22,6 @@ title: "thead-ppu2.2.1"
 
 ## Prerequisites
 
-- **Applicable platform:** Aliyun PAI-DSW
 - **Architecture:** x86_64
 - **Chip models:** T-Head ZW810E
 - **Host driver:** 1.3.2
@@ -68,7 +67,7 @@ Inside the container, confirm the accelerator is visible:
 ppu-smi
 ```
 
-*Last updated: 2026-11-28 21:29:55 · `7386083ca461`*
+*Last updated: 2026-11-30 14:51:35 · `c09f5d4de975`*
 
 ## Changelog
 
