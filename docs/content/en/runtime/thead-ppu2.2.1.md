@@ -85,6 +85,11 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-11-30 07:06:01*
+
+- Rebuilt on the base image that adds a `lib64 -> lib` symlink to the pccl
+  nccl wrapper. Nothing else changes.
+
 *2026-11-30 06:12:10*
 
 - FlagTree moves from 0.7.0+ppu3.6 to 0.7.1+ppu3.6. It is the default
