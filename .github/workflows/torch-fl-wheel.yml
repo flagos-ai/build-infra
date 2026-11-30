@@ -127,10 +127,13 @@ jobs:
           REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
-          rm -rf "$RUNNER_TEMP/torch-fl"
+          # Per-run: the container writes here as root, so a tree left by an
+          # earlier run cannot be removed by the runner user. A fresh path per
+          # run sidesteps that without needing a privileged cleanup.
+          echo "SRC=${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
           git clone --quiet --branch "${REF}" --depth 1 \
-            https://github.com/flagos-ai/Torch-FL.git "$RUNNER_TEMP/torch-fl"
-          git -C "$RUNNER_TEMP/torch-fl" rev-parse HEAD
+            https://github.com/flagos-ai/Torch-FL.git "${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}"
+          git -C "${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}" rev-parse HEAD
 
       # Container build, not a job container: the image is the platform's
       # toolchain and carries its own python, and only this step needs it.
@@ -145,7 +148,7 @@ jobs:
           set -euo pipefail
           docker run --rm \
             ${{ matrix.device }} \
-            -v "$RUNNER_TEMP/torch-fl:/src" -w /src \
+            -v "${SRC}:/src" -w /src \
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
             -e CI_STAGE=build \
             -e http_proxy -e https_proxy -e no_proxy \
@@ -167,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          wheels=("$RUNNER_TEMP"/torch-fl/dist/*.whl)
+          wheels=("${SRC}"/dist/*.whl)
           if [ ${#wheels[@]} -ne 1 ]; then
             echo "ERROR: expected exactly one wheel, got ${#wheels[@]}" >&2
             exit 1
@@ -184,7 +187,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf wheels && mkdir -p wheels
-          cp "$RUNNER_TEMP"/torch-fl/dist/*.whl wheels/
+          cp "${SRC}"/dist/*.whl wheels/
           ls -la wheels/*.whl
 
       - name: Upload to the platform vendor index
