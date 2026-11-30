@@ -63,6 +63,11 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-11-30 06:12:10*
+
+- FlagTree moves from 0.7.0+ppu3.6 to 0.7.1+ppu3.6. It is the default
+  compiler; triton 3.7.1+v0.1.0.ppu2.2.0 stays the fallback, unchanged.
+
 *2026-11-29 05:35:25*
 
 - Rebuilt because the first delivery shipped a CUDA torch: the pins were
