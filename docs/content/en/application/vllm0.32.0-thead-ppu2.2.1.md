@@ -95,6 +95,10 @@ docker run --rm -it \
 
 ### 2.3.0-0.5.0.dev0_g00a52d1.d20261129
 
+*2026-11-30 10:11:52*
+
+- Rebuilt on the runtime that now carries flagcx 0.14.1+ppu2.2.1.
+
 *2026-11-30 06:25:45*
 
 - Rebuilt on the runtime that carries FlagTree 0.7.1+ppu3.6. The vllm and
