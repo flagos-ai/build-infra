@@ -924,6 +924,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flag_blas
   short_name: FlagBLAS
   versions:
@@ -934,6 +943,15 @@ wheels:
       BLAS-standard vector and matrix computation.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -963,6 +981,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.2.3
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flaggems_vllm
   short_name: FlagGems-vllm
   versions:
@@ -973,6 +1000,15 @@ wheels:
       implementations of vLLM-scenario operators.
     notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
     notes_en: Pure-Python package, used together with vllm-plugin-fl.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -1019,6 +1055,18 @@ wheels:
       one wheel serves every non-NVIDIA backend. NVIDIA uses the official TransformerEngine
       and is excluded. The public segment is the upstream TE version; the +fl.<flver>
       local label marks the FlagOS build.
+    python: py3
+    os: any
+    arch: any
+- name: flaggems_sglang
+  short_name: flaggems_sglang
+  versions:
+  - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
