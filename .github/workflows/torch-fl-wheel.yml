@@ -14,6 +14,9 @@
 
 name: Torch-FL Wheel
 
+permissions:
+  contents: read
+
 # Builds the Torch-FL device-plugin wheel per platform and (optionally)
 # publishes it to that platform's vendor index. It is backend-specific — it
 # links the vendor's libtorch and FlagTree — so it never goes to hosted.
