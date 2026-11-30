@@ -129,8 +129,11 @@ jobs:
           docker run --rm \
             -v "$RUNNER_TEMP/torch-fl:/src" -w /src \
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
+            -e CI_STAGE=build \
             "$IMAGE" \
             bash -euo pipefail -c '
+              # The stage is what makes set_env.sh pick the wheel-build path;
+              # its other value, 'integration', belongs to upstream's test job.
               bash .github/scripts/set_env.sh --platform "${FLAGOS_ACCELERATOR}"
               python -m build --wheel --no-isolation
               # Upstream gate: a wheel whose build environment does not match
