@@ -120,6 +120,8 @@ native:
       outdir: rpm-packages
       arches: [x86_64]
       images:
+        fedora43: fedora:43
+        openeuler24.03: openeuler/cuda:13.0.0-oe2403lts
         rhel9: nvidia/cuda:12.6.0-devel-rockylinux9
 
   FlagTree:
