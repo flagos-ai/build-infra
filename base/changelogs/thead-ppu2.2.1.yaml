@@ -18,6 +18,18 @@ image: flagos-base-thead-ppu2.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - The pccl nccl wrapper gets a `lib64 -> lib` symlink. Its libraries ship
+        under `lib/`, while CUDA-era build recipes derive `<ccl_home>/lib64`;
+        FlagCX's ppu makefile is one, and it cannot be overridden from outside
+        (its setup.py forwards only CCL_HOME to make). Nothing else changes.
+    reason_zh: |-
+      - 为 pccl 的 nccl wrapper 补一条 `lib64 -> lib` 软链。厂商把库放在 `lib/`，
+        而 CUDA 时代的构建规则按 `<ccl_home>/lib64` 推导路径；FlagCX 的 ppu makefile
+        就是其中之一，且无法从外部覆盖（它的 setup.py 只把 CCL_HOME 传给 make）。
+        其余内容不变。
+    upstream_prs: []
   - date: '2026-11-28T13:36:34.385Z'
     reason: |-
       - First delivery: T-Head PPU 2.2.1 on Ubuntu 24.04, x86_64.

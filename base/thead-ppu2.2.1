@@ -35,4 +35,12 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# The vendor keeps nccl in pccl's wrapper with a plain `lib/`, while the
+# CUDA-era build recipes derive their library search path as
+# `<ccl_home>/lib64` (FlagCX's makefiles/ppu.mk writes it out as
+# `CCL_LIB := $(CCL_HOME)/lib64`, and its setup.py forwards only CCL_HOME to
+# make, so the derived path cannot be overridden from outside). One symlink is
+# cheaper than teaching every consumer the vendor's layout.
+RUN ln -sfn lib /usr/local/pccl/nccl_wrapper/lib64
+
 WORKDIR /app
