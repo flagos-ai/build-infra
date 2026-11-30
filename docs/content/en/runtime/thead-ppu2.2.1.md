@@ -85,6 +85,11 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-11-30 09:24:25*
+
+- flagcx 0.14.1+ppu2.2.1 joins the runtime deps, as every other backend
+  carries its own build in this layer.
+
 *2026-11-30 07:06:01*
 
 - Rebuilt on the base image that adds a `lib64 -> lib` symlink to the pccl
