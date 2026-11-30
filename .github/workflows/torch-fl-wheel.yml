@@ -1,0 +1,205 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Torch-FL Wheel
+
+permissions:
+  contents: read
+
+# Builds the Torch-FL device-plugin wheel per platform and (optionally)
+# publishes it to that platform's vendor index. It is backend-specific — it
+# links the vendor's libtorch and FlagTree — so it never goes to hosted.
+#
+# Each platform builds inside the image Torch-FL's own CI uses for it; the
+# table is in packaging/torch-fl/README.md. Our backend images cannot build it:
+# the build pins torch>=2.10,<2.11 and most backends have moved past that line.
+#
+# The version is Torch-FL's own (torch minor + the platform's wheel_local from
+# cmake/flagos_platforms.json); nothing here types one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to build: cuda / ascend / dcu / metax / musa / ppu / gcu, or "all"'
+        type: string
+        default: all
+      ref:
+        description: 'Torch-FL ref to build (release branch or tag)'
+        type: string
+        default: '2.10'
+      upload:
+        description: 'upload each wheel to its platform vendor index'
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
+  prepare:
+    needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Build the platform matrix
+        id: matrix
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+
+          # platform -> (vendor index lane, interpreter tag, runner labels, build
+          # image). The images are the ones Torch-FL's own CI uses, referenced as
+          # it pins them; packaging/torch-fl/README.md carries the table.
+          ROWS = {
+              "cuda": ("nvidia", "cp312", ["self-hosted", "h20"],
+                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02"),
+              "ascend": ("ascend", "cp311", ["self-hosted", "cann900", "910c"],
+                         "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2"),
+              "dcu": ("hygon", "cp310", ["self-hosted", "h20"],
+                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260816-dcu-ci"),
+              "metax": ("metax", "cp312", ["self-hosted", "h20"],
+                        "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev"),
+              "musa": ("mthreads", "cp310", ["self-hosted", "h20"],
+                       "registry.mthreads.com/mcconline/musa-pytorch-release-public@sha256:13f7375aab77a4ace7084558eb939a977467330f558a3c2a185c6c6d31ec8935"),
+              "ppu": ("thead", "cp312", ["self-hosted", "h20"],
+                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260811-ppu-dev"),
+              "gcu": ("enflame", "cp312", ["self-hosted", "h20"],
+                      "harbor.baai.ac.cn/flagtree/flagtree-enflame3.6-py312-torch2.10.0-ubuntu24.04@sha256:fadc6e46fa89dffacc6ebf6b85eb1b19b6098b16ae0ff25186aa83be4f93a718"),
+          }
+          want = os.environ["PLATFORM"].strip()
+          chosen = ROWS if want in ("", "all") else {want: ROWS[want]}
+          matrix = [
+              {"platform": p, "lane": lane, "python": py, "runner": runner, "image": img}
+              for p, (lane, py, runner, img) in chosen.items()
+          ]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write("matrix=" + json.dumps({"include": matrix}) + "\n")
+          PY
+
+  build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Checkout build-infra
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Clone Torch-FL at the requested ref
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/torch-fl"
+          git clone --quiet --branch "${REF}" --depth 1 \
+            https://github.com/flagos-ai/Torch-FL.git "$RUNNER_TEMP/torch-fl"
+          git -C "$RUNNER_TEMP/torch-fl" rev-parse HEAD
+
+      # Container build, not a job container: the image is the platform's
+      # toolchain and carries its own python, and only this step needs it.
+      - name: Build the wheel
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -v "$RUNNER_TEMP/torch-fl:/src" -w /src \
+            -e FLAGOS_ACCELERATOR="${PLATFORM}" \
+            "$IMAGE" \
+            bash -euo pipefail -c '
+              bash .github/scripts/set_env.sh --platform "${FLAGOS_ACCELERATOR}"
+              python -m build --wheel --no-isolation
+              # Upstream gate: a wheel whose build environment does not match
+              # its platform fails here instead of shipping a mislabelled ABI.
+              python scripts/tools/torch-fl-preflight --wheel dist/*.whl \
+                --platform "${FLAGOS_ACCELERATOR}" --check-build-env
+            '
+
+      - name: Verify the wheel's shape
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          wheels=("$RUNNER_TEMP"/torch-fl/dist/*.whl)
+          if [ ${#wheels[@]} -ne 1 ]; then
+            echo "ERROR: expected exactly one wheel, got ${#wheels[@]}" >&2
+            exit 1
+          fi
+          name=$(basename "${wheels[0]}")
+          case "$name" in
+            torch_fl-*"-${{ matrix.python }}-${{ matrix.python }}-"*.whl) ;;
+            *) echo "ERROR: $name does not carry the ${{ matrix.python }} tag" >&2; exit 1 ;;
+          esac
+          echo "wheel: $name"
+
+      - name: Stage the wheel for upload
+        working-directory: packaging/torch-fl
+        run: |
+          set -euo pipefail
+          rm -rf wheels && mkdir -p wheels
+          cp "$RUNNER_TEMP"/torch-fl/dist/*.whl wheels/
+          ls -la wheels/*.whl
+
+      - name: Upload to the platform vendor index
+        if: ${{ inputs.upload }}
+        working-directory: packaging/torch-fl
+        env:
+          NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+        run: |
+          set -euo pipefail
+          WHEEL_UPLOAD_REPO="flagos-pypi-${{ matrix.lane }}" \
+          WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
+          bash ../upload/upload-wheels.sh
+
+      - name: Record the publish event in the manifest
+        if: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          mkdir -p .wheel-info
+          for w in packaging/torch-fl/wheels/*.whl; do
+            printf '%s\t%s\t%s\t%s\n' "torch-fl" "" \
+              "flagos-pypi-${{ matrix.lane }}" "$(basename "$w")" >> .wheel-info/manifest.tsv
+          done
+
+      - name: Upload the wheel-info manifest
+        if: ${{ inputs.upload }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-info-manifest-torch-fl-${{ matrix.platform }}-${{ github.run_id }}
+          path: .wheel-info/manifest.tsv
+          if-no-files-found: error
+
+  # One committer per run: the record job merges every platform's manifest
+  # into one catalog and opens a single PR.
+  record-wheel-info:
+    needs: build
+    if: ${{ always() && inputs.upload && !cancelled() }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/record-wheel-info.yml
+    with:
+      workflow: torch-fl

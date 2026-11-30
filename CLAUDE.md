@@ -169,7 +169,7 @@ playbook (`docs/release-workbook.md`) references the display names.
 | `flaggems-release.yml` | FlagGems release wheels: python + cpp wheels → all vendor indexes, `update-config` PR |
 | `te-fl-release.yml` | TransformerEngine-FL dispatch-layer wheel (pure-Python, `TE_FL_SKIP_CUDA=1`) → every non-NVIDIA vendor index + daily (see `packaging/transformer-engine/DESIGN.md`) |
 | `native-deb.yml` / `native-rpm.yml` / `noarch-deb.yml` / `noarch-rpm.yml` | Component repos' deb/rpm release paths to the Nexus repositories |
-| `sglang-wheel.yml`, `vllm-wheel.yml`, `vllm-plugin-wheel.yml`, `sglang-plugin-wheel.yml`, `flagtree-wheel.yml`, `flash-attn-wheel.yml`, `transformer-engine-amd-wheel.yml`, `flaglibs-wheel.yml`, `flagos-compressor-wheel.yml` | Per-component wheel builds to the vendor PyPI indexes (`flagtree-wheel.yml` is manual-only; the daily line is its own file) |
+| `sglang-wheel.yml`, `vllm-wheel.yml`, `vllm-plugin-wheel.yml`, `sglang-plugin-wheel.yml`, `flagtree-wheel.yml`, `flash-attn-wheel.yml`, `transformer-engine-amd-wheel.yml`, `flaglibs-wheel.yml`, `flagos-compressor-wheel.yml`, `torch-fl-wheel.yml` | Per-component wheel builds to the vendor PyPI indexes (`flagtree-wheel.yml` is manual-only; the daily line is its own file; `torch-fl-wheel.yml` builds per platform inside the image Torch-FL's own CI uses, since the build pins torch 2.10) |
 | `flaggems-deb.yml` | FlagGems `.deb` release path |
 | `wheel-uploader.yml` | Publishes the uploader image (`packaging/upload/`) that every wheel-uploading workflow runs twine in |
 | `record-wheel-info.yml` | Records a release's `pypi_index`/`python`/`os`/`arch` into `packaging/packages.yaml` (see `docs/wheel-info.md`) |
