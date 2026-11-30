@@ -931,3 +931,26 @@ thead-ppu2.1.0:
   # Builds in the runtime image (no separate builder, no device bitcode): the PPU
   # SDK has no installer to seed a self-contained toolchain image with.
   wheel: {enabled: true}
+
+thead-ppu2.2.1:
+  vendor: ppu
+  make_flag: USE_PPU
+  arch: amd64
+  # Ubuntu 24.04 line, same as the 2.1.0 row; the FROM names no release, so this
+  # is the verified image value.
+  glibc_floor: "2.39"
+  apt: []
+  # 2.2.1 moved nccl out of the CUDA SDK into the vendor's pccl wrapper, so
+  # CCL_HOME no longer equals DEVICE_HOME: nccl.h and libnccl.so live under
+  # /usr/local/pccl/nccl_wrapper, while DEVICE_HOME still resolves to
+  # /usr/local/cuda (-> PPU_SDK/CUDA_SDK). ppu.mk derives CCL_LIB as
+  # $(CCL_HOME)/lib64 and setup.py forwards only CCL_HOME to make, so the base
+  # image carries a `lib64 -> lib` symlink in that wrapper — see
+  # base/thead-ppu2.2.1.
+  make_env:
+    CCL_HOME: /usr/local/pccl/nccl_wrapper
+    PLATFORM_EXTRA_SRCS: flagcx/adaptor/device_api/default_dev_api_backend.cc
+  vendor_libs: [cudart, nccl]
+  assert: [/usr/local/cuda/include/cuda_runtime.h, /usr/local/pccl/nccl_wrapper/include/nccl.h]
+  deb: {enabled: false, default_for_vendor: true}
+  wheel: {enabled: true}
