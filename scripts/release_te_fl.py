@@ -56,13 +56,20 @@ def _load_configs() -> dict:
 
 
 def _pypi_urls(cfg: dict) -> dict[str, str]:
-    """Return {vendor: pypi_url} for every non-NVIDIA vendor in configs.yaml."""
+    """Return {lane: pypi_url} for every non-NVIDIA vendor, plus hosted.
+
+    The dispatch-layer wheel is pure Python, so by the catalog rule its
+    advertised lane is flagos-pypi-hosted; the vendor copies are distribution
+    convenience and do not change which one we link to.
+    """
     template = cfg.get("pypi_base", "")
     urls: dict[str, str] = {}
     for vendor in cfg.get("vendors") or {}:
         if vendor in NON_TE_FL_VENDORS:
             continue
         urls[vendor] = template.replace("{vendor}", vendor)
+    if template:
+        urls["hosted"] = template.replace("{vendor}", "hosted")
     return urls
 
 
