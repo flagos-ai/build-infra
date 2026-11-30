@@ -21,6 +21,14 @@ image: flagos-runtime-thead-ppu2.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - FlagTree moves from 0.7.0+ppu3.6 to 0.7.1+ppu3.6. It is the default
+        compiler; triton 3.7.1+v0.1.0.ppu2.2.0 stays the fallback, unchanged.
+    reason_zh: |-
+      - FlagTree 由 0.7.0+ppu3.6 升到 0.7.1+ppu3.6。它是默认编译器；
+        triton 3.7.1+v0.1.0.ppu2.2.0 仍为回退编译器，未变。
+    upstream_prs: []
   - date: '2026-11-29T05:35:25.654Z'
     reason: |-
       - Rebuilt because the first delivery shipped a CUDA torch: the pins were
