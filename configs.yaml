@@ -1463,6 +1463,7 @@ vendors:
         - torchvision==0.28.0+v0.1.0.ppu2.2.0
         - torchaudio==2.11.0+v0.1.0.ppu2.2.0
         - numpy==1.26.4
+        - flagcx==0.14.1+ppu2.2.1
       deps_app:
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261126
