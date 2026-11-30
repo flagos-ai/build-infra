@@ -78,6 +78,9 @@ defaults:
   run:
     shell: bash
 
+permissions:
+  contents: read
+
 jobs:
   authorize:
     # checkout lets the local composite action resolve from the workspace.
