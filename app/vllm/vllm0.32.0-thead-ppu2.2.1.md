@@ -74,6 +74,11 @@ docker run --rm -it \
 
 ### 2.3.0-0.5.0.dev0_g00a52d1.d20261129
 
+*2026-11-30 06:25:45*
+
+- Rebuilt on the runtime that carries FlagTree 0.7.1+ppu3.6. The vllm and
+  plugin pins are unchanged.
+
 *2026-11-29 07:45:50*
 
 - First delivery on the PPU SDK 2.2.1 line: torch 2.13.0 (was 2.10.0),
