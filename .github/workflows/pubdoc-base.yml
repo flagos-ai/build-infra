@@ -42,6 +42,8 @@ jobs:
     # manually; see .github/actions/check-trigger-author for the check.
     # actions/checkout is required: local composite actions are resolved from
     # the workspace, so the repo must exist before the action step runs.
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -49,6 +51,8 @@ jobs:
 
   publish:
     needs: authorize
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
       HARBOR_HOST: harbor.baai.ac.cn
