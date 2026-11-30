@@ -722,6 +722,42 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
+  - version: 0.2.2+dtk26.4
+    pypi_index: flagos-pypi-hygon
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.2.2+xre5.37.1
+    pypi_index: flagos-pypi-kunlunxin
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.2.2+maca3.8.1.3
+    pypi_index: flagos-pypi-metax
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.2.2
+    pypi_index: flagos-pypi-nvidia
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
 - name: megatron-core
   short_name: Megatron-LM-FL
   versions:
