@@ -22,7 +22,6 @@ title: "vllm0.32.0-thead-ppu2.2.1"
 
 ## Prerequisites
 
-- **Applicable platform:** Aliyun PAI-DSW
 - **Architecture:** x86_64
 - **Chip models:** T-Head ZW810E
 - **Host driver:** 1.3.2
