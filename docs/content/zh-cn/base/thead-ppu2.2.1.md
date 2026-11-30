@@ -69,3 +69,25 @@ ppu-smi
 ```
 
 *更新时间: 2026-11-28 21:29:55 · `7386083ca461`*
+
+## 更新日志
+
+### 2.3.0
+
+*2026-11-30 06:53:17*
+
+- 为 pccl 的 nccl wrapper 补一条 `lib64 -> lib` 软链。厂商把库放在 `lib/`，
+  而 CUDA 时代的构建规则按 `<ccl_home>/lib64` 推导路径；FlagCX 的 ppu makefile
+  就是其中之一，且无法从外部覆盖（它的 setup.py 只把 CCL_HOME 传给 make）。
+  其余内容不变。
+
+*2026-11-28 13:36:34*
+
+- 首次交付：T-Head PPU 2.2.1，Ubuntu 24.04，x86_64。
+- 本层是「直接引用」而非安装：平头哥只在自家镜像里提供 PPU SDK。本线取用
+  官方灵骏 SDK 镜像（`egslingjun/ppu:sdk2.2.1-cuda13.0-ubuntu24-py312`），
+  它与 2.1.0 线所用的 PAI-DSW 训练镜像属于不同 registry、不同 SDK，
+  两条线不可互换。
+- 厂商镜像未设置 pip 索引，故将 `PIP_INDEX_URL` 指向栈镜像站。另补 cmake、
+  libpython3-dev 与两个编解码库（libjpeg-turbo8、libpng16-16t64）：厂商镜像
+  只带编译器，这几样都没有，而应用层、C++ 扩展与 torchvision.io 都需要。
