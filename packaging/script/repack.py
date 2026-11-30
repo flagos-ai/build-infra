@@ -318,14 +318,14 @@ def _pin_requires_dist(meta_text: str, dep_name: str, pinned_version: str) -> tu
     return result, count
 
 
-def _cap_extra_requires_dist_line(line: str, caps: dict[str, str]) -> str | None:
-    """Append an upper bound to one extra-gated Requires-Dist line.
+def _cap_requires_dist_line(line: str, caps: dict[str, str]) -> str | None:
+    """Append an upper bound to one Requires-Dist line naming a capped package.
 
-    Only `; extra == …` lines are touched. Their deps are installed only when
-    the extra is asked for, so a cap here cannot change what a plain install
-    resolves — which is the point: it fixes `vllm[audio]` without touching
-    `vllm`. A line that already carries an upper bound (or an exact pin) is
-    left alone so the cap stays idempotent and never contradicts a pin.
+    Matches both plain and extra-gated (`; extra == …`) lines: a bare
+    `Requires-Dist: scipy` resolves on every install, while an extra-gated one
+    only when that extra is requested, and both need the bound. A line that
+    already carries an upper bound (or an exact pin) is left alone so the cap
+    stays idempotent and never contradicts a pin.
     """
     if not line.startswith("Requires-Dist:"):
         return None
@@ -335,7 +335,7 @@ def _cap_extra_requires_dist_line(line: str, caps: dict[str, str]) -> str | None
         return None
     name, extras, marker = parsed
     cap = caps.get(_normalize(name))
-    if not cap or "extra" not in marker:
+    if not cap:
         return None
     existing = body.split(";", 1)[0].strip()[len(name) + len(extras):].strip()
     try:
@@ -348,8 +348,8 @@ def _cap_extra_requires_dist_line(line: str, caps: dict[str, str]) -> str | None
     return f"Requires-Dist: {name}{extras}{merged}{marker}"
 
 
-def _cap_extra_requires_dist(meta_text: str, caps: dict[str, str]) -> tuple[str, list[str]]:
-    """Apply `cap_extra_from_top_level` to every extra-gated Requires-Dist.
+def _cap_requires_dist(meta_text: str, caps: dict[str, str]) -> tuple[str, list[str]]:
+    """Apply `cap_from_top_level` to every Requires-Dist naming a capped package.
 
     Returns (new_text, capped_lines). Must run after the version pins: an
     exact pin already settles the version, and a cap appended to a pinned
@@ -360,7 +360,7 @@ def _cap_extra_requires_dist(meta_text: str, caps: dict[str, str]) -> tuple[str,
     out: list[str] = []
     capped: list[str] = []
     for line in meta_text.splitlines():
-        new_line = _cap_extra_requires_dist_line(line, caps)
+        new_line = _cap_requires_dist_line(line, caps)
         if new_line is not None:
             capped.append(new_line[len("Requires-Dist:"):].strip())
             out.append(new_line)
@@ -1141,11 +1141,11 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
             else:
                 print(f"  WARNING: could not pin {dep_name} (not found in METADATA)")
 
-    # 7. Cap extra-gated deps (config `cap_extra_from_top_level`). Runs after
-    # the pins so a pinned line keeps its exact version.
-    new_meta, capped_extras = _cap_extra_requires_dist(
-        new_meta, config.get("cap_extra_from_top_level") or {})
-    for capped in capped_extras:
+    # 7. Cap declared deps (config `cap_from_top_level`). Runs after the pins
+    # so a pinned line keeps its exact version.
+    new_meta, capped_deps = _cap_requires_dist(
+        new_meta, config.get("cap_from_top_level") or {})
+    for capped in capped_deps:
         print(f"  capped: {capped}")
 
     # 8. Rewrite top-level wheel with updated metadata. The WHEEL file is
@@ -1165,7 +1165,7 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
         "version": pkg_version,
         "modified_at": datetime.now(timezone.utc).isoformat(),
         "removed": {k: v for k, v in removed.items() if v},
-        "capped_extras": capped_extras,
+        "capped_deps": capped_deps,
         "repacked_deps": repacked_deps,
         "retained": retained,
     }
