@@ -1,0 +1,20 @@
+UPDATE: 应开发、测试团队需求，平头哥（T-Head）后端 SDK 新增 PPU 2.2.1 版本，
+Base、Runtime 镜像已经制作完毕并上传至 Harbor。此版本不是 PAI 绑定版本，
+在 PAI-DSW 平台初步测试亦通过。
+镜像内容如下：
+PPU SDK 2.2.1
+Python 3.12 
+torch==2.13.0+v0.2.0.ppu.2.2.1
+torchaudio==2.11.0+v0.1.0.ppu.2.2.0
+torchvision==0.28.0+v0.1.0.ppu.2.2.0
+triton==3.7.1+v0.1.0.ppu.2.2.0
+flag_gems==5.4.0
+flagtree==0.7.1+ppu3.6
+??? flagcx==0.14.1+neuware4.7.6 
+镜像说明链接：
+- Base：https://flagos-ai.github.io/release-info/zh-cn/base/thead-ppu2.2.1/
+- Runtime：https://flagos-ai.github.io/release-info/zh-cn/runtime/thead-ppu2.2.1/
+提醒事项：
+- Runtime 镜像内默认安装 FlagGems 仍为 5.4.0 版本，排斥版本号大于 3.6.0 的 triton
+  编译器，因此如果需要使用 triton，需要将 FlagGems 升级到 2026-11-12 日之后版本。
+

@@ -21,6 +21,13 @@ image: flagos-runtime-thead-ppu2.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - Rebuilt on the base image that adds a `lib64 -> lib` symlink to the pccl
+        nccl wrapper. Nothing else changes.
+    reason_zh: |-
+      - 在新增 `lib64 -> lib` 软链（pccl nccl wrapper 内）的 base 镜像上重建。其余内容不变。
+    upstream_prs: []
   - date: '2026-11-30T06:12:10.187Z'
     reason: |-
       - FlagTree moves from 0.7.0+ppu3.6 to 0.7.1+ppu3.6. It is the default
