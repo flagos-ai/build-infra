@@ -37,6 +37,13 @@ image: vllm0.32.0-thead-ppu2.2.1
 tags:
 - tag: 2.3.0-0.5.0.dev0_g00a52d1.d20261129
   entries:
+  - date: ''
+    reason: |-
+      - Rebuilt on the runtime that carries FlagTree 0.7.1+ppu3.6. The vllm and
+        plugin pins are unchanged.
+    reason_zh: |-
+      - 在携带 FlagTree 0.7.1+ppu3.6 的 runtime 上重建。vllm 与插件版本未变。
+    upstream_prs: []
   - date: '2026-11-29T07:45:50.167Z'
     reason: |-
       - First delivery on the PPU SDK 2.2.1 line: torch 2.13.0 (was 2.10.0),

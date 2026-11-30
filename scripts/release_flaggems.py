@@ -52,11 +52,20 @@ def _load_configs() -> dict:
 
 
 def _pypi_urls(cfg: dict) -> dict[str, str]:
-    """Return {vendor: pypi_url} for every vendor in configs.yaml."""
+    """Return {lane: pypi_url} for every vendor in configs.yaml, plus hosted.
+
+    The pure-Python wheel is advertised on flagos-pypi-hosted: it depends only
+    on the interpreter, not on a vendor or backend, so that is the lane the
+    catalog and the site link to. The vendor copies are distribution
+    convenience. The cpp wheels never use this map's hosted entry — upload-cpp
+    looks its vendor up by name.
+    """
     template = cfg.get("pypi_base", "")
     urls: dict[str, str] = {}
     for vendor in (cfg.get("vendors") or {}):
         urls[vendor] = template.replace("{vendor}", vendor)
+    if template:
+        urls["hosted"] = template.replace("{vendor}", "hosted")
     return urls
 
 
