@@ -69,30 +69,41 @@ jobs:
           python3 - <<'PY'
           import json, os
 
-          # platform -> (vendor index lane, interpreter tag, runner labels, build
-          # image). The images are the ones Torch-FL's own CI uses, referenced as
-          # it pins them; packaging/torch-fl/README.md carries the table.
+          # platform -> (vendor index lane, interpreter tag, runner labels,
+          # build image, device flags). The images are the ones Torch-FL's own
+          # CI uses, referenced as it pins them; packaging/torch-fl/README.md
+          # carries the table. Each platform's hook gates on its own device
+          # node, so the build runs on that vendor's node with that vendor's
+          # device flags (the same flags .github/build-config.yml uses).
           ROWS = {
               "cuda": ("nvidia", "cp312", ["self-hosted", "h20"],
-                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02"),
+                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02",
+                       "--gpus all"),
               "ascend": ("ascend", "cp311", ["self-hosted", "cann900", "910c"],
-                         "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2"),
-              "dcu": ("hygon", "cp310", ["self-hosted", "h20"],
-                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260816-dcu-ci"),
-              "metax": ("metax", "cp312", ["self-hosted", "h20"],
-                        "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev"),
-              "musa": ("mthreads", "cp310", ["self-hosted", "h20"],
-                       "registry.mthreads.com/mcconline/musa-pytorch-release-public@sha256:13f7375aab77a4ace7084558eb939a977467330f558a3c2a185c6c6d31ec8935"),
-              "ppu": ("thead", "cp312", ["self-hosted", "h20"],
-                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260811-ppu-dev"),
-              "gcu": ("enflame", "cp312", ["self-hosted", "h20"],
-                      "harbor.baai.ac.cn/flagtree/flagtree-enflame3.6-py312-torch2.10.0-ubuntu24.04@sha256:fadc6e46fa89dffacc6ebf6b85eb1b19b6098b16ae0ff25186aa83be4f93a718"),
+                         "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2",
+                         "--privileged --shm-size=1g"),
+              "dcu": ("hygon", "cp310", ["self-hosted", "hygon"],
+                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260816-dcu-ci",
+                      "--device /dev/kfd --device /dev/mkfd --device /dev/dri --group-add video"),
+              "metax": ("metax", "cp312", ["self-hosted", "maca381"],
+                        "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev",
+                        "--device /dev/mxcd --device /dev/dri --group-add video"),
+              "musa": ("mthreads", "cp310", ["self-hosted", "musa530"],
+                       "registry.mthreads.com/mcconline/musa-pytorch-release-public@sha256:13f7375aab77a4ace7084558eb939a977467330f558a3c2a185c6c6d31ec8935",
+                       "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro"),
+              "ppu": ("thead", "cp312", ["self-hosted", "thead"],
+                      "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260811-ppu-dev",
+                      "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev"),
+              "gcu": ("enflame", "cp312", ["self-hosted", "tops1106"],
+                      "harbor.baai.ac.cn/flagtree/flagtree-enflame3.6-py312-torch2.10.0-ubuntu24.04@sha256:fadc6e46fa89dffacc6ebf6b85eb1b19b6098b16ae0ff25186aa83be4f93a718",
+                      "--privileged -v /dev:/dev"),
           }
           want = os.environ["PLATFORM"].strip()
           chosen = ROWS if want in ("", "all") else {want: ROWS[want]}
           matrix = [
-              {"platform": p, "lane": lane, "python": py, "runner": runner, "image": img}
-              for p, (lane, py, runner, img) in chosen.items()
+              {"platform": p, "lane": lane, "python": py, "runner": runner,
+               "image": img, "device": device}
+              for p, (lane, py, runner, img, device) in chosen.items()
           ]
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write("matrix=" + json.dumps({"include": matrix}) + "\n")
@@ -116,25 +127,38 @@ jobs:
           REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
-          rm -rf "$RUNNER_TEMP/torch-fl"
+          # Per-run: the container writes here as root, so a tree left by an
+          # earlier run cannot be removed by the runner user. A fresh path per
+          # run sidesteps that without needing a privileged cleanup.
+          echo "SRC=${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}" >> "$GITHUB_ENV"
           git clone --quiet --branch "${REF}" --depth 1 \
-            https://github.com/flagos-ai/Torch-FL.git "$RUNNER_TEMP/torch-fl"
-          git -C "$RUNNER_TEMP/torch-fl" rev-parse HEAD
+            https://github.com/flagos-ai/Torch-FL.git "${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}"
+          git -C "${RUNNER_TEMP}/torch-fl-${GITHUB_RUN_ID}" rev-parse HEAD
 
       # Container build, not a job container: the image is the platform's
       # toolchain and carries its own python, and only this step needs it.
+      # Everything the container needs that Actions would otherwise supply:
+      # the runner proxy (the image downloads a ~2 GB torch wheel set; without
+      # it pip ran at 13 kB/s), and GITHUB_PATH / GITHUB_ENV files, which
+      # set_env.sh writes and later commands read. The flags come from the
+      # matrix: each platform hook gates on its own device node, so the
+      # container gets that vendor's passthrough.
       - name: Build the wheel
         run: |
           set -euo pipefail
           docker run --rm \
-            -v "$RUNNER_TEMP/torch-fl:/src" -w /src \
+            ${{ matrix.device }} \
+            -v "${SRC}:/src" -w /src \
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
             -e CI_STAGE=build \
+            -e http_proxy -e https_proxy -e no_proxy \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # The stage selects the wheel-build path in set_env.sh; the other
-              # accepted value belongs to the upstream test job.
+              export GITHUB_PATH=/tmp/gh_path GITHUB_ENV=/tmp/gh_env
+              : > "$GITHUB_PATH"; : > "$GITHUB_ENV"
               bash .github/scripts/set_env.sh --platform "${FLAGOS_ACCELERATOR}"
+              export PATH="$(tac "$GITHUB_PATH" | paste -sd:):$PATH"
+              set -a; . "$GITHUB_ENV"; set +a
               python -m build --wheel --no-isolation
               # Upstream gate: a wheel whose build environment does not match
               # its platform fails here instead of shipping a mislabelled ABI.
@@ -146,7 +170,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          wheels=("$RUNNER_TEMP"/torch-fl/dist/*.whl)
+          wheels=("${SRC}"/dist/*.whl)
           if [ ${#wheels[@]} -ne 1 ]; then
             echo "ERROR: expected exactly one wheel, got ${#wheels[@]}" >&2
             exit 1
@@ -163,7 +187,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf wheels && mkdir -p wheels
-          cp "$RUNNER_TEMP"/torch-fl/dist/*.whl wheels/
+          cp "${SRC}"/dist/*.whl wheels/
           ls -la wheels/*.whl
 
       - name: Upload to the platform vendor index
