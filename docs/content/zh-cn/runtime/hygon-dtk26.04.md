@@ -98,6 +98,14 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-01 15:15:29*
+
+- 从本线依赖中移除 amdsmi。torch 对它是可选导入并吞掉 ModuleNotFoundError，
+  没装可以正常存活；而 PyPI 的绑定在 import 时解析
+  amdsmi_get_gpu_enumeration_info，本线声明的 6.3.30 驱动并不导出该符号，
+  导入即抛 AttributeError，`import torch` 在设备发现阶段失败（#1960）。
+  装了但 ABI 不匹配是致命错误，不装则不是。
+
 *2026-11-25 13:08:10*
 
 apex 回到本线，pin 为 1.7.0+dtk2604.torch2100.2609201739.g9783d4：索引上已有

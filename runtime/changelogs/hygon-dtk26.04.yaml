@@ -35,6 +35,7 @@ tags:
         导入即抛 AttributeError，`import torch` 在设备发现阶段失败（#1960）。
         装了但 ABI 不匹配是致命错误，不装则不是。
     upstream_prs: []
+    date: '2026-12-01T15:15:29.276Z'
   - reason: |-
       apex returns to this line at 1.7.0+dtk2604.torch2100.2609201739.g9783d4:
       the index now carries a cp310/torch2100 build, so the reason the deps list
