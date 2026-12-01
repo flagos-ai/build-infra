@@ -52,7 +52,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # own CI takes. Installing a second one would only add a way for the two to
 # differ.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${DEVICE_LIBS_TARBALL}|${LLVM19_PRINTF_TARBALL}|${LLVM19_TARBALL}|${LLVM_PUB_TARBALL}|${LLVM_TRUST_TARBALL}|${PYTHON_IMPL_TARBALL}|${RUNTIME_SO_TARBALL}|${SDNN_TARBALL}|${TRITON_DEPS_TARBALL}|${XRE_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -113,7 +115,7 @@ RUN set -eu; \
     && test -f /root/.flagtree/xpu/xpu-sdnn-objects_v0.3.6.9.1/lib/Dialect/TritonSDNN/Transforms/DSACopy.cpp.o \
     && test -f /root/.flagtree/xpu/xpu-python-impl-so_v0.3.6.9.2/python/triton/backends/intrinsic_tables.abi3.so \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # Every extraction lands under the name xpu.py's cache uses, which is not always
 # the tarball's root: `xpu.py` names three of these caches with the version they

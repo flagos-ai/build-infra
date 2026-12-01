@@ -52,7 +52,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # python 3.12 via deadsnakes, wired by hand: add-apt-repository goes through
 # Launchpad's REST API, which the runner's proxy answers with 500.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_KEY}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}|${TX8_KEY}|${TX8_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -93,7 +95,7 @@ RUN set -eu; \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && test -d /root/.triton/nvidia/cudart \
     && test -d /root/.triton/nvidia/cupti \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # --strip-components=1 on the LLVM and the tx8 deps is what renames them onto
 # FlagTree's cache keys: both tarballs are rooted at a directory of the vendor's

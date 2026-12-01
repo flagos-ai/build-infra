@@ -68,7 +68,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # The marker is written last, so a build that died halfway is retried rather
 # than trusted, and a published builder turns this whole step into a no-op.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_DIR}|${LLVM_HASH}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -100,7 +102,7 @@ RUN set -eu; \
     && test -d /root/.triton/nvidia/cudart \
     && test -d /root/.triton/nvidia/cupti \
     && printf '%s\n' "${LLVM_HASH}" > /opt/flagtree-build-env.llvm \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # The venv's bin first, so stage 2's `python3.12` is the one the build tools are
 # installed into. Set here rather than as an ARG because ENV is what crosses FROM.

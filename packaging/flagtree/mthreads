@@ -47,7 +47,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # and names its clang/clang++ as the compilers for this backend, so an apt clang
 # would be a second one it never looks at.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_TARBALL}|${LOCAL_BINARY_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -77,7 +79,7 @@ RUN set -eu; \
     && test -x /root/.flagtree/mthreads/mthreads_local_binary/llc \
     && test -x /root/.flagtree/mthreads/mthreads_local_binary/ld.lld \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # The staged caches are read by DIRECTORY NAME, which is what makes both
 # extractions correct without a strip and what the assertions above name. The

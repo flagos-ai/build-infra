@@ -97,7 +97,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # clone. The marker is written last, so a build that died halfway is retried
 # rather than trusted.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_DIR}|${LLVM_HASH}|${LLVM_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -129,7 +131,7 @@ RUN set -eu; \
     && rm -f "${LLVM_TARBALL}" \
     && test -d "${LLVM_DIR}/lib/cmake/mlir" \
     && printf '%s\n' "${LLVM_HASH}" > /opt/flagtree-build-env.llvm \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # Make print(flagtree.__version__) answer "which FlagTree is this?". Idempotent.
 # Fails the build if upstream's python/flagtree/__init__.py is changed.

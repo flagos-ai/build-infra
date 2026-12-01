@@ -70,7 +70,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # still runs, so without the guard every warm build would reinstall the same
 # packages and re-fetch the same ~5 GB of tarballs.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${DUSHMEM_FILE}|${DUSHMEM_MD5}|${DUSHMEM_TARBALL}|${LLVM_DIR}|${LLVM_TARBALL}|${SDK_PACKAGE}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -120,7 +122,7 @@ RUN set -eu; \
     && test -d /root/.triton/nvidia/cudart \
     && test -d /root/.triton/nvidia/cupti \
     && test -f /opt/dtk/env.sh \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # The two find_package() contracts are inside the staged LLVM, not apt: CMakeLists
 # defaults MLIR_DIR to ${LLVM_LIBRARY_DIR}/cmake/mlir and LLD_DIR to the sibling

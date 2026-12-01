@@ -71,7 +71,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # instruction still runs, so without the guard every warm build would reinstall
 # the same packages and re-fetch the same ~1.8 GB.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_CACHE_DIR}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}|${TRITON_GCU_DEB}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -123,7 +125,7 @@ RUN set -eu; \
     && test -d "/root/.flagtree/enflame/${LLVM_CACHE_DIR}/python_packages/mlir_core/mlir" \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && test -d /root/.triton/nvidia/cudart \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # `lib/cmake/mlir` is the contract, not `bin/clang`: CMakeLists does
 # `find_package(MLIR REQUIRED CONFIG PATHS ${LLVM_LIBRARY_DIR}/cmake/mlir)`, and

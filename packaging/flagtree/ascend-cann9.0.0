@@ -48,7 +48,9 @@ SHELL ["/bin/bash", "-c"]
 # curl reads the relayed proxy args, and this bucket being reached directly is the
 # CANN runners' no_proxy to say -- not a value to invent here.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_DIR}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -66,7 +68,7 @@ RUN set -eu; \
     && rm -f /tmp/*.tar.gz \
     && test -x "/root/.flagtree/ascend/${LLVM_DIR}/bin/clang" \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 FROM builder AS flagtree
 

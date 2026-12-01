@@ -71,7 +71,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # instruction still runs, so without the guard every warm build would reinstall
 # the same packages and re-fetch the same ~1.8 GB.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_TARBALL}|${PLUGIN_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -110,7 +112,7 @@ RUN set -eu; \
     && test -f /root/.flagtree/metax/metaxTritonPlugin.so \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && test -d /root/.triton/nvidia/cudart \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # `--strip-components=1` on the triton toolkits is what makes them a cache: that
 # tarball is rooted at `.triton/`, and unstripped it lands one level below what
