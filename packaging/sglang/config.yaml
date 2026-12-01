@@ -43,5 +43,14 @@ strip_from_indirect: []
 # ── Per-package extra strip rules ─────────────────────────────────────
 strip_extra_from_indirect: {}
 
+# ── Per-package caps on declared deps ─────────────────────────────────
+# scipy: sglang 0.5.18 declares a bare `scipy` — not extra-gated, so it is
+# installed on every `pip install sglang`. scipy 1.18 raises its own floor to
+# `numpy>=2.0.0` and replaces the stack-wide numpy 1.26.4 pin; scipy 1.17.1
+# accepts it (`numpy<2.7,>=1.26.4`). The wheel's own `numpy` line stays bare:
+# it is satisfied by the runtime's installed version, so the cap alone holds.
+cap_from_top_level:
+  scipy: "<1.18"
+
 # ── Per-package indirect version pins ──────────────────────────────────
 pin_indirect: {}

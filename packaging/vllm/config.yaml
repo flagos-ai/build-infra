@@ -87,18 +87,16 @@ strip_extra_from_indirect:
   opencv-python-headless:
     - numpy
 
-# ── Per-package caps on extra-gated deps ──────────────────────────────
-# Keys are package names, values a specifier appended to that package's
-# Requires-Dist line when the line is gated behind an extra (`; extra == …`).
-# The repacker otherwise leaves extra-gated lines alone: they only apply when
-# the extra is requested, so they never affect a plain install.
+# ── Per-package caps on declared deps ─────────────────────────────────
+# Keys are package names, values a specifier appended to every Requires-Dist
+# line naming that package, plain or gated behind an extra (`; extra == …`).
 #
 # scipy: vllm's `audio` / `bench` extras declare a bare `scipy`.  scipy 1.18
 # raises its own floor to `numpy>=2.0.0`, so `vllm[audio]` drags numpy off the
 # stack pin even though nothing else in the tree asks for numpy 2.  Capping
-# the extra line keeps the default install untouched and lets `vllm[audio]`
-# resolve against numpy 1.26.4 (scipy 1.17.1 asks `numpy<2.7,>=1.26.4`).
-cap_extra_from_top_level:
+# the line lets `vllm[audio]` resolve against numpy 1.26.4 (scipy 1.17.1 asks
+# `numpy<2.7,>=1.26.4`).
+cap_from_top_level:
   scipy: "<1.18"
 
 # ── Per-package indirect version pins ──────────────────────────────────
