@@ -75,39 +75,54 @@ jobs:
           # carries the table. Each platform's hook gates on its own device
           # node, so the build runs on that vendor's node with that vendor's
           # device flags (the same flags .github/build-config.yml uses).
+          # platform -> (vendor index lane, interpreter tag, runner labels, build
+          # image, device flags, FlagTree index override, flagcx version).
+          #
+          # The flagcx pin is ours, not upstream's: their hooks ask for
+          # 0.14.0rc2.post2+<label>, and our vendor indexes carry 0.14.1+<label>.
+          # ascend and ppu do not install flagcx, so their entry is empty.
           ROWS = {
               "cuda": ("nvidia", "cp312", ["self-hosted", "h20"],
                        "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02",
-                       "--gpus all", ""),
+                       "--gpus all", "", "0.14.1+cuda13.3"),
               "ascend": ("ascend", "cp311", ["self-hosted", "cann900", "910c"],
                          "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2",
                          "--privileged --shm-size=1g",
                          # The 910C pair cannot resolve resource.flagos.net; its
                          # Nexus is the same service on the inner name
                          # (.github/build-config.yml nexus_overrides).
-                         "http://resource-inner.flagos.net:20800/repository/flagos-pypi-hosted/simple"),
+                         "http://resource-inner.flagos.net:20800/repository/flagos-pypi-hosted/simple",
+                         ""),
               "dcu": ("hygon", "cp310", ["self-hosted", "hygon"],
                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260816-dcu-ci",
-                      "--device /dev/kfd --device /dev/mkfd --device /dev/dri --group-add video", ""),
+                      # /opt/hyhal is where libhydmi.so lives; without it the
+                      # build's own check reports "torch.cuda shim did not
+                      # activate on DCU".
+                      "--device /dev/kfd --device /dev/mkfd --device /dev/dri --group-add video -v /opt/hyhal:/opt/hyhal",
+                      "", "0.14.1+dtk2604"),
               "metax": ("metax", "cp312", ["self-hosted", "maca381"],
                         "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev",
-                        "--device /dev/mxcd --device /dev/dri --group-add video", ""),
+                        "--device /dev/mxcd --device /dev/dri --group-add video",
+                        "", "0.14.1+maca3.8.1.3"),
               "musa": ("mthreads", "cp310", ["self-hosted", "musa530"],
                        "registry.mthreads.com/mcconline/musa-pytorch-release-public@sha256:13f7375aab77a4ace7084558eb939a977467330f558a3c2a185c6c6d31ec8935",
-                       "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro", ""),
+                       "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro",
+                       "", "0.14.1+musa5.2.0"),
               "ppu": ("thead", "cp312", ["self-hosted", "thead"],
                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260811-ppu-dev",
-                      "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev", ""),
+                      "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev",
+                      "", ""),
               "gcu": ("enflame", "cp312", ["self-hosted", "tops1106"],
                       "harbor.baai.ac.cn/flagtree/flagtree-enflame3.6-py312-torch2.10.0-ubuntu24.04@sha256:fadc6e46fa89dffacc6ebf6b85eb1b19b6098b16ae0ff25186aa83be4f93a718",
-                      "--privileged -v /dev:/dev", ""),
+                      "--privileged -v /dev:/dev", "", "0.14.1+tops1.9.29"),
           }
           want = os.environ["PLATFORM"].strip()
           chosen = ROWS if want in ("", "all") else {want: ROWS[want]}
           matrix = [
               {"platform": p, "lane": lane, "python": py, "runner": runner,
-               "image": img, "device": device, "flagtree_index": idx}
-              for p, (lane, py, runner, img, device, idx) in chosen.items()
+               "image": img, "device": device, "flagtree_index": idx,
+               "flagcx": flagcx}
+              for p, (lane, py, runner, img, device, idx, flagcx) in chosen.items()
           ]
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write("matrix=" + json.dumps({"include": matrix}) + "\n")
@@ -150,6 +165,7 @@ jobs:
       - name: Build the wheel
         env:
           FLAGTREE_INDEX: ${{ matrix.flagtree_index }}
+          FLAGCX_VERSION: ${{ matrix.flagcx }}
         run: |
           set -euo pipefail
           # The container inherits the daemon's resolv.conf but not the node's
@@ -163,12 +179,15 @@ jobs:
             [ -n "$ip" ] && add_host="$add_host --add-host $h:$ip"
           done
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
-          index_env=""
+          pass_env=""
           if [ -n "${FLAGTREE_INDEX}" ]; then
             # The Nexus this node can reach, and it must bypass the proxy: an
             # internal name through the tunnel answers 500.
-            index_env="-e TORCH_FL_FLAGTREE_INDEX_URL=${FLAGTREE_INDEX}"
+            pass_env="-e TORCH_FL_FLAGTREE_INDEX_URL=${FLAGTREE_INDEX}"
             no_proxy_val="${no_proxy_val:+$no_proxy_val,}resource-inner.flagos.net"
+          fi
+          if [ -n "${FLAGCX_VERSION}" ]; then
+            pass_env="$pass_env -e TORCH_FL_FLAGCX_VERSION=${FLAGCX_VERSION}"
           fi
           docker run --rm \
             ${{ matrix.device }} \
@@ -177,7 +196,7 @@ jobs:
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
             -e CI_STAGE=build \
             -e http_proxy -e https_proxy -e no_proxy="${no_proxy_val}" \
-            ${index_env} \
+            ${pass_env} \
             "$IMAGE" \
             bash -euo pipefail -c '
               export GITHUB_PATH=/tmp/gh_path GITHUB_ENV=/tmp/gh_env
