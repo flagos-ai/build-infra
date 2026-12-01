@@ -104,6 +104,10 @@ jobs:
                   "flagtree_index": "http://resource-inner.flagos.net:20800/repository/flagos-pypi-hosted/simple",
                   "flaggems_index": "http://resource-inner.flagos.net:20800/repository/flagos-pypi-ascend/simple",
                   "trusted_host": "resource-inner.flagos.net",
+                  # The uploader container has the same name problem as the
+                  # build container: it can reach neither resource.flagos.net
+                  # nor the inner name on its own.
+                  "upload_index": "http://resource-inner.flagos.net:20800/repository",
               },
               "dcu": {
                   "lane": "hygon", "python": "cp310",
@@ -275,10 +279,24 @@ jobs:
         working-directory: packaging/torch-fl
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+          UPLOAD_INDEX: ${{ matrix.upload_index }}
+          TRUSTED_HOST: ${{ matrix.trusted_host }}
         run: |
           set -euo pipefail
+          upload_args=""
+          if [ -n "${UPLOAD_INDEX}" ]; then
+            # The uploader container resolves its own names; on this node the
+            # Nexus exists only under the inner name, so hand it the address.
+            # Its env carries no proxy (docker passes none through unless asked),
+            # so the inner name is not tunnelled.
+            ip=$(getent hosts "${TRUSTED_HOST}" 2>/dev/null | awk '{print $1; exit}' || true)
+            [ -n "$ip" ] || { echo "ERROR: ${TRUSTED_HOST} does not resolve here" >&2; exit 1; }
+            upload_args="--add-host ${TRUSTED_HOST}:${ip}"
+          fi
           WHEEL_UPLOAD_REPO="flagos-pypi-${{ matrix.lane }}" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
+          WHEEL_UPLOAD_INDEX="${UPLOAD_INDEX:-https://resource.flagos.net/repository}" \
+          WHEEL_UPLOAD_EXTRA_ARGS="${upload_args}" \
           bash ../upload/upload-wheels.sh
 
       - name: Record the publish event in the manifest
