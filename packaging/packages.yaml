@@ -412,7 +412,8 @@ wheels:
     pypi_index: flagos-pypi-thead
     desc_zh: 面向平头哥（T-Head）PPU 2.2.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for T-Head PPU 2.2.1.
-    notes: Ubuntu 24.04，wheel 链接 glibc 2.39，不在 22.04 交付包内。SDK 2.2.1 将 nccl 移入 pccl wrapper，CCL 路径与 2.1.0 不同。
+    notes: Ubuntu 24.04，wheel 链接 glibc 2.39，不在 22.04 交付包内。SDK 2.2.1 将 nccl 移入 pccl
+      wrapper，CCL 路径与 2.1.0 不同。
     notes_en: Ubuntu 24.04 only; links glibc 2.39, not in the 22.04 bundle. SDK 2.2.1
       moved nccl into the pccl wrapper, so CCL_HOME differs from the 2.1.0 build.
     python: cp312
@@ -646,6 +647,15 @@ wheels:
     desc_zh: 面向燧原（Enflame）TopsRider 1.9.10 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
     desc_en: torch-fl device-plugin wheel for Enflame TopsRider 1.9.10, exposing the
       unified flagos device.
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 2.10.0+metax3.8.0
+    pypi_index: flagos-pypi-metax
+    desc_zh: ''
+    desc_en: ''
     notes: ''
     notes_en: ''
     python: cp312
