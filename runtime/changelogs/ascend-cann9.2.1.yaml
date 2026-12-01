@@ -21,6 +21,17 @@ image: flagos-runtime-ascend-cann9.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - Rebuilt on the base whose `bishengir-opt` is CANN 9.0.0's 1.1.0. The
+        9.2.1 build could not parse the MLIR bytecode FlagTree's triton emits for
+        kernels that cast an integer to a pointer type (#1929). Nothing else
+        changes.
+    reason_zh: |-
+      - 在 `bishengir-opt` 换成 CANN 9.0.0 的 1.1.0 的 base 上重建。9.2.1 那一版解析
+        不了 FlagTree 的 triton 为"整数转指针"类 kernel 写出的 MLIR bytecode
+        （#1929）。其余不变。
+    upstream_prs: []
   - reason: |-
       - Installs the requirements CANN leaves undeclared on two paths: `tbe`
         imports decorator and ml-dtypes at module load, and ms-service-profiler's
