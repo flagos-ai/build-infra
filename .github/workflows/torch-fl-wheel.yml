@@ -97,8 +97,11 @@ jobs:
                   "device": "--privileged --shm-size=1g",
                   # The 910C pair cannot resolve resource.flagos.net; its Nexus
                   # is the same service on the inner name (build-config.yml
-                  # nexus_overrides).
+                  # nexus_overrides). It is plain HTTP, so pip has to be told to
+                  # trust the host or it ignores the index entirely.
                   "flagtree_index": "http://resource-inner.flagos.net:20800/repository/flagos-pypi-hosted/simple",
+                  "flaggems_index": "http://resource-inner.flagos.net:20800/repository/flagos-pypi-ascend/simple",
+                  "trusted_host": "resource-inner.flagos.net",
               },
               "dcu": {
                   "lane": "hygon", "python": "cp310",
@@ -182,8 +185,10 @@ jobs:
       - name: Build the wheel
         env:
           FLAGTREE_INDEX: ${{ matrix.flagtree_index }}
+          FLAGGEMS_INDEX: ${{ matrix.flaggems_index }}
           FLAGCX_VERSION: ${{ matrix.flagcx }}
           PIP_INDEX: ${{ matrix.pip_index }}
+          TRUSTED_HOST: ${{ matrix.trusted_host }}
         run: |
           set -euo pipefail
           # The container inherits the daemon's resolv.conf but not the node's
@@ -203,6 +208,13 @@ jobs:
             # internal name through the tunnel answers 500.
             pass_env="-e TORCH_FL_FLAGTREE_INDEX_URL=${FLAGTREE_INDEX}"
             no_proxy_val="${no_proxy_val:+$no_proxy_val,}resource-inner.flagos.net"
+          fi
+          if [ -n "${FLAGGEMS_INDEX}" ]; then
+            pass_env="$pass_env -e TORCH_FL_FLAGGEMS_INDEX_URL=${FLAGGEMS_INDEX}"
+          fi
+          if [ -n "${TRUSTED_HOST}" ]; then
+            # The inner Nexus is plain HTTP; pip ignores an untrusted host.
+            pass_env="$pass_env -e PIP_TRUSTED_HOST=${TRUSTED_HOST}"
           fi
           if [ -n "${FLAGCX_VERSION}" ]; then
             pass_env="$pass_env -e TORCH_FL_FLAGCX_VERSION=${FLAGCX_VERSION}"
