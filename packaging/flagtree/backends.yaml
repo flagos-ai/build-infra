@@ -260,7 +260,7 @@ backends:
           - /root/.triton/nvidia/cudart
           - /root/.triton/nvidia/cupti
     daily:
-      enabled: false
+      enabled: true
       dist_name: flagtree-hcu-dtk2610
       version_base: "0.7.1"
       ref: main
