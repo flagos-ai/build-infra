@@ -948,9 +948,12 @@ vendors:
         # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
         # the package's libflagcx.so, and a local label needs an exact pin.
         - flagcx==0.14.1+dtk2604
-        # hy-smi exposes no Python API, and the driver's tree at
-        # /opt/hyhal/share/smi is a host mount, never installed.
-        - amdsmi==7.0.2
+        # No amdsmi here. torch imports it only optionally (torch/cuda catches
+        # ModuleNotFoundError), and the PyPI bindings resolve symbols this
+        # line's driver lib does not export -- 6.3.30 lacks
+        # amdsmi_get_gpu_enumeration_info, so the import raises AttributeError
+        # and `import torch` dies during device discovery (#1960). Absent is
+        # survivable, present-but-mismatched is not.
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
