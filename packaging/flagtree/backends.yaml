@@ -518,12 +518,13 @@ backends:
       # check against the runtime's 3.12 venv.
       enabled: true
       dist_name: flagtree-ascend-cann9.2.1
-      # The 0.7.1-era line, same as the other current backends; dist_name carries
-      # the ascend identity, so the daily version is the date alone.
-      version_base: "0.7.1"
-      # The triton 3.5 line, same reason as the 9.0.0 row above: FlagTree's ascend
-      # backend lives on triton_v3.5.x, not upstream's tip.
-      ref: triton_v3.5.x
+      # The 0.7.0-era line the triton 3.6 ascend backend landed on; dist_name
+      # carries the ascend identity, so the daily version is the date alone.
+      version_base: "0.7.0"
+      # The triton 3.6 line, aligned with CANN 9.2.1: the patched LLVM and the
+      # ascend backend from FlagTree #1637. Pinned to the commit the release
+      # containerfile pins, so daily and release build the same source.
+      ref: de535dd836a818ac0a82663ec9f61d9c79243216
       wheel_tag: cp312-cp312-linux_aarch64
 
   ascend-cann8.5.0:
