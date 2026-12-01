@@ -98,6 +98,15 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-01 15:15:29*
+
+- Removes amdsmi from this line's dependencies. torch imports it only
+  optionally and catches ModuleNotFoundError, so its absence is survivable.
+  The PyPI bindings instead resolve amdsmi_get_gpu_enumeration_info at
+  import time, and the 6.3.30 driver this line declares does not export it:
+  the import raised AttributeError and `import torch` failed during device
+  discovery (#1960). Present-but-mismatched is fatal, absent is not.
+
 *2026-11-25 13:08:10*
 
 apex returns to this line at 1.7.0+dtk2604.torch2100.2609201739.g9783d4:
