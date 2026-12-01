@@ -35,6 +35,17 @@
 
 image: vllm0.32.0-ascend-cann9.2.1
 tags:
+- tag: 2.3.0-0.5.0.dev0_ga623030.d20261201
+  entries:
+  - date: ''
+    reason: |-
+      - Rebuilt with the plugin's `0.5.0-dev` head (`0.5.0.dev0+ga623030.d20261201`).
+        The previously pinned temp build `g814b6d3.d20261117` is no longer on the
+        indexes, so the image could not be reproduced.
+    reason_zh: |-
+      - 改用插件的 `0.5.0-dev` 头（`0.5.0.dev0+ga623030.d20261201`）重建。原先钉的
+        temp 构建 `g814b6d3.d20261117` 已不在索引上，镜像无法复现。
+    upstream_prs: []
 - tag: 2.3.0-0.5.0.dev0_g814b6d3.d20261117
   entries:
   - date: ''
