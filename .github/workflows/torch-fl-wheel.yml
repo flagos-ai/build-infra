@@ -94,7 +94,9 @@ jobs:
                   "lane": "ascend", "python": "cp311",
                   "runner": ["self-hosted", "cann900", "910c"],
                   "image": "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2",
-                  "device": "--privileged --shm-size=1g",
+                  # ASCEND_VISIBLE_DEVICES is what the toolkit tier passes;
+                  # without it aclInit fails with 500000.
+                  "device": "--privileged --shm-size=1g -e ASCEND_VISIBLE_DEVICES=0,1",
                   # The 910C pair cannot resolve resource.flagos.net; its Nexus
                   # is the same service on the inner name (build-config.yml
                   # nexus_overrides). It is plain HTTP, so pip has to be told to
