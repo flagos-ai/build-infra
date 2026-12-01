@@ -72,9 +72,19 @@ for spec in "${specs[@]}"; do
   # `-v wheels:/wheels:ro` mounts an empty volume and the upload then fails with
   # the wheel pattern reported as missing. A slash-free relative source can only
   # ever mean a directory under the caller's own, so make it one.
+  # A `-v` source with no slash in it is a VOLUME NAME to docker, not a path:
+  # `-v wheels:/wheels:ro` mounts an empty volume and the upload then fails with
+  # the wheel pattern reported as missing. A slash-free relative source can only
+  # ever mean a directory under the caller's own, so resolve it to an absolute
+  # one — docker on some nodes refuses a relative source outright
+  # ("includes invalid characters for a local volume name").
   case "$host" in
-    */*|.|..) ;;
-    *) spec="./${spec}" ;;
+    /*) ;;
+    *)
+      abs="$(cd "$host" 2>/dev/null && pwd)"
+      [ -n "$abs" ] || { echo "ERROR: no such mount directory: $host" >&2; exit 1; }
+      spec="$abs:${spec#*:}"
+      ;;
   esac
   mounts+=(-v "$spec")
 done
