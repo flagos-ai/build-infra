@@ -18,6 +18,20 @@ image: flagos-base-ascend-cann9.2.1
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - `bishengir-opt` is replaced with CANN 9.0.0's 1.1.0 build. 9.2.1's 2.0.0
+        cannot parse the MLIR bytecode FlagTree's triton emits for kernels that
+        cast an integer to a pointer type — vLLM's `_apply_write_kernel` is one
+        — failing with "attempting to parse a byte at the end of the bytecode"
+        (#1929). The 1.1.0 parser reads the same file; nothing else in the
+        toolchain changes.
+    reason_zh: |-
+      - `bishengir-opt` 换成 CANN 9.0.0 的 1.1.0。9.2.1 的 2.0.0 解析不了 FlagTree
+        的 triton 为"整数转指针"类 kernel（vLLM 的 `_apply_write_kernel` 即其一）
+        写出的 MLIR bytecode，报 "attempting to parse a byte at the end of the
+        bytecode"（#1929）。1.1.0 能读同一份文件；其余工具链不变。
+    upstream_prs: []
   - reason: |-
       - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
         prepends the SDK paths only when they are absent, keeping any path the
