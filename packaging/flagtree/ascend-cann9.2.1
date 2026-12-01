@@ -156,7 +156,14 @@ RUN export GIT_HTTP_CONNECT_TIMEOUT=15 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LO
 # uses uint64_t with only <variant>/<vector> in scope, so all of its units fail.
 # The sha is read BEFORE .git goes (the version must come out clean) and travels
 # in a setup.cfg setuptools merges into setup() on its own -- see the README.
-RUN unset PYTHONPATH \
+# gitcode/gitee are forced direct: setup_helper clones AscendNPU-IR from gitcode
+# at metadata time, and the LAN proxy answers that host with CONNECT 500 while
+# the CANN nodes reach it directly (measured on hw03: proxy 000, direct 200).
+# The runner's no_proxy does not cover it, and a build that silently depends on
+# one node's env fails on the next one.
+RUN export no_proxy="${no_proxy:+${no_proxy},}gitcode.com,gitee.com" \
+    && export NO_PROXY="${no_proxy}" \
+    && unset PYTHONPATH \
     && cd /opt/flagtree-src \
     && sha8="$(git rev-parse --short=8 HEAD)" \
     && printf '[metadata]\nproject_urls =\n    Source-Commit = https://github.com/flagos-ai/flagtree/commit/%s\n' \
