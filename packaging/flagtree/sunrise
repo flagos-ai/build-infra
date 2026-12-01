@@ -51,7 +51,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # unversioned symlinks setup.py and -fuse-ld=lld look for -- the bare `lld` driver
 # only prints usage and exits 1 on --version, so ld.lld is the one worth checking.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_CACHE}|${LLVM_TARBALL}|${PLUGIN_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -91,7 +93,7 @@ RUN set -eu; \
     && test -f /root/.flagtree/sunrise/sunriseTritonPlugin.so \
     && echo "f5fd647209782e7b1a5505e80286e011  /root/.flagtree/sunrise/sunriseTritonPlugin.so" | md5sum -c - \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 FROM builder AS flagtree
 

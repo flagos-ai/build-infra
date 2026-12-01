@@ -12,20 +12,23 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# FlagTree wheel for the ascend-cann9.2.1 backend (Triton 3.5 / aarch64 / cp312),
+# FlagTree wheel for the ascend-cann9.2.1 backend (Triton 3.6 / aarch64 / cp312),
 # from source -> /wheels. Named after the backend, not the FlagTree line.
-# Build: docker build -t flagtree-ascend-cann9.2.1:0.7.1a1 -f ascend-cann9.2.1 .
-# Extract: id=$(docker create flagtree-ascend-cann9.2.1:0.7.1a1); docker cp $id:/wheels ./wheels
+# Build: docker build -t flagtree-ascend-cann9.2.1:0.7.0 -f ascend-cann9.2.1 .
+# Extract: id=$(docker create flagtree-ascend-cann9.2.1:0.7.0); docker cp $id:/wheels ./wheels
 #
-# The cp312 twin of ascend-cann9.0.0: the 9.2.1 runtime pins python 3.12 (torch
-# 2.13.0 is cp312-only), so the wheel must wear cp312 or the runtime's
-# `pip install flagtree==` cannot resolve it. It is still the FlagTree 3.5 line
-# (`triton_v3.5.x`): FlagTree's ascend backend only exists there, and has no CANN
-# 9.2.x pin of its own, so this build reuses the 3.5 line's AscendNPU-IR v1.2.x
-# pin rather than one matched to 9.2.1's bishengir 2.0.0. The mismatch is measured
-# harmless (23 vllm op files, three arms' failure sets near-identical -- see
-# docs/vendors/ascend.md); revisit the pin detection when 9.3+ moves bishengir
-# again.
+# The 3.6 line, aligned with CANN 9.2.1 by FlagTree's own recipe: Triton 3.6 plus
+# the patched LLVM `f6ded0be` that ships with triton-ascend, NOT the 3.5 line's
+# `7d5de303` python-compat tree. The difference is not cosmetic -- the 3.5 tree's
+# libtriton writes MLIR bytecode that 9.2.1's bishengir-opt (2.0.0) rejects for
+# kernels that cast an integer to a pointer type, which is what vLLM's
+# _apply_write_kernel does (#1929). Built this way, the same kernels compile
+# against the stock 2.0.0 binary, so no CANN component has to be replaced.
+#
+# cp312 because the 9.2.1 runtime pins python 3.12 (torch 2.13.0 is cp312-only).
+# The patched LLVM tree carries libraries and headers but no clang driver, so the
+# builder installs one from apt and points CC/CXX at it; the tree supplies llc,
+# ld.lld and the MLIR/LLVM CMake packages.
 
 # TWO STAGES, ONE FILE, the shape metax / iluvatar / sunrise already have. The
 # cold base is the backend's RUNTIME image, not a bare ubuntu -- see the README's
@@ -40,57 +43,50 @@ ARG http_proxy=
 ARG https_proxy=
 ARG no_proxy=
 
-# The two prebuilt inputs, staged on our own filestore: ks3 answers the CI proxy
-# with 500 and is in no runner's no_proxy. The names are upstream's -- FlagTree
-# declares them in python/setup_tools/setup_helper.py, and re-downloads what it
-# does not recognize. The LLVM is the python312-compat build (setup_helper.py
-# ships it as v0.7.0); its mlir python_packages must match the cp312 interpreter,
-# which is why the 9.0.0 line's python311-compat tarball cannot be reused here.
-ARG DEPS_BASE=https://resource.flagos.net/repository/flagos-filestore/flagtree-deps
-ARG LLVM_TARBALL=llvm-7d5de303-ubuntu-aarch64-python312-compat_v0.7.0.tar.gz
-ARG LLVM_DIR=llvm-7d5de303-ubuntu-aarch64-python312-compat
-ARG TRITON_DEPS_TARBALL=build-deps-triton_3.5.x-linux-aarch64.tar.gz
+# The patched LLVM comes from triton-ascend's own artifact bucket, which the
+# runners reach directly and NOT through the proxy (measured: direct 206, proxy
+# 000), so this one download carries `--noproxy '*'`. Everything else stays on
+# the relayed proxy settings.
+ARG LLVM_BASE=https://triton-ascend-artifacts.obs.myhuaweicloud.com/llvm-builds
+ARG LLVM_TARBALL=llvm-f6ded0be-4ca23101-ubuntu-arm64.tar.gz
+ARG LLVM_DIR=llvm-f6ded0be-4ca23101-ubuntu-arm64
 
 # bash, not the image's dash: the CANN environment reaches non-interactive shells
 # only through BASH_ENV + bash.
 SHELL ["/bin/bash", "-c"]
 
 # The marker is written last: on top of a published builder every line below is
-# already in the image, and the guard is what skips it. No --noproxy carve-out:
-# curl reads the relayed proxy args, and this bucket being reached directly is the
-# CANN runners' no_proxy to say -- not a value to invent here.
+# already in the image, and the guard is what skips it.
 #
-# libzstd-dev is here for the staged LLVM's CMake exports, not for a link this
-# file chooses -- the same reason hcu's 188a510 tree needs it. The
-# python312-compat_v0.7.0 tree is built with zstd support, so its
-# LLVMExports.cmake and LLDTargets.cmake list `zstd::libzstd_shared` in
-# INTERFACE_LINK_LIBRARIES, and the Findzstd.cmake inside that tree creates the
-# target only from a libzstd it can locate. The 9.0.0 line's python311-compat
-# tree predates that build and needs none of it, which is why this never showed
-# up there. The resulting libtriton.so gains a NEEDED entry on libzstd.so.1,
-# which ubuntu:24.04 carries.
+# libzstd-dev is for the staged LLVM's CMake exports, not for a link this file
+# chooses: LLVMExports.cmake and LLDTargets.cmake list `zstd::libzstd_shared` in
+# INTERFACE_LINK_LIBRARIES, and the Findzstd.cmake inside that tree only creates
+# the target from a libzstd it can locate. clang is the compiler driver this tree
+# does not ship (see the header); apt's 18.x compiles the tree's C++ fine.
+#
+# Nothing is staged for ~/.triton: the build provisions its own json/ there, and
+# the 3.6 line's `build-deps-triton` tarball is published for x64 only.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_DIR}|${LLVM_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
-    apt-get update && apt-get install -y --no-install-recommends libzstd-dev \
+    apt-get update && apt-get install -y --no-install-recommends libzstd-dev clang lld \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /root/.flagtree/ascend /root/.triton \
+    && mkdir -p /root/.flagtree/ascend \
     && cd /tmp \
-    && for f in "${LLVM_TARBALL}" "${TRITON_DEPS_TARBALL}"; do \
-         for i in 1 2 3 4 5; do \
-           curl -fsSL --retry 3 --retry-delay 5 --connect-timeout 30 \
-             "${DEPS_BASE}/${f}" -o "${f}" && break; \
-           echo ">>> download ${f} attempt $i failed, retrying in 10s..."; sleep 10; \
-         done; \
+    && for i in 1 2 3 4 5; do \
+         curl -fsSL --noproxy '*' --retry 3 --retry-delay 5 --connect-timeout 30 \
+           "${LLVM_BASE}/${LLVM_TARBALL}" -o "${LLVM_TARBALL}" && break; \
+         echo ">>> download ${LLVM_TARBALL} attempt $i failed, retrying in 10s..."; sleep 10; \
        done \
     && tar -xzf "${LLVM_TARBALL}" -C /root/.flagtree/ascend \
-    && tar -xzf "${TRITON_DEPS_TARBALL}" -C /root/.triton --strip-components=1 \
     && rm -f /tmp/*.tar.gz \
-    && test -x "/root/.flagtree/ascend/${LLVM_DIR}/bin/clang" \
-    && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && test -x "/root/.flagtree/ascend/${LLVM_DIR}/bin/llc" \
+    && test -d "/root/.flagtree/ascend/${LLVM_DIR}/lib/cmake/mlir" \
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 FROM builder AS flagtree
 
@@ -112,20 +108,20 @@ ARG no_proxy=
 # which fails the build before any of its own commands run. The line only passed
 # until now because a release happened to pass a value that equals the version
 # already installed, so the request short-circuited.
-ARG FLAGTREE_REF=triton_v3.5.x
-# OUR label for the FlagTree line, not the vendor's. It tracks the branch: this
-# one is the 3.5 line, which this CANN line labels 0.7.1a1, and configs.yaml pins
-# 0.7.1a1+ascend3.5.
-ARG FLAGTREE_BASE_VERSION=0.7.1a1+ascend3.5
+ARG FLAGTREE_REF=de535dd836a818ac0a82663ec9f61d9c79243216
+# OUR label for the FlagTree line, not the vendor's. This is the 3.6 line's first
+# CANN 9.2.1 build; configs.yaml pins the same string.
+ARG FLAGTREE_BASE_VERSION=0.7.0+ascend3.6
 # A release publishes the clean base version -- what a client's `==` pin selects.
 # The daily line passes its own dated version, so the date lives there, not here.
 ARG FLAGTREE_WHEEL_VERSION=${FLAGTREE_BASE_VERSION}
 # The distribution name; the daily line would set its own, this line's default
 # keeps publishing plain `flagtree`.
 ARG FLAGTREE_WHEEL_NAME=flagtree
-# The staged LLVM supplies the compiler, so its directory name reaches this stage
-# through PATH. Declared again for the same reason as the proxy args.
-ARG LLVM_DIR=llvm-7d5de303-ubuntu-aarch64-python312-compat
+# The staged LLVM's bin reaches this stage through PATH (llc, ld.lld); its clang
+# driver is absent, so the compiler comes from apt. Declared again for the same
+# reason as the proxy args.
+ARG LLVM_DIR=llvm-f6ded0be-4ca23101-ubuntu-arm64
 # A wrong BUILDER_IMAGE must fail here, not pair the wheel with another bishengir.
 ARG CANN_VERSION=9.2.1
 # ABI contract with the runtime (3.0.3 = internals v11): an unpinned install pulls
@@ -172,6 +168,8 @@ RUN unset PYTHONPATH \
     && export FLAGTREE_BACKEND=ascend FLAGTREE_WHEEL_VERSION="${_ver}" \
     && export FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
     && export TRITON_APPEND_CMAKE_ARGS='-DCMAKE_CXX_FLAGS="-include cstdint"' \
+    && export TRITON_BUILD_NPUIR=OFF \
+    && export CC=/usr/bin/clang CXX=/usr/bin/clang++ \
     && export PATH="/root/.flagtree/ascend/${LLVM_DIR}/bin:${PATH}" \
     && clang --version \
     && rm -rf /opt/flagtree-src/.git \

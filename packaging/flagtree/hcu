@@ -74,7 +74,9 @@ ENV DEBIAN_FRONTEND=noninteractive
 # in both hygon runtime images. The b0ca808 tree needs none of this -- it
 # predates the zstd-enabled build, which is why hcu-dtk2610 is untouched.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${DUSHMEM_FILE}|${DUSHMEM_MD5}|${DUSHMEM_TARBALL}|${LLVM_DIR}|${LLVM_DIR_LEGACY}|${LLVM_TARBALL}|${LLVM_TARBALL_LEGACY}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -111,7 +113,7 @@ RUN set -eu; \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && test -d /root/.triton/nvidia/cudart \
     && test -d /root/.triton/nvidia/cupti \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # The two find_package() contracts are inside the staged LLVM, not apt: CMakeLists
 # defaults MLIR_DIR to ${LLVM_LIBRARY_DIR}/cmake/mlir and LLD_DIR to the sibling

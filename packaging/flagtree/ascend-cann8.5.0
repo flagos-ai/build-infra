@@ -53,7 +53,9 @@ SHELL ["/bin/bash", "-c"]
 # The marker is written last: on top of a published builder every line below is
 # already in the image, and the guard is what skips it.
 RUN set -eu; \
-    if [ -f /opt/flagtree-build-env.ready ]; then \
+    stamp="${LLVM_DIR}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
         exit 0; \
     fi; \
@@ -71,7 +73,7 @@ RUN set -eu; \
     && rm -f /tmp/*.tar.gz \
     && test -x "/root/.flagtree/ascend/${LLVM_DIR}/bin/clang" \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
-    && touch /opt/flagtree-build-env.ready
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 FROM builder AS flagtree
 

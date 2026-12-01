@@ -301,6 +301,24 @@ jobs:
           echo "::error::Harbor login failed after 3 attempts"
           exit 1
 
+      - name: Check the builder image against its Containerfile
+        # The builder stage returns early once its readiness marker matches, so
+        # whatever the published image staged is what this wheel is built
+        # against. An image older than its Containerfile therefore builds a
+        # different wheel than the cold path does, silently, while the cache key
+        # still matches. Compare the recorded inputs before building on top.
+        run: |
+          set -euo pipefail
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            python3 -m pip install --quiet --user pyyaml 2>/dev/null || true
+          fi
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            echo "::notice::PyYAML unavailable on this runner — builder image check skipped"
+            exit 0
+          fi
+          python3 scripts/check_flagtree_contract.py \
+            --rows "${{ matrix.name }}" --builder-images --skip-upstream --quiet
+
       - name: Build the FlagTree wheel image
         working-directory: packaging/flagtree
         env:

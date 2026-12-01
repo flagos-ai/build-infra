@@ -80,11 +80,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -430,6 +433,127 @@ def check_row(row: str, cfg: dict, upstream_dir: Path | None, offline: bool) -> 
     return findings
 
 
+# --------------------------------------------------------------------------
+# published builder image side
+# --------------------------------------------------------------------------
+
+_DOCKER_MANIFEST = "application/vnd.docker.distribution.manifest.v2+json"
+_OCI_MANIFEST = "application/vnd.oci.image.manifest.v1+json"
+_MANIFEST_LIST = ("application/vnd.oci.image.index.v1+json,"
+                  "application/vnd.docker.distribution.manifest.list.v2+json")
+
+
+def _expand(values: dict[str, str]) -> dict[str, str]:
+    """Substitute ${VAR} from the same mapping, as the Containerfile's shell would."""
+    out = dict(values)
+    for _ in range(5):
+        changed = False
+        for key, value in list(out.items()):
+            new = re.sub(r"\$\{([A-Z0-9_]+)\}",
+                         lambda m: out.get(m.group(1), m.group(0)), value)
+            if new != value:
+                out[key], changed = new, True
+        if not changed:
+            break
+    return out
+
+
+def _file_args(containerfile: Path) -> dict[str, str]:
+    """The Containerfile's ARG defaults, ${VAR} expanded."""
+    args: dict[str, str] = {}
+    for m in re.finditer(r"^ARG\s+([A-Z0-9_]+)=(.*)$",
+                         containerfile.read_text(encoding="utf-8"), re.M):
+        args.setdefault(m.group(1), m.group(2).strip())
+    return _expand(args)
+
+
+def _stamp_names(containerfile: Path) -> list[str]:
+    """The inputs the builder stage's readiness marker records.
+
+    The marker is content-addressed: it holds these values, and the stage
+    re-runs when any of them moves. Reading the list here keeps one definition
+    of "what the image must have staged" instead of a second one in this file.
+    """
+    m = re.search(r'stamp="([^"]+)"', containerfile.read_text(encoding="utf-8"))
+    return re.findall(r"\$\{([A-Z0-9_]+)\}", m.group(1)) if m else []
+
+
+def _registry() -> tuple[str, str, str]:
+    """(host, repository prefix, image tag) the builder images are published under."""
+    build_config = yaml.safe_load(
+        (ROOT / ".github" / "build-config.yml").read_text(encoding="utf-8"))
+    stack = yaml.safe_load((ROOT / "configs.yaml").read_text(encoding="utf-8"))["version"]
+    registry = build_config["registry"]
+    return registry["host"], registry["prefixes"]["builder"], stack
+
+
+def _registry_get(host: str, path: str, token: str, accept: str | None = None) -> bytes:
+    headers = {"Authorization": f"Bearer {token}"}
+    if accept:
+        headers["Accept"] = accept
+    request = urllib.request.Request(f"https://{host}{path}", headers=headers)
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.read()
+
+
+def _image_args(host: str, repo: str, tag: str) -> tuple[dict[str, str], str]:
+    """The ARGs an image was built with, read off its config history.
+
+    That is the only record of what the builder stage staged: the image config
+    itself carries ENV, not ARG. Multi-arch repositories resolve through their
+    index first.
+    """
+    token_url = (f"https://{host}/service/token?service=harbor-registry"
+                 f"&scope=repository:{repo}:pull")
+    with urllib.request.urlopen(token_url, timeout=30) as response:
+        token = json.load(response)["token"]
+
+    manifest = json.loads(_registry_get(host, f"/v2/{repo}/manifests/{tag}",
+                                        token, _MANIFEST_LIST))
+    if "manifests" in manifest:
+        digest = manifest["manifests"][0]["digest"]
+        manifest = json.loads(_registry_get(host, f"/v2/{repo}/manifests/{digest}",
+                                            token, _OCI_MANIFEST))
+    config = json.loads(_registry_get(host, f"/v2/{repo}/blobs/{manifest['config']['digest']}",
+                                      token))
+
+    args: dict[str, str] = {}
+    for history in config.get("history", []):
+        for m in re.finditer(r"ARG\s+([A-Z0-9_]+)=(\S+)", history.get("created_by") or ""):
+            args.setdefault(m.group(1), m.group(2))
+    return _expand(args), config.get("created", "")
+
+
+def check_builder_image(row: str, cfg: dict) -> list[tuple]:
+    """Compare the published builder image's staged inputs with the Containerfile.
+
+    The daily line builds `FROM` this image and its builder stage returns early
+    on the readiness marker, so anything the image staged earlier is what the
+    wheel is built against. An image older than its Containerfile therefore
+    builds a different wheel than the cold path does -- silently, while the
+    cache key still matches. That is what this compares.
+    """
+    containerfile = ROOT / "packaging" / "flagtree" / cfg["containerfile"]
+    names = _stamp_names(containerfile)
+    if not names:
+        return [(row, "UNKNOWN", "image", "the Containerfile records no staged inputs")]
+
+    host, prefix, stack = _registry()
+    repo = f"{prefix}/{cfg['builder_image']}"
+    try:
+        image_args, created = _image_args(host, repo, stack)
+    except Exception as e:  # an unreachable registry is not drift
+        return [(row, "SKIP", "image", f"{repo}:{stack} unreadable ({e})")]
+
+    file_args = _file_args(containerfile)
+    diffs = [(name, image_args.get(name), file_args.get(name)) for name in names
+             if image_args.get(name) != file_args.get(name)]
+    if not diffs:
+        return [(row, "OK", "image", f"{repo}:{stack} matches (built {created[:10]})")]
+    detail = "; ".join(f"{name}: image={old!r} file={new!r}" for name, old, new in diffs)
+    return [(row, "STALE", "image", f"{repo}:{stack} built {created[:10]}: {detail}")]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rows", nargs="*", help="backend keys (default: the daily-enabled rows)")
@@ -437,6 +561,10 @@ def main() -> int:
     ap.add_argument("--offline", action="store_true", help="fail rather than fetch")
     ap.add_argument("--refresh", action="store_true", help="ignore the fetch cache")
     ap.add_argument("--quiet", action="store_true", help="only the failures")
+    ap.add_argument("--builder-images", action="store_true",
+                    help="also compare each published builder image's staged inputs with its Containerfile")
+    ap.add_argument("--skip-upstream", action="store_true",
+                    help="skip the upstream comparison (pairs with --builder-images)")
     args = ap.parse_args()
     if args.refresh:
         # A cached copy is what the daily run must never read: the point is what
@@ -453,10 +581,14 @@ def main() -> int:
 
     findings = []
     for row in rows:
-        findings.extend(check_row(row, backends[row], args.upstream_dir, args.offline))
+        if not args.skip_upstream:
+            findings.extend(check_row(row, backends[row], args.upstream_dir, args.offline))
+        if args.builder_images:
+            findings.extend(check_builder_image(row, backends[row]))
 
     fatal = [f for f in findings if f[1] in ("STALE", "MISSING", "LLVM-HASH", "HOOK", "PYTHON")]
     informational = [f for f in findings if f[1] == "UNKNOWN"]
+    skipped = [f for f in findings if f[1] == "SKIP"]
 
     shown = fatal if args.quiet else findings
     for row, verdict, ref, detail in shown:
@@ -465,6 +597,10 @@ def main() -> int:
     if informational and not args.quiet:
         print(f"\n{len(informational)} store(s) pin a version marker the staged name cannot be "
               f"compared against; check by hand when the URL path moves.")
+
+    if skipped and not args.quiet:
+        print(f"\n{len(skipped)} builder image(s) could not be read; the registry check needs "
+              f"the internal Harbor, so it is informational off that network.")
 
     if fatal:
         print(f"\n{len(fatal)} drift(s): republish the row's builder stage "
