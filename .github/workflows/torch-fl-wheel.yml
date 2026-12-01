@@ -78,32 +78,36 @@ jobs:
           ROWS = {
               "cuda": ("nvidia", "cp312", ["self-hosted", "h20"],
                        "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02",
-                       "--gpus all"),
+                       "--gpus all", ""),
               "ascend": ("ascend", "cp311", ["self-hosted", "cann900", "910c"],
                          "harbor.baai.ac.cn/flagtree/flagtree-ascend3.5-910c-py311-cann9.0.0-ubuntu22.04-aarch64:202608-torch2.10.0-vllm0.20.2",
-                         "--privileged --shm-size=1g"),
+                         "--privileged --shm-size=1g",
+                         # The 910C pair cannot resolve resource.flagos.net; its
+                         # Nexus is the same service on the inner name
+                         # (.github/build-config.yml nexus_overrides).
+                         "http://resource-inner.flagos.net:20800/repository/flagos-pypi-hosted/simple"),
               "dcu": ("hygon", "cp310", ["self-hosted", "hygon"],
                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260816-dcu-ci",
-                      "--device /dev/kfd --device /dev/mkfd --device /dev/dri --group-add video"),
+                      "--device /dev/kfd --device /dev/mkfd --device /dev/dri --group-add video", ""),
               "metax": ("metax", "cp312", ["self-hosted", "maca381"],
                         "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev",
-                        "--device /dev/mxcd --device /dev/dri --group-add video"),
+                        "--device /dev/mxcd --device /dev/dri --group-add video", ""),
               "musa": ("mthreads", "cp310", ["self-hosted", "musa530"],
                        "registry.mthreads.com/mcconline/musa-pytorch-release-public@sha256:13f7375aab77a4ace7084558eb939a977467330f558a3c2a185c6c6d31ec8935",
-                       "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro"),
+                       "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro", ""),
               "ppu": ("thead", "cp312", ["self-hosted", "thead"],
                       "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260811-ppu-dev",
-                      "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev"),
+                      "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev", ""),
               "gcu": ("enflame", "cp312", ["self-hosted", "tops1106"],
                       "harbor.baai.ac.cn/flagtree/flagtree-enflame3.6-py312-torch2.10.0-ubuntu24.04@sha256:fadc6e46fa89dffacc6ebf6b85eb1b19b6098b16ae0ff25186aa83be4f93a718",
-                      "--privileged -v /dev:/dev"),
+                      "--privileged -v /dev:/dev", ""),
           }
           want = os.environ["PLATFORM"].strip()
           chosen = ROWS if want in ("", "all") else {want: ROWS[want]}
           matrix = [
               {"platform": p, "lane": lane, "python": py, "runner": runner,
-               "image": img, "device": device}
-              for p, (lane, py, runner, img, device) in chosen.items()
+               "image": img, "device": device, "flagtree_index": idx}
+              for p, (lane, py, runner, img, device, idx) in chosen.items()
           ]
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write("matrix=" + json.dumps({"include": matrix}) + "\n")
@@ -144,14 +148,36 @@ jobs:
       # matrix: each platform hook gates on its own device node, so the
       # container gets that vendor's passthrough.
       - name: Build the wheel
+        env:
+          FLAGTREE_INDEX: ${{ matrix.flagtree_index }}
         run: |
           set -euo pipefail
+          # The container inherits the daemon's resolv.conf but not the node's
+          # /etc/hosts, and on some nodes the Nexus name resolves only there —
+          # so resolve it here and hand the address to docker.
+          add_host=""
+          for h in resource.flagos.net resource-inner.flagos.net; do
+            # getent exits 2 for a name this node does not have; that is not a
+            # failure of the build, only of this lookup.
+            ip=$(getent hosts "$h" 2>/dev/null | awk '{print $1; exit}' || true)
+            [ -n "$ip" ] && add_host="$add_host --add-host $h:$ip"
+          done
+          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
+          index_env=""
+          if [ -n "${FLAGTREE_INDEX}" ]; then
+            # The Nexus this node can reach, and it must bypass the proxy: an
+            # internal name through the tunnel answers 500.
+            index_env="-e TORCH_FL_FLAGTREE_INDEX_URL=${FLAGTREE_INDEX}"
+            no_proxy_val="${no_proxy_val:+$no_proxy_val,}resource-inner.flagos.net"
+          fi
           docker run --rm \
             ${{ matrix.device }} \
+            ${add_host} \
             -v "${SRC}:/src" -w /src \
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
             -e CI_STAGE=build \
-            -e http_proxy -e https_proxy -e no_proxy \
+            -e http_proxy -e https_proxy -e no_proxy="${no_proxy_val}" \
+            ${index_env} \
             "$IMAGE" \
             bash -euo pipefail -c '
               export GITHUB_PATH=/tmp/gh_path GITHUB_ENV=/tmp/gh_env
