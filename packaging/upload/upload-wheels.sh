@@ -43,6 +43,9 @@
 #   WHEEL_UPLOAD_INDEX  optional. The index root; defaults to the internal Nexus.
 #                       The CANN lines upload to a vendor index over a different
 #                       route and pass their own.
+#   WHEEL_UPLOAD_EXTRA_ARGS  optional. Extra `docker run` flags for the uploader,
+#                       e.g. `--add-host name:ip` on a node whose Nexus is an
+#                       internal name the container cannot resolve.
 #   WHEEL_UPLOAD_IMAGE  optional. Defaults to packaging/upload/image-ref.sh.
 #
 # Usage:
@@ -92,7 +95,13 @@ done
 echo ">>> uploading ${WHEEL_UPLOAD_PATHS} to ${WHEEL_UPLOAD_REPO}"
 
 for repo in $WHEEL_UPLOAD_REPO; do
+  # WHEEL_UPLOAD_EXTRA_ARGS exists for one reason: a node whose Nexus is an
+  # internal name the container cannot resolve needs --add-host, and the same
+  # node's proxy must not see that name. Word-split on purpose — it carries
+  # docker flags, and a call site builds it from values it already validated.
+  # shellcheck disable=SC2086
   docker run --rm \
+    ${WHEEL_UPLOAD_EXTRA_ARGS:-} \
     -e NEXUS_TOKEN \
     -e WHEEL_UPLOAD_PATHS \
     -e WHEEL_UPLOAD_INDEX="$index" \
