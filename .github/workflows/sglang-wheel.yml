@@ -243,6 +243,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      # upload-wheels.sh resolves the uploader image through image-ref.sh,
+      # which reads build-config.yml and configs.yaml with PyYAML. The
+      # setup-python interpreter does not ship it, and this job never reaches
+      # the `all` branch that installs it, so the upload fails on the import
+      # before anything is sent.
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
       - name: Checkout the shim source (sglang-plugin-FL addon)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
