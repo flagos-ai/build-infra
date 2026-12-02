@@ -103,14 +103,6 @@ npu-smi info
 
 ### 2.3.0
 
-*2026-12-02 03:27:03*
-
-- `bishengir-opt` is the vendor's own 2.0.0 again. The 1.1.0 swap was a
-  workaround for the 3.5-line FlagTree wheel, which writes MLIR bytecode
-  that 2.0.0 cannot parse (#1929). FlagTree now ships a 3.6-line build
-  whose output parses cleanly on the stock toolchain, so the base keeps
-  the vendor component and the rest of the 9.2.1 toolchain is unchanged.
-
 *2026-11-19 13:57:27*
 
 - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
