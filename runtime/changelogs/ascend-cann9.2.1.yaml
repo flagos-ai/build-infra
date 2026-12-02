@@ -28,14 +28,11 @@ tags:
         own `bishengir-opt` 2.0.0 parses for kernels that cast an integer to a
         pointer type — vLLM's `_apply_write_kernel` is one — which the 3.5-line
         wheel's output failed (#1929).
-      - Built on the base that keeps the vendor's `bishengir-opt`; the 9.0.0
-        1.1.0 swap is withdrawn.
     reason_zh: |-
       - FlagTree 升级为 `0.7.0+ascend3.6`，由 FlagTree 的 triton 3.6 ascend 线构建。
         它携带打过补丁的 LLVM，其写出的 MLIR bytecode 能被本 CANN 自带的
         `bishengir-opt` 2.0.0 解析——"整数转指针"类 kernel（vLLM 的
         `_apply_write_kernel` 即其一）正是 3.5 线 wheel 的失败点（#1929）。
-      - 基于保留厂商 `bishengir-opt` 的 base 构建；9.0.0 的 1.1.0 替换已撤除。
     upstream_prs: []
   - reason: |-
       - Installs the requirements CANN leaves undeclared on two paths: `tbe`
