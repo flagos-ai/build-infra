@@ -165,6 +165,13 @@ ARG FLAGTREE_PYPI_KEY=
 # unstated: that libtriton.so and the build's pybind11 agree on the ABI.
 ARG MAX_JOBS=32
 
+# DTK's env.sh derives ROCM_PATH from BASH_SOURCE, so it only works under bash;
+# the default /bin/sh leaves the paths empty and the HSA headers FlagPrism's HCU
+# profiler includes are then not found (hsa/hsa_ext_amd.h). The script also
+# exports the include and library paths the DTK build expects, so it is sourced
+# rather than re-spelled here.
+SHELL ["/bin/bash", "-c"]
+
 # THE SHA IS READ BEFORE .git GOES, AND BOTH BEFORE `pip wheel`: the version has
 # to come out clean, so .git must not exist when setup.py asks, while the commit
 # id is worth keeping, so it goes into a setup.cfg that setuptools merges into
@@ -193,6 +200,7 @@ RUN git config --global http.version HTTP/1.1 \
     && export FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
     && export FLAGTREE_PYPI_KEY="${FLAGTREE_PYPI_KEY}" \
     && export MAX_JOBS="${MAX_JOBS}" \
+    && { . /opt/dtk/env.sh || true; } \
     && rm -rf /opt/flagtree/.git \
     && for i in 1 2 3 4 5; do \
          python3.12 -m pip wheel . --no-build-isolation --no-deps -w /wheels -v && break; \
