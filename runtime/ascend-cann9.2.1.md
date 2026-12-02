@@ -80,6 +80,16 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-02 05:23:08*
+
+- FlagTree moves to `0.7.0+ascend3.6`, built from FlagTree's triton 3.6
+  ascend line. It carries the patched LLVM whose MLIR bytecode this CANN's
+  own `bishengir-opt` 2.0.0 parses for kernels that cast an integer to a
+  pointer type — vLLM's `_apply_write_kernel` is one — which the 3.5-line
+  wheel's output failed (#1929).
+- Built on the base that keeps the vendor's `bishengir-opt`; the 9.0.0
+  1.1.0 swap is withdrawn.
+
 *2026-11-20 17:35:44*
 
 - Installs the requirements CANN leaves undeclared on two paths: `tbe`
