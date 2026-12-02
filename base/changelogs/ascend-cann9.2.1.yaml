@@ -20,6 +20,19 @@ tags:
   entries:
   - date: ''
     reason: |-
+      - `bishengir-opt` is the vendor's own 2.0.0 again. The 1.1.0 swap was a
+        workaround for the 3.5-line FlagTree wheel, which writes MLIR bytecode
+        that 2.0.0 cannot parse (#1929). FlagTree now ships a 3.6-line build
+        whose output parses cleanly on the stock toolchain, so the base keeps
+        the vendor component and the rest of the 9.2.1 toolchain is unchanged.
+    reason_zh: |-
+      - `bishengir-opt` 恢复为厂商自带的 2.0.0。换成 1.1.0 是为了绕开 3.5 线的
+        FlagTree wheel —— 它写出的 MLIR bytecode 2.0.0 解析不了（#1929）。
+        FlagTree 现已提供 3.6 线的构建，其输出在原生工具链上可正常解析，因此
+        base 保留厂商组件，9.2.1 工具链其余部分不变。
+    upstream_prs: []
+  - date: ''
+    reason: |-
       - `bishengir-opt` is replaced with CANN 9.0.0's 1.1.0 build. 9.2.1's 2.0.0
         cannot parse the MLIR bytecode FlagTree's triton emits for kernels that
         cast an integer to a pointer type — vLLM's `_apply_write_kernel` is one
