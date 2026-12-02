@@ -73,6 +73,10 @@ on:
         description: 'Nexus PyPI repo (blank = flagos-pypi-<vendor> derived from target)'
         type: string
         default: ''
+      extra_pypi:
+        description: 'PyPI mirror override for this build (blank = configs.yaml mirror:); for a run while that mirror is down'
+        type: string
+        default: ''
 
 defaults:
   run:
@@ -109,6 +113,7 @@ jobs:
         env:
           TARGET: ${{ inputs.target }}
           BASE_IMAGE_OVERRIDE: ${{ inputs.base_image }}
+          EXTRA_PYPI_OVERRIDE: ${{ inputs.extra_pypi }}
         run: |
           set -euo pipefail
           # Which configs.yaml backend a target belongs to, when it has one. The
@@ -154,7 +159,7 @@ jobs:
             # A version bump reaches the runtime images later than configs.yaml: until
             # then the build takes a tag of a previous stack version.
             echo "base_image=${BASE_IMAGE_OVERRIDE:-$(jq -r '.include[0].image_tag' matrix.json)}" >> "$GITHUB_OUTPUT"
-            echo "extra_pypi=$(jq -r '.include[0].extra_pypi' matrix.json)" >> "$GITHUB_OUTPUT"
+            echo "extra_pypi=${EXTRA_PYPI_OVERRIDE:-$(jq -r '.include[0].extra_pypi' matrix.json)}" >> "$GITHUB_OUTPUT"
           else
             echo "base_image=" >> "$GITHUB_OUTPUT"
             echo "extra_pypi=" >> "$GITHUB_OUTPUT"
