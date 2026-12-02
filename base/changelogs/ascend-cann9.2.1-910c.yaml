@@ -18,7 +18,7 @@ image: flagos-base-ascend-cann9.2.1-910c
 tags:
 - tag: 2.3.0
   entries:
-  - date: ''
+  - date: '2026-12-02T10:54:57.790Z'
     reason: |-
       - The image no longer carries `FILE_STORE` as an environment variable. The
         downloaded CANN packages are unchanged; the address is a build arg now,
