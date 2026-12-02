@@ -17,7 +17,6 @@
 
 ### Major Python packages
 
-- `amdsmi==7.0.2`
 - `apex==1.7.0+dtk2604.torch2100.2609201739.g9783d4`
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+dtk2604`
