@@ -238,6 +238,20 @@ jobs:
           commit="$(git rev-parse HEAD)"
           created="$(git show -s --format=%cI HEAD)"
 
+          # A build container inherits the daemon's resolv.conf but not its
+          # /etc/hosts, so a Nexus name the 910C nodes carry only there
+          # (build-config.yml nexus_overrides) is invisible inside RUN —
+          # pip then fails to resolve it and falls back to public PyPI, where
+          # the +flagos wheels do not exist. The matrix row already carries the
+          # rewritten index, so its host is the name to hand over.
+          add_host=()
+          hostname="${{ matrix.flagos_pypi }}"
+          hostname="${hostname#*//}"
+          hostname="${hostname%%/*}"
+          hostname="${hostname%%:*}"
+          ip="$(getent hosts "$hostname" | awk 'NR==1{print $1}')"
+          [ -n "$ip" ] && add_host=(--add-host "${hostname}:${ip}")
+
           # Relay the runner proxy for the build; no_proxy goes verbatim — the
           # host knows which endpoints are internal, and a value invented here
           # overrides that (see runtime-image.yml).
@@ -259,6 +273,7 @@ jobs:
 
           docker build \
             ${proxy_args} \
+            "${add_host[@]}" \
             --build-arg "RUNTIME_IMAGE=${{ matrix.image_tag }}" \
             --build-arg "VLLM_VERSION=${{ inputs.vllm_version }}" \
             --build-arg "PLUGIN_FL_VERSION=${PLUGIN_FL_VERSION}" \
