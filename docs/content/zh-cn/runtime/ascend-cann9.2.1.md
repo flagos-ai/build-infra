@@ -102,6 +102,14 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-02 05:23:08*
+
+- FlagTree 升级为 `0.7.0+ascend3.6`，由 FlagTree 的 triton 3.6 ascend 线构建。
+  它携带打过补丁的 LLVM，其写出的 MLIR bytecode 能被本 CANN 自带的
+  `bishengir-opt` 2.0.0 解析——"整数转指针"类 kernel（vLLM 的
+  `_apply_write_kernel` 即其一）正是 3.5 线 wheel 的失败点（#1929）。
+- 基于保留厂商 `bishengir-opt` 的 base 构建；9.0.0 的 1.1.0 替换已撤除。
+
 *2026-11-20 17:35:44*
 
 - 补装 CANN 未声明的两条路径所需依赖：`tbe` 在模块加载时导入 decorator 与 ml-dtypes；ms-service-profiler 的 vllm 插件导入 otlp 导出器。

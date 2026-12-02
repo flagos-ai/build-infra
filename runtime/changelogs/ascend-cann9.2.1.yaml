@@ -21,7 +21,7 @@ image: flagos-runtime-ascend-cann9.2.1
 tags:
 - tag: 2.3.0
   entries:
-  - date: ''
+  - date: '2026-12-02T05:23:08.175Z'
     reason: |-
       - FlagTree moves to `0.7.0+ascend3.6`, built from FlagTree's triton 3.6
         ascend line. It carries the patched LLVM whose MLIR bytecode this CANN's
