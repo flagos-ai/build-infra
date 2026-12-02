@@ -108,7 +108,6 @@ npu-smi info
   它携带打过补丁的 LLVM，其写出的 MLIR bytecode 能被本 CANN 自带的
   `bishengir-opt` 2.0.0 解析——"整数转指针"类 kernel（vLLM 的
   `_apply_write_kernel` 即其一）正是 3.5 线 wheel 的失败点（#1929）。
-- 基于保留厂商 `bishengir-opt` 的 base 构建；9.0.0 的 1.1.0 替换已撤除。
 
 *2026-11-20 17:35:44*
 
