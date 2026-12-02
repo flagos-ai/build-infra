@@ -1,0 +1,49 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Per-image changelog. Schema:
+#   image:  repo image name (no tag)
+#   tags:   one block per tag that has been published, newest first. Only the
+#           latest (registry-resident) tag carries entries; superseded tags
+#           are folded into its entries as history — the registry no longer
+#           holds them, so this file is their only trace.
+#   entries: ordered newest first; one entry per substantive change.
+#     date:        push_time, backfilled by the app-image workflow after push.
+#                  Empty while a build is pending review/gate.
+#     reason:      why this rebuild happened — the change that matters for
+#                  THIS image (not the mechanical bump). Human-written
+#                  markdown, one item per bullet; published beside the image.
+#     reason_zh:   the same reason in Chinese, same structure (one item per
+#                  bullet). Required on a new entry; absent on the entries
+#                  dated before the field existed.
+#     upstream_prs: PENDING PRs in OTHER repos (vllm-plugin-FL / FlagGems /
+#                  ...) that this build is waiting on — a tracking list, so a
+#                  merged PR does not belong here (its change is already in
+#                  the tag being built). build-infra PRs are the delivery
+#                  action itself and are NOT listed here.
+
+image: vllm0.24.0-ascend-cann9.2.1-910c
+tags:
+- tag: 2.3.0-0.3.0
+  entries:
+  - date: ''
+    reason: |-
+      - First vllm 0.24.0 app image on this backend (FlagOS 2.3.0): the repacked
+        `vllm==0.24.0+flagos` wheel and `vllm-plugin-fl==0.3.0` installed
+        single-step on the runtime (FlagGems 5.4.0, FlagTree 0.7.0+ascend3.6).
+    reason_zh: |-
+      - 该后端上 vllm 0.24.0 的首次交付（FlagOS 2.3.0）：repack 的
+        `vllm==0.24.0+flagos` wheel 与 `vllm-plugin-fl==0.3.0` 在 runtime 上
+        单步安装（FlagGems 5.4.0、FlagTree 0.7.0+ascend3.6）。
+    upstream_prs: []
