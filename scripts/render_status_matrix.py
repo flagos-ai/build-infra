@@ -261,7 +261,11 @@ def validate_app(data: dict, path: Path, comp_md: Path) -> None:
     if not isinstance(data.get("last_updated"), str):
         bad("last_updated: required date string (YYYY-MM-DD)")
 
-    comp = Path(comp_md).name.removesuffix("-verification-matrix.md")
+    # str.removesuffix is 3.9+; the record step runs this under the self-hosted
+    # node's host python, which is 3.7 on the 910B nodes (docs/vendors/ascend.md).
+    _name = Path(comp_md).name
+    _suffix = "-verification-matrix.md"
+    comp = _name[: -len(_suffix)] if _name.endswith(_suffix) else _name
     if data.get("type") == "megatron" and comp != "megatron":
         bad(f"type megatron renders into megatron-verification-matrix.md, not {comp}")
     if data.get("type") == "vllm" and comp != "vllm":
