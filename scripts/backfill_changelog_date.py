@@ -33,6 +33,11 @@
 #
 # push_time format: 2026-09-08T12:22:01Z (RFC3339, from the Harbor API).
 
+# The record step runs on the self-hosted node's host python, which is 3.7 on
+# the 910B nodes (see docs/vendors/ascend.md); this file's `int | None` would
+# otherwise be evaluated at def time and fail there.
+from __future__ import annotations
+
 import subprocess
 import sys
 from pathlib import Path
