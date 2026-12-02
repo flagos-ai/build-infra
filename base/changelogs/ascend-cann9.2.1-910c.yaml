@@ -18,6 +18,16 @@ image: flagos-base-ascend-cann9.2.1-910c
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - The image no longer carries `FILE_STORE` as an environment variable. The
+        downloaded CANN packages are unchanged; the address is a build arg now,
+        so it comes from the dispatch and the public default applies to a build
+        elsewhere (#1921).
+    reason_zh: |-
+      - 镜像里不再有 `FILE_STORE` 环境变量。下载的 CANN 包不变；该地址改为构建参数，
+        由调度传入，在别处构建时使用公网默认值（#1921）。
+    upstream_prs: []
   - reason: |-
       - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
         prepends the SDK paths only when they are absent, keeping any path the
