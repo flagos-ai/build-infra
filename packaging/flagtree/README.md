@@ -965,29 +965,30 @@ local one, so what a wheel line pulls is the image this repo built.
 |---|---|---|---|
 | Base image | `flagos-runtime-ascend-cann9.0.0:{version}` | `flagos-runtime-ascend-cann9.2.1:{version}` | `flagos-runtime-ascend-cann8.5.0:{version}` |
 | Interpreter | py3.11 (`cp311`) | py3.12 (`cp312`) | py3.11 (`cp311`) |
-| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `triton_v3.5.x` (build dir = repo root) | `triton_v3.2.x` (build dir = `python/`) |
-| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-7d5de303-…-compat_v0.7.0` (python312) | `llvm-a66376b0-…-compat_v0.3.0` (python311) |
-| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | `build-deps-triton_3.5.x-linux-aarch64` | `build-deps-triton_3.2.x-linux-aarch64` |
-| Wheel version | `0.7.0+ascend3.5` | `0.7.1a1+ascend3.5` | `0.6.0+ascend3.2` |
+| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `de535dd8` on the 3.6 line (build dir = repo root) | `triton_v3.2.x` (build dir = `python/`) |
+| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-f6ded0be-4ca23101-ubuntu-arm64` | `llvm-a66376b0-…-compat_v0.3.0` (python311) |
+| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | none (the 3.6 line provisions its own) | `build-deps-triton_3.2.x-linux-aarch64` |
+| Wheel version | `0.7.0+ascend3.5` | `0.7.0+ascend3.6` | `0.6.0+ascend3.2` |
 
 The default ref is a **vendor release branch, not `main`**: each CANN line
-tracks its own (3.5 for CANN 9.0.0 and 9.2.1, 3.2 for CANN 8.5.0) and none
-follows upstream's tip, which is what the layout note in the table reflects —
-3.5 keeps `setup.py` at the repo root, 3.2 keeps it in `python/`. The wheel's
-version label keeps the vendor's `+ascend3.5` / `+ascend3.2` spelling — that is
-what the `configs.yaml` pins and the backend docs reference — while the file is
-named after the backend.
+tracks its own (3.5 for CANN 9.0.0, 3.6 for CANN 9.2.1, 3.2 for CANN 8.5.0) and
+none follows upstream's tip, which is what the layout note in the table reflects
+— 3.5 keeps `setup.py` at the repo root, 3.2 keeps it in `python/`. The wheel's
+version label keeps the vendor's `+ascend3.5` / `+ascend3.6` / `+ascend3.2`
+spelling — that is what the `configs.yaml` pins and the backend docs reference —
+while the file is named after the backend.
 
-**9.2.1 is the one cp312 line, and the only one whose LLVM carries zstd.** Its
-runtime pins python 3.12 (torch 2.13.0 is cp312-only), so it needs the
-`python312-compat` LLVM — the mlir `python_packages` there are interpreter-bound
-and a py311 tree cannot serve a cp312 build. That `v0.7.0` tree is also built
-with zstd support, so its `LLVMExports.cmake` / `LLDTargets.cmake` list
-`zstd::libzstd_shared` and the builder stage installs `libzstd-dev`; the
-`v0.6.0` tree predates that build and needs none of it, which is why 9.0.0 never
-surfaced it. 9.2.1 reuses the 3.5 line's AscendNPU-IR `v1.2.x` pin even though
-its bishengir reports 2.0.0 — measured harmless on-node (see
-`docs/vendors/ascend.md`); revisit when 9.3+ moves bishengir again.
+**9.2.1 is the one cp312 line, and the only one on the triton 3.6 build line.**
+Its runtime pins python 3.12 (torch 2.13.0 is cp312-only), so it needs an LLVM
+whose mlir `python_packages` are built for cp312; the `f6ded0be` tree is. The
+3.6 line also carries the patched LLVM that lets this CANN's stock
+`bishengir-opt` 2.0.0 parse the MLIR the compiler writes for pointer-cast
+kernels — the 3.5 line's wheel cannot, which is what #1929 is. The tree ships
+libraries and headers but no clang driver, so the builder installs apt's clang
+and points `CC`/`CXX` at it; `libzstd-dev` stays for the CMake exports, and it
+carries `--noproxy '*'` because the CANN nodes reach that bucket directly.
+`TRITON_BUILD_NPUIR=OFF`: the 3.6 line's AscendNPU-IR comes from gitcode, and
+the runners reach that host directly too.
 
 Notes that apply only here:
 
