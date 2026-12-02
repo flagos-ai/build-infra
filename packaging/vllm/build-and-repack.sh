@@ -123,6 +123,14 @@ fi
 BUILD_IMAGE="harbor.baai.ac.cn/flagos-runtime/flagos-runtime-${VENDOR}-${BACKEND}:${STACK_VERSION}"
 FILESTORE="https://resource.flagos.net/repository/flagos-filestore"
 
+# Where repack resolves and downloads the deps it repacks. The internal proxy
+# first; repack.py appends the public mirror as a fallback. The public mirror is
+# a single-host, no-retry download path per dep, and one stalled connection holds
+# the whole step at idle: a run sat at 0.3% CPU for an hour on one hung wheel
+# before it was cancelled. Overridable so a node without the internal route can
+# name its own mirror.
+REPACK_INDEX="${REPACK_INDEX:-https://resource.flagos.net/repository/pypi-proxy/simple/}"
+
 # Upload target.  The whole repacked set — vllm plus the exact
 # xgrammar/opencv/compressed-tensors it was repacked against — goes on the
 # vendor index, because the top-level wheel pins those deps to `==<ver>+flagos`
@@ -304,7 +312,7 @@ docker exec "$CONTAINER" bash -c "
     set -e
     echo '==> Repacking …'
     cd ${WORK_DIR}
-    python3 ${WORK_DIR}/repack.py ${WORK_DIR}/empty/vllm-*.whl
+    python3 ${WORK_DIR}/repack.py --extra-index "${REPACK_INDEX}" ${WORK_DIR}/empty/vllm-*.whl
 "
 
 # ── Report ──────────────────────────────────────────────────────────────
