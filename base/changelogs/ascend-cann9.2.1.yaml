@@ -18,7 +18,7 @@ image: flagos-base-ascend-cann9.2.1
 tags:
 - tag: 2.3.0
   entries:
-  - date: ''
+  - date: '2026-12-02T03:27:03.290Z'
     reason: |-
       - `bishengir-opt` is the vendor's own 2.0.0 again. The 1.1.0 swap was a
         workaround for the 3.5-line FlagTree wheel, which writes MLIR bytecode
