@@ -103,6 +103,13 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-02 10:54:57*
+
+- The image no longer carries `FILE_STORE` as an environment variable. The
+  downloaded CANN packages are unchanged; the address is a build arg now,
+  so it comes from the dispatch and the public default applies to a build
+  elsewhere (#1921).
+
 *2026-11-19 14:16:10*
 
 - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
