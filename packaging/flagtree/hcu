@@ -13,8 +13,9 @@
 # limitations under the License.
 
 # Build a FlagTree hcu (Hygon DTK) wheel on Ubuntu 22.04 (glibc 2.35 / gcc 11.4).
-# The runtime is 24.04 and there is no 22.04 DTK, so the wheel is built for 22.04
-# and only has to import on 24.04 -- the direction glibc compatibility runs in.
+# The runtime is 24.04, so the wheel is built for 22.04 and only has to import on
+# 24.04 -- the direction glibc compatibility runs in. DTK 26.04 has a 22.04 build,
+# so the build environment matches this backend's own line.
 #   docker build --target builder -t flagtree-builder-hcu:ci -f hcu .
 #   docker build -t flagtree-hcu:0.7.0 -f hcu .
 
@@ -57,6 +58,13 @@ ARG DUSHMEM_MD5=f6260239
 
 ARG TRITON_DEPS_TARBALL=build-deps-triton_3.6.x-linux-x64.tar.gz
 
+# DTK itself. FlagPrism's HCU profiler is compiled against it: roctracer for the
+# tracer headers, .hyhal/include for HSA, and libamdhip64 from /opt/dtk/lib at
+# link time. Staged for the build only -- the wheel carries no DTK payload, the
+# client's own DTK provides the runtime.
+ARG FILE_STORE=https://resource.flagos.net/repository/flagos-filestore/hygon
+ARG SDK_PACKAGE=DTK-26.04-Ubuntu22.04-x86_64.tar.gz
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 # 3.10 is the 22.04 system interpreter, and the one this backend's runtime
@@ -74,7 +82,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # in both hygon runtime images. The b0ca808 tree needs none of this -- it
 # predates the zstd-enabled build, which is why hcu-dtk2610 is untouched.
 RUN set -eu; \
-    stamp="${DUSHMEM_FILE}|${DUSHMEM_MD5}|${DUSHMEM_TARBALL}|${LLVM_DIR}|${LLVM_DIR_LEGACY}|${LLVM_TARBALL}|${LLVM_TARBALL_LEGACY}|${TRITON_DEPS_TARBALL}"; \
+    stamp="${DUSHMEM_FILE}|${DUSHMEM_MD5}|${DUSHMEM_TARBALL}|${LLVM_DIR}|${LLVM_DIR_LEGACY}|${LLVM_TARBALL}|${LLVM_TARBALL_LEGACY}|${SDK_PACKAGE}|${TRITON_DEPS_TARBALL}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
        && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
@@ -97,10 +105,16 @@ RUN set -eu; \
            echo ">>> download ${f} attempt $i failed, retrying in 10s..."; sleep 10; \
          done; \
        done \
+    && for i in 1 2 3 4 5; do \
+         wget -q --tries=3 --timeout=300 "${FILE_STORE}/${SDK_PACKAGE}" -O "${SDK_PACKAGE}" && break; \
+         echo ">>> download ${SDK_PACKAGE} attempt $i failed, retrying in 10s..."; sleep 10; \
+       done \
     && tar -xzf "${LLVM_TARBALL}" -C /root/.flagtree/hcu \
     && tar -xzf "${LLVM_TARBALL_LEGACY}" -C /root/.flagtree/hcu \
     && tar -xzf "${DUSHMEM_TARBALL}" -C /root/.flagtree/hcu \
     && tar -xzf "${TRITON_DEPS_TARBALL}" -C /root/.triton --strip-components=1 \
+    && tar -xzf "${SDK_PACKAGE}" -C /opt \
+    && ln -sf /opt/dtk-26.04 /opt/dtk \
     && rm -f /tmp/*.tar.gz \
     && test -f "/root/.flagtree/hcu/${LLVM_DIR}/bin/FileCheck" \
     && test -f "/root/.flagtree/hcu/${LLVM_DIR}/lib/cmake/mlir/MLIRConfig.cmake" \
@@ -113,6 +127,9 @@ RUN set -eu; \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && test -d /root/.triton/nvidia/cudart \
     && test -d /root/.triton/nvidia/cupti \
+    && test -f /opt/dtk/env.sh \
+    && test -f /opt/dtk/include/roctracer/roctracer.h \
+    && test -d /opt/dtk/.hyhal/include/hsa \
     && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # The two find_package() contracts are inside the staged LLVM, not apt: CMakeLists
@@ -156,6 +173,13 @@ ARG FLAGTREE_PYPI_KEY=
 # unstated: that libtriton.so and the build's pybind11 agree on the ABI.
 ARG MAX_JOBS=32
 
+# DTK's env.sh derives ROCM_PATH from BASH_SOURCE, so it only works under bash;
+# the default /bin/sh leaves the paths empty and FlagPrism's HCU profiler then
+# cannot find the HSA headers it includes. The script also exports the include
+# and library paths the DTK build expects, so it is sourced rather than
+# re-spelled here.
+SHELL ["/bin/bash", "-c"]
+
 # THE SHA IS READ BEFORE .git GOES, AND BOTH BEFORE `pip wheel`: the version has
 # to come out clean, so .git must not exist when setup.py asks, while the commit
 # id is worth keeping, so it goes into a setup.cfg that setuptools merges into
@@ -184,6 +208,7 @@ RUN git config --global http.version HTTP/1.1 \
     && export FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
     && export FLAGTREE_PYPI_KEY="${FLAGTREE_PYPI_KEY}" \
     && export MAX_JOBS="${MAX_JOBS}" \
+    && { . /opt/dtk/env.sh || true; } \
     && rm -rf /opt/flagtree/.git \
     && for i in 1 2 3 4 5; do \
          python3.10 -m pip wheel . --no-build-isolation --no-deps -w /wheels -v && break; \
