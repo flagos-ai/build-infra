@@ -705,6 +705,7 @@ vendors:
         # (activation/rotary/moe/mla); no runtime image ships it.
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261126
+        vllm0.24.0: []
       sdk:
         - CANN Toolkit 9.2.1 (aarch64)  # Ascend-cann_9.2.1_linux-aarch64.run
         - CANN 910B Ops 9.2.1 (aarch64) # Ascend-cann-910b-ops_9.2.1_linux-aarch64.run
@@ -743,6 +744,8 @@ vendors:
         - cann-shmem==1.6.0
         # Shared with the 910B row of this CANN version -- see the block comment.
         - flagcx==0.14.1+cann9.2.1
+      deps_app:
+        vllm0.24.0: []
       sdk:
         - CANN Toolkit 9.2.1 (aarch64)  # Ascend-cann_9.2.1_linux-aarch64.run
         - CANN 910C Ops 9.2.1 (aarch64) # Ascend-cann-A3-ops_9.2.1_linux-aarch64.run
