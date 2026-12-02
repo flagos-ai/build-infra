@@ -37,7 +37,7 @@ image: vllm0.24.0-ascend-cann9.2.1
 tags:
 - tag: 2.3.0-0.3.0
   entries:
-  - date: ''
+  - date: '2026-12-02T14:14:32.674Z'
     reason: |-
       - First vllm 0.24.0 app image on this backend (FlagOS 2.3.0): the repacked
         `vllm==0.24.0+flagos` wheel and `vllm-plugin-fl==0.3.0` installed
