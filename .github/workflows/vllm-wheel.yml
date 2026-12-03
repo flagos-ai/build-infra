@@ -188,6 +188,22 @@ jobs:
           WHEEL_UPLOAD_MOUNT="${work_dir}/output:/wheels:ro" \
           bash packaging/upload/upload-wheels.sh
 
+      # The set this row just published has to satisfy every pin the wheels
+      # carry, on every interpreter the vendor runs. A vendor that later gains a
+      # second python version keeps an older set beside the new one and nothing
+      # else notices — pip only fails at install time, on someone else's
+      # machine. Two such gaps shipped before this step existed.
+      - name: Check the published pins resolve on the index
+        if: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          # PyYAML is already present: build-and-repack.sh reads configs.yaml
+          # with it in the same job.
+          repos="${{ inputs.pypi_repo }}"
+          repos="${repos:-${{ matrix.pypi_repos }}}"
+          python3 scripts/check_index_pins.py --repos ${repos} \
+            --versions "${{ inputs.vllm_version }}"
+
       # The repack line's wheel version (e.g. 0.24.0+flagos) is the catalog
       # version, and the filename spells it, so the version column is left
       # empty and read from the file.

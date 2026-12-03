@@ -1,0 +1,50 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: VLLM Index Pins
+
+# Every repacked vllm wheel pins its repacked siblings to an exact local
+# version, and a compiled sibling only installs on the interpreter it was built
+# for. An index can therefore look complete — vllm present, siblings present —
+# while one python version has nothing to resolve against. The publish step
+# checks what it just uploaded; this walks every index so that a set which went
+# stale later (a backend moving to a newer python) is caught on its own, rather
+# than by whoever tries to install next.
+#
+# Runs on a self-hosted runner: the Nexus is only reachable from those.
+
+on:
+  schedule:
+    # Mondays, 02:23 UTC — clear of the daily wheel builds.
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: [self-hosted, h20]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PyYAML
+        # Self-hosted runners have an externally-managed system Python
+        # (PEP 668) that rejects a plain `pip install`.
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+
+      - name: Check every index's repacked pins
+        run: python3 scripts/check_index_pins.py

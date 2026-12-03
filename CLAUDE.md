@@ -173,6 +173,7 @@ playbook (`docs/release-workbook.md`) references the display names.
 | `flaggems-deb.yml` | FlagGems `.deb` release path |
 | `wheel-uploader.yml` | Publishes the uploader image (`packaging/upload/`) that every wheel-uploading workflow runs twine in |
 | `record-wheel-info.yml` | Records a release's `pypi_index`/`python`/`os`/`arch` into `packaging/packages.yaml` (see `docs/wheel-info.md`) |
+| `vllm-index-pins.yml` | Weekly + manual: runs `scripts/check_index_pins.py`, which reads each published vllm wheel's own `+flagos` pins and checks every one resolves on that index for the vendor's python and arch |
 | `bundle.yml` | Builds a bundled artifact set for a stack version |
 | `verify-runtime.yml` / `verify-driver.yml` / `verify-cpp-fixes.yml` / `status-matrix-consistency.yml` | Verify image content, driver reachability, cpp fixes, generated-output drift (matrices + app pages) |
 | `knowledge-index.yml` | Runs `scripts/docs/check_knowledge.py`: CLAUDE.md workflow and skill tables, skill path claims, unreachable documents, vendor page coverage |
