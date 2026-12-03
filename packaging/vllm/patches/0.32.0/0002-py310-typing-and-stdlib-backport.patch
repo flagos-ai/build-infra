@@ -32,21 +32,22 @@
 # 2.9.0 / 2.11.0): import vllm, vllm.v1.engine.core.EngineCore and
 # vllm.entrypoints.openai.api_server all import clean.
 #
-# Registered but NOT enabled: this lives in patches/proposed/, which
-# build-and-repack.sh's `"$SCRIPT_DIR"/patches/*.patch` glob does not reach, so
-# today's wheels are unaffected. Promote it to patches/ when a py3.10 backend
-# is actually attempted.
+# Applied by build-and-repack.sh on the host before the wheel build, from
+# patches/<vllm version>/ — the tree it was generated against is the only tree
+# it can apply to, so it is keyed by version instead of rebased on every bump.
+# The py3.10 backends' empty build is what needs it; a py3.11+ build is
+# unaffected (the names exist in typing there too, and this patch imports them
+# from typing_extensions, which requirements/common.txt already carries).
 #
-# Rebase on every vLLM bump, in the same pass as
-# 0001-parallel-state-symm-mem-guard.patch. Generic hunks (diff -u from the
-# pristine tarball), so a failed hunk means the source drifted — fail loudly.
+# Rebase on every vLLM bump: hunks are `diff -u` from the pristine tarball, and
+# a failed hunk means the source drifted — fail loudly rather than ship an
+# unpatched wheel.
 #
 # requires-python itself is NOT relaxed here on purpose: pip enforces
 # Requires-Python at metadata time, so a py3.10 backend also needs either
-# `--ignore-requires-python` at install or a relaxed declaration. That is a
-# one-line edit to pyproject.toml plus a repack-side Requires-Python rewrite,
-# decided when the first py3.10 backend is actually attempted — see
-# packaging/vllm/docs/vllm-0.32.0-torch-floor.html §6.1.
+# `--ignore-requires-python` at install or a relaxed declaration. build-and-repack.sh
+# drops it from pyproject.toml before the build and repack.py strips it from
+# METADATA — see packaging/vllm/docs/vllm-0.32.0-torch-floor.html §6.1.
 --- a/vllm/benchmarks/sweep/plot.py
 +++ b/vllm/benchmarks/sweep/plot.py
 @@ -8,7 +8,8 @@
