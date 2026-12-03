@@ -173,11 +173,47 @@ jobs:
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
+          # The Nexus this row's nodes reach, derived from the matrix row the
+          # build already used — the 910C runners cannot resolve
+          # resource.flagos.net (build-config.yml nexus_overrides), and the
+          # row carries the rewritten value. /simple is the path pip reads,
+          # not the one twine posts to.
+          ROW_INDEX_URL: ${{ matrix.flagos_pypi }}
         run: |
           set -euo pipefail
           if [ -z "${NEXUS_TOKEN:-}" ]; then
             echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
             exit 1
+          fi
+          : "${ROW_INDEX_URL:?the matrix row carries no flagos_pypi}"
+          # The row's flagos_pypi is .../<index root>/flagos-pypi-<vendor>/simple.
+          # twine posts to .../<index root>/<repo>/, and pypi_repo names the
+          # repo, so strip the vendor repo and its /simple to get the root.
+          index_url="${ROW_INDEX_URL%/simple}"
+          index_url="${index_url%/*}"
+          nexus_host="${index_url#*//}"
+          nexus_host="${nexus_host%%/*}"
+          nexus_host="${nexus_host%%:*}"
+          # A container inherits resolv.conf but not the node's /etc/hosts, and
+          # on the 910C nodes the Nexus name lives only there — hand the
+          # container the address the runner itself resolves.
+          ADD_HOST=()
+          ip=$(getent hosts "${nexus_host}" 2>/dev/null | awk 'NR==1{print $1}' || true)
+          if [ -n "$ip" ]; then
+            ADD_HOST=(--add-host "${nexus_host}:${ip}")
+          else
+            echo "note: ${nexus_host} does not resolve on this node — uploading without --add-host"
+          fi
+          # The inner Nexus is plain HTTP on the LAN and must not go through the
+          # tunnel: an internal name proxied answers 500 (torch-fl-wheel.yml).
+          # The public host is left alone — a node that reaches it through its
+          # proxy must keep doing so.
+          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
+          if [ "${nexus_host}" != "resource.flagos.net" ]; then
+            case "$no_proxy_val" in
+              *"${nexus_host}"*) ;;
+              *) no_proxy_val="${no_proxy_val:+$no_proxy_val,}${nexus_host}" ;;
+            esac
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           # Blank input -> this backend's vendor index, plus hosted when it
@@ -209,9 +245,12 @@ jobs:
           # a log or an image layer.
           docker run --rm \
             -e NEXUS_TOKEN \
-            -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
+            -e HTTP_PROXY -e HTTPS_PROXY \
+            -e NO_PROXY="${no_proxy_val}" \
             -e pypi_repo="${pypi_repo}" \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
+            -e INDEX_URL="${index_url}" \
+            "${ADD_HOST[@]}" \
             "$IMAGE" \
             bash -euo pipefail -c '
               # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
@@ -226,7 +265,7 @@ jobs:
               # replaces rather than failing.
               for repo in ${pypi_repo}; do
                 /flagos/bin/twine upload \
-                  --repository-url "https://resource.flagos.net/repository/${repo}/" \
+                  --repository-url "${INDEX_URL}/${repo}/" \
                   --non-interactive \
                   /wheels/*.whl
               done
