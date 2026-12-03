@@ -164,7 +164,8 @@ Inference:    ✅ 成功                  Ministral-8B, 32 tokens
 **目标：** 插件发布 `v0.2.2-rc2.post1`（release/0.2 head `52949b6`，即其 PR 的
 merge commit）后，在新 tag 上重建 app 镜像并双路径复验。此轮起 wheel 版本基跟随
 **tag 自身版本**（`0.2.2rc2.post1`），不再走此前所有 app 镜像共用的 0.2.1 线；
-重建理由见 `app/vllm/changelogs/vllm0.20.2-hygon-dtk26.04.yaml`。
+重建理由见当时的 `app/vllm/changelogs/vllm0.20.2-hygon-dtk26.04.yaml`
+（随 0.20.2 下线移除，可在 git 历史中查到）。
 
 本节是 2.1.2 线上的记录，取代 [§2.4](#24-hygon-dtk2604跨后端通用性验证) 的
 2.1.1 + 手装 wheel（那一轮的 numpy ABI 结论已由镜像侧 pin 1.26.4 落地）。

@@ -23,7 +23,6 @@ so the build + snapshot verify + tag record + PR chain reuses the existing
 workflow instead of re-implementing it.
 
 Mapping:
-  vllm0.20.2              -> vllm-app-image.yml      (vllm_version=0.20.2)
   vllm0.24.0              -> vllm-app-image.yml      (vllm_version=0.24.0)
   megatron_training0.17.1 -> megatron-app-image.yml  (app=megatron_training, megatron_version=0.17.1)
   megatron_rl0.17.1       -> megatron-app-image.yml  (app=megatron_rl, megatron_version=0.17.1)
@@ -55,7 +54,6 @@ import urllib.request
 from pathlib import Path
 
 APP_WORKFLOW = {
-    "vllm0.20.2": ("vllm-app-image.yml", {"vllm_version": "0.20.2"}),
     "vllm0.24.0": ("vllm-app-image.yml", {"vllm_version": "0.24.0"}),
     "megatron_training0.17.1": ("megatron-app-image.yml",
                                {"app": "megatron_training", "megatron_version": "0.17.1"}),

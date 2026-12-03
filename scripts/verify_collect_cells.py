@@ -47,8 +47,8 @@ record of where the line stopped, but nothing is built for them to verify.
 See docs/verify-orchestrator.md.
 
 Usage:
-    python scripts/verify_collect_cells.py                       # all 4 apps
-    python scripts/verify_collect_cells.py --app vllm0.20.2      # one app
+    python scripts/verify_collect_cells.py                       # all 3 apps
+    python scripts/verify_collect_cells.py --app vllm0.24.0      # one app
     python scripts/verify_collect_cells.py --json                # one-line (matrix)
 """
 
@@ -73,21 +73,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # derive_plugin additionally appends ``--plugin-fl-version <v>`` derived from the
 # backend's published image_tag (see plugin_fl_version below).
 APP_VERIFY = {
-    "vllm0.20.2": {
+    "vllm0.24.0": {
         "script": "packaging/vllm/verify/verify-vllm-backend.sh",
         "scenario": "inference",
-        "verify_args": "--vllm-version 0.20.2",
+        "verify_args": "--vllm-version 0.24.0",
         # derive_plugin: the serve test (Step 6) needs vllm-plugin-fl — without
         # it `export VLLM_PLUGINS=fl` loads no platform plugin and vllm raises
         # "Failed to infer device type". The plugin wheel version is per-backend
         # and encoded in the status matrix image_tag suffix, so the driver
         # derives it (plugin_fl_version) instead of hardcoding.
-        "derive_plugin": True,
-    },
-    "vllm0.24.0": {
-        "script": "packaging/vllm/verify/verify-vllm-backend.sh",
-        "scenario": "inference",
-        "verify_args": "--vllm-version 0.24.0",
         "derive_plugin": True,
     },
     "megatron_training0.17.1": {
@@ -103,7 +97,6 @@ APP_VERIFY = {
 }
 
 MATRICES = {
-    "vllm0.20.2": "packaging/vllm/status_matrix.vllm0.20.2.yaml",
     "vllm0.24.0": "packaging/vllm/status_matrix.vllm0.24.0.yaml",
     "megatron_training0.17.1": "packaging/megatron/status_matrix.megatron_training0.17.1.yaml",
     "megatron_rl0.17.1": "packaging/megatron/status_matrix.megatron_rl0.17.1.yaml",

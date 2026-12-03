@@ -55,7 +55,7 @@ set -euo pipefail
 
 VENDOR_BACKEND="${1:-}"
 MODEL_PATH="${MODEL_PATH:-/data/models/Qwen/Qwen3-4B}"
-VLLM_VERSION="${VLLM_VERSION:-0.20.2}"
+VLLM_VERSION="${VLLM_VERSION:-0.24.0}"
 PLUGIN_FL_VERSION="${PLUGIN_FL_VERSION:-}"
 # flagcx wheel version baked into an app image. Empty = the image carries no
 # flagcx distribution, which is the ordinary state of a backend with no wheel
@@ -109,7 +109,7 @@ while [[ $# -gt 0 ]]; do
             echo ""
             echo "Options:"
             echo "  --model <path>       Path to model for serve test"
-            echo "  --vllm-version <ver> vLLM version to install (default: 0.20.2)"
+            echo "  --vllm-version <ver> vLLM version to install (default: 0.24.0)"
             echo "  --plugin-fl-version <ver> vllm-plugin-FL wheel version (default: skip plugin)"
             echo "  --flagcx-version <ver> flagcx wheel version baked into the image (default: skip flagcx)"
             echo "  --expect-native-plugin Assert the app image carries the native vllm_fl._C"

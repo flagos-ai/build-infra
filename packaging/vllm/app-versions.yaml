@@ -22,9 +22,6 @@
 entrypoint: vllm.entrypoints.openai.api_server
 launcher: vllm-serve
 versions:
-  "0.20.2":
-    - vllm==0.20.2+flagos
-    - vllm-plugin-fl==0.2.2
   "0.24.0":
     - vllm==0.24.0+flagos
     - vllm-plugin-fl==0.3.0
