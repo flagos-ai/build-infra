@@ -23,7 +23,7 @@
 #   build-and-repack.sh mthreads-musa5.2.0 --upload
 #
 # Options:
-#   --vllm-version X.Y.Z   vLLM version to build (default: 0.20.2)
+#   --vllm-version X.Y.Z   vLLM version to build (default: 0.24.0)
 #   --mode empty|standard  empty (default): build VLLM_TARGET_DEVICE=empty from
 #                          source. standard: download the prebuilt wheel (nvidia).
 #   --upload               After repacking, upload the +flagos wheels to the
@@ -73,7 +73,7 @@ fi
 VENDOR_BACKEND="$1"
 shift
 
-VLLM_VERSION="0.20.2"
+VLLM_VERSION="0.24.0"
 MODE="empty"
 UPLOAD=false
 while [[ $# -gt 0 ]]; do

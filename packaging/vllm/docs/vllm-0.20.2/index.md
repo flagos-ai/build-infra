@@ -63,7 +63,8 @@ Wheel）上传到 resource.flagos.net 的 Vendor PyPI 服务器，供流程化�
 20 个有 app 镜像的后端统一为 `2.2.0-0.2.2rc2.post2`（plugin
 `vllm-plugin-FL v0.2.2-rc2.post2`），逐个通过 on-node verify
 （包矩阵比对 + vllm/vllm_fl import + 真实 serve 出 token）后推送。
-`packaging/vllm/status_matrix.vllm0.20.2.yaml` 是逐后端 tag 的权威记录。
+0.20.2 线已于 2026-12-03 下线，其 `status_matrix.vllm0.20.2.yaml` 随之移除；
+下表及本目录各页是逐后端 tag 的历史记录。
 
 | 后端 | FlagTree | image tag | 镜像+验证 |
 |---|---|---|---|

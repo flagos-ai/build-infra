@@ -369,8 +369,8 @@ def app_image_data(app_prefix: str, app: str, name: str, app_name: str = "") -> 
     """
     base_app, key_version = split_app(app)
     d = APP_IMAGE_DEFAULTS[base_app]
-    # Versioned apps take the version from the deps_app key (vllm0.20.2 ->
-    # 0.20.2, sglang0.5.18 -> 0.5.18, megatron_training0.17.1 -> 0.17.1), not
+    # Versioned apps take the version from the deps_app key (vllm0.24.0 ->
+    # 0.24.0, sglang0.5.18 -> 0.5.18, megatron_training0.17.1 -> 0.17.1), not
     # the workflow default in APP_IMAGE_DEFAULTS.
     app_version = key_version or d["app_version"]
     repo = f"{base_app}{app_version}-{app_name or name}"

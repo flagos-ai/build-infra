@@ -18,8 +18,7 @@
 
 Source of truth: packaging/<component>/status_matrix.<app>.yaml — one file
 per app, and an app key is the app name + packaged version with no
-separator (megatron_training0.17.1, megatron_rl0.17.1, vllm0.20.2,
-vllm0.24.0). Rendered into the
+separator (megatron_training0.17.1, megatron_rl0.17.1, vllm0.24.0). Rendered into the
 adjacent docs file packaging/<component>/docs/<component>-verification-matrix.md
 (the megatron md receives all megatron apps' columns; the vllm md receives
 both vllm apps' columns).
@@ -345,7 +344,7 @@ def load_apps(comp: str) -> list[dict]:
 def scenario_columns(apps: list[dict]) -> list[list[tuple[dict, str]]]:
     """Column groups, one list per table — one group per app, sorted by
     version. Each app version renders as its own table: 0.17.1 and 0.18.2
-    (and vllm's 0.20.2 / 0.24.0) are not mixed into shared columns."""
+    (and vllm's 0.24.0 / 0.32.0) are not mixed into shared columns."""
     groups = []
     for app in sorted(apps, key=lambda a: version_key(a["app"])):
         cols = [(app, scid) for scid in app["scenarios"]]

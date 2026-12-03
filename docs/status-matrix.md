@@ -13,12 +13,11 @@
 |---|---|---|
 | `packaging/megatron/status_matrix.megatron_training0.17.1.yaml` | megatron | megatron_training0.17.1 |
 | `packaging/megatron/status_matrix.megatron_rl0.17.1.yaml` | megatron | megatron_rl0.17.1 |
-| `packaging/vllm/status_matrix.vllm0.20.2.yaml` | vllm | vllm0.20.2 |
 | `packaging/vllm/status_matrix.vllm0.24.0.yaml` | vllm | vllm0.24.0 |
 
 app 命名与镜像仓库的 app 段完全一致（app 与版本之间不加连字符）：
-`vllm0.20.2` / `vllm0.24.0` / `megatron_training0.17.1` / `megatron_rl0.17.1`。
-同一组件下多个 app 各占一个 YAML（0.20.2 与 0.24.0 视为两个 app）。
+`vllm0.24.0` / `vllm0.32.0` / `megatron_training0.17.1` / `megatron_rl0.17.1`。
+同一组件下多个 app 各占一个 YAML（0.24.0 与 0.32.0 视为两个 app）。
 
 矩阵一律以**真实后端 key**（`{vendor}-{backend}`，如 `nvidia-cuda12.8`）为行键；
 app 镜像的 tag 用**公开名**（`generic-12.8`，见 `scripts/app_public.py`），两者不通用 ——
@@ -37,7 +36,7 @@ app 镜像的 tag 用**公开名**（`generic-12.8`，见 `scripts/app_public.py
 保持原样：
 
 - `<!-- status-matrix:verification -->`：验证矩阵表格。**每个 app 版本一张表**
-  （megatron 0.17.1 / 0.18.2 分开；vllm 0.20.2 / 0.24.0 同样分开）——用户
+  （megatron 0.17.1 / 0.18.2 分开；vllm 0.24.0 / 0.32.0 同样分开）——用户
   2026-09-26 定案：不同版本不共享一张表
 - `<!-- status-matrix:facility:<app> -->`：单个 app 的设施清单
 

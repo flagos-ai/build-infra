@@ -2,8 +2,9 @@
 
 > 规划工具，随验证推进更新。每单元格 = 对应后端 runtime 镜像 + `vllm X.Y.Z+flagos`
 > 单步安装后，serve + 推理（Qwen3-4B）跑通的验证。
-> 状态结论、根因与修复细节见 [vllm-0.20.2/index.md](vllm-0.20.2/index.md) 和
-> [vllm-0.24.0/index.md](vllm-0.24.0/index.md)；本矩阵只记录状态。
+> 状态结论、根因与修复细节见 [vllm-0.24.0/index.md](vllm-0.24.0/index.md)；
+> 本矩阵只记录状态。0.20.2 线已于 2026-12-03 下线，其记录保留在
+> [vllm-0.20.2/](vllm-0.20.2/index.md) 作为历史。
 
 ## 状态图例
 
@@ -24,30 +25,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 ## 矩阵
 
 <!-- status-matrix:verification -->
-
-#### vllm0.20.2
-
-| 厂商 | 后端 | 0.20.2(T) | 0.20.2(F) |
-|---|---|---|---|
-| 英伟达 | CUDA 12.8 | ✅ | ✅ |
-| 英伟达 | CUDA 13.3 | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0 | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0-910c | ✅ | ✅ |
-| 昇腾 | CANN 9.0.0 | ✅ | ✅ |
-| 昇腾 | CANN 9.0.0-910c | ✅ | ✅ |
-| 寒武纪 | NEUWARE 4.7.2 | ✅ | — |
-| 燧原 | TOPS 1.9.10 | ✅ | ❌ |
-| 燧原 | TOPS 1.10.6 | ✅ | ❌ |
-| 海光 | DTK 26.04 | ✅ | ✅ |
-| 天数智芯 | COREX 4.5.0 | ✅ | ✅ |
-| 昆仑芯 | XRE 5.37.1 | ✅ | ✅ |
-| 沐曦 | MACA 3.7.2.1 | ✅ | ✅ |
-| 沐曦 | MACA 3.8.1.3 | ✅ | ✅ |
-| 摩尔线程 | MUSA 5.2.0 | ✅ | ✅ |
-| 进迭时空 | SPACEMIT | ⬜ | — |
-| 曦望 | TANGRT 1.2.0 | ✅ | ✅ |
-| 平头哥 | PPU 2.1.0 | ⬜ | — |
-| 清微智能 | TSM 260610 | ✅ | ✅ |
 
 #### vllm0.24.0
 
@@ -93,29 +70,29 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | App | PR | 状态 |
 |---|---|---|---|---|
+| 昇腾 | CANN 8.5.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
 | 昇腾 | CANN 8.5.0 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/361 | 已合并 |
 | 昇腾 | CANN 8.5.0 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/402 | 已合并 |
-| 昇腾 | CANN 8.5.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
+| 昇腾 | CANN 9.0.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
 | 昇腾 | CANN 9.0.0 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/361 | 已合并 |
 | 昇腾 | CANN 9.0.0 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/402 | 已合并 |
-| 昇腾 | CANN 9.0.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
+| 寒武纪 | NEUWARE 4.7.2 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/431 | 已合并 |
 | 寒武纪 | NEUWARE 4.7.2 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/411 | 已合并 |
 | 寒武纪 | NEUWARE 4.7.2 | vllm0.20.2 | https://github.com/flagos-ai/FlagGems/pull/5745 | 已合并 |
 | 寒武纪 | NEUWARE 4.7.2 | vllm0.20.2 | https://github.com/flagos-ai/FlagGems/pull/5510 | 已合并 |
-| 寒武纪 | NEUWARE 4.7.2 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/431 | 已合并 |
 | 燧原 | TOPS 1.9.10 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
 | 燧原 | TOPS 1.10.6 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
+| 昆仑芯 | XRE 5.37.1 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/401 | 已合并 |
 | 昆仑芯 | XRE 5.37.1 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/268 | 已合并 |
 | 昆仑芯 | XRE 5.37.1 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/400 | 已合并 |
-| 昆仑芯 | XRE 5.37.1 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/401 | 已合并 |
 | 沐曦 | MACA 3.7.2.1 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/377 | 已合并 |
 | 沐曦 | MACA 3.8.1.3 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/377 | 已合并 |
 | 摩尔线程 | MUSA 5.2.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/386 | 已合并 |
 | 摩尔线程 | MUSA 5.2.0 | vllm0.24.0 | https://github.com/flagos-ai/FlagGems/pull/5130 | 已合并 |
-| 曦望 | TANGRT 1.2.0 | vllm0.20.2 | https://github.com/flagos-ai/FlagTree/pull/978 | 已合并 |
 | 曦望 | TANGRT 1.2.0 | vllm0.24.0 | https://github.com/flagos-ai/FlagTree/pull/978 | 已合并 |
-| 清微智能 | TSM 260610 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/489 | 已合并 |
+| 曦望 | TANGRT 1.2.0 | vllm0.20.2 | https://github.com/flagos-ai/FlagTree/pull/978 | 已合并 |
 | 清微智能 | TSM 260610 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/460 | 已合并 |
+| 清微智能 | TSM 260610 | vllm0.20.2 | https://github.com/flagos-ai/vllm-plugin-FL/pull/489 | 已合并 |
 
 <!-- /status-matrix:verification -->
 
@@ -124,46 +101,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 > 数据驱动自 `packaging/vllm/status_matrix.*.yaml`（schema 与刷新机制见
 > docs/status-matrix.md）。deps_app 落库 = configs.yaml 的 deps_app key 存在
 > （该 backend 可构建此 app）；镜像发布 = 该 app 镜像已推送 Harbor。
-
-<!-- status-matrix:facility:vllm0.20.2 -->
-
-### vllm0.20.2
-
-> 数据截止：2026-09-14
-
-**App 级设施（全后端共享）**
-
-| 事项 | 状态 |
-|---|---|
-| Containerfile | ✅ |
-| 构建 workflow | ✅ |
-
-**后端级设施**
-
-| 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
-|---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | — |
-| CUDA 13.3 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
-| CANN 9.0.0 | ✅ | ✅ | ✅ | — |
-| CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
-| NEUWARE 4.7.2 | ✅ | ✅ | ✅ | — |
-| TOPS 1.9.10 | ✅ | ✅ | ✅ | — |
-| TOPS 1.10.6 | ✅ | ✅ | ✅ | — |
-| DTK 26.04 | ✅ | ✅ | ✅ | — |
-| COREX 4.5.0 | ✅ | ✅ | ✅ | — |
-| XRE 5.37.1 | ✅ | ✅ | ✅ | — |
-| MACA 3.7.2.1 | ✅ | ✅ | ✅ | — |
-| MACA 3.8.1.3 | ✅ | ✅ | ✅ | — |
-| MUSA 5.2.0 | ✅ | ✅ | ✅ | — |
-| SPACEMIT | ⬜ | ⬜ | ⬜ | — |
-| TANGRT 1.2.0 | ✅ | ✅ | ✅ | — |
-| PPU 2.1.0 | ⬜ | ⬜ | ⬜ | — |
-| TSM 260610 | ✅ | ✅ | ✅ | — |
-
-
-<!-- /status-matrix:facility:vllm0.20.2 -->
 
 <!-- status-matrix:facility:vllm0.24.0 -->
 
@@ -257,7 +194,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 ## 已验证 / 已知事实
 
-**0.20.2（截至 2026-08-26）**
+**0.20.2（已下线，截至 2026-08-26 的记录）**
 
 - **nvidia-cuda12.8**（参考实现）：✅（2026-08-23，empty 模式 app 镜像
   F/T 双路径 E2E，吞吐一致 3.2 tok/s）—— [0.20.2 §2.1](vllm-0.20.2/backends/nvidia.md)。

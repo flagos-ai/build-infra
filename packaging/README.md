@@ -28,8 +28,8 @@ packaging/<app>/                          # app = vllm | sglang | megatron | ver
 
 ## 命名规则
 
-- **文档目录 `<app>-<version>` 带连字符**：`vllm-0.20.2`、`megatron-0.17.1`。
-- **app 键 `<app><version>` 不带连字符**：`vllm0.20.2`、`megatron_training0.17.1`
+- **文档目录 `<app>-<version>` 带连字符**：`vllm-0.24.0`、`megatron-0.17.1`。
+- **app 键 `<app><version>` 不带连字符**：`vllm0.24.0`、`megatron_training0.17.1`
   / `megatron_rl0.17.1` —— 是 workflow 输入、Harbor repo 段、status_matrix 文件名的
   唯一事实源，**保持现状不改**（megatron 两条线 2026-09-23 起同样带版本号）。
 - **状态矩阵**：`status_matrix.<appkey>.yaml` 是数据源（人工只改 YAML），
@@ -41,7 +41,7 @@ packaging/<app>/                          # app = vllm | sglang | megatron | ver
 
 | app | 打包模型 | 特有文件 | 现状 |
 |---|---|---|---|
-| vllm | repack（empty 构建 + `+flagos` + 单步安装） | `config.yaml` + `build-and-repack.sh` | vllm-0.20.2 / vllm-0.24.0 已按 per-version 布局 |
+| vllm | repack（empty 构建 + `+flagos` + 单步安装） | `config.yaml` + `build-and-repack.sh` | vllm-0.24.0 / vllm-0.32.0 已按 per-version 布局 |
 | sglang | repack + sdist | 同 vllm + `build-sdist.sh` + `merge-runtime-base.py` | 0.5.18 per-vendor wheel 打包验证中 |
 | megatron | fork 源码 wheel（`0.17.1+fl.<date>.g<sha>`） | `builder/` | megatron-0.17.1 已按 per-version 布局 |
 | verl | fork 源码 wheel（规划中） | `builder/`（未来） | 实施计划已确认，验证设施未落位 |

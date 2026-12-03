@@ -93,7 +93,7 @@
 #                        app name + packaged version: megatron_training0.17.1 /
 #                        megatron_rl0.17.1 / vllm<version> / sglang<version>.
 #                        Every app is split per version — vllm/sglang per
-#                        repacked version (vllm0.24.0 / vllm0.20.2 /
+#                        repacked version (vllm0.24.0 / vllm0.32.0 /
 #                        sglang0.5.18), megatron per megatron-core release
 #                        (megatron_training0.17.1, and 0.18.2 when it lands):
 #                        each is verified independently and its empty wheel
@@ -315,7 +315,6 @@ vendors:
         # (0.18.2 rl extra still pins flash_attn_with_kvcache; per MLF #114/#189).
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu128.torch210
-        vllm0.20.2: []
         vllm0.24.0: []
       sdk:
         - CUDA 12.8 (x86_64)
@@ -389,7 +388,6 @@ vendors:
         # rl deps re-verified for 0.18.2: same ABI pins hold on cuda13.3.
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
-        vllm0.20.2: []
         vllm0.24.0: []
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
@@ -497,7 +495,6 @@ vendors:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention)
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           # Serve hard-dep: the plugin load path imports compressed_tensors
@@ -545,7 +542,6 @@ vendors:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention). RL E2E verified on hw114 (see backends/ascend.md).
-        vllm0.20.2: []
         vllm0.24.0: []
       sdk:
         - CANN Toolkit 8.5.0 (aarch64)     # Ascend-cann-toolkit_8.5.0_linux-aarch64.run
@@ -601,7 +597,6 @@ vendors:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention)
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -648,7 +643,6 @@ vendors:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention). RL E2E verified on hw115 (see backends/ascend.md).
-        vllm0.20.2: []
         vllm0.24.0: []
       sdk:
         - CANN Toolkit 9.0.0 (aarch64)  # Ascend-cann_9.0.0_linux-aarch64.run
@@ -791,7 +785,6 @@ vendors:
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
         megatron_rl0.18.2: []  # buildable; no vendor flash-attn (same as 0.17.1)
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -961,7 +954,6 @@ vendors:
         # rl deps re-verified for 0.18.2: same TE pin holds (per MLF #189 caveat).
         megatron_rl0.18.2:
           - transformer_engine==2.14.1+dtk2604.torch2100.2610161042.g4b8b86
-        vllm0.20.2: []
         vllm0.24.0: []
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
@@ -1032,7 +1024,6 @@ vendors:
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           # Serve hard-dep: sglang 0.5.18 imports compressed_tensors unconditionally
@@ -1137,7 +1128,6 @@ vendors:
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
-        vllm0.20.2: []
         vllm0.24.0: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261126
@@ -1268,7 +1258,6 @@ vendors:
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # RL verified per megatron-verification-matrix.md; no vendor extra
         megatron_rl0.18.2: []  # RL verified per megatron-verification-matrix.md; no vendor extra
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -1305,7 +1294,6 @@ vendors:
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -1401,7 +1389,6 @@ vendors:
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
-        vllm0.20.2: []
         vllm0.24.0: []
         sglang0.5.18:
           # Serve hard-dep: sglang 0.5.18 imports compressed_tensors
