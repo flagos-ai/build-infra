@@ -600,8 +600,92 @@ jobs:
             pkg/VERIFIED_${{ matrix.suite }}_${{ matrix.arch }}
           retention-days: 7
 
-  publish:
+  # Sign verified packages on a hosted runner so RPM_GPG_PRIVATE_KEY never
+  # enters shared self-hosted upload nodes (such as h20) and signing does not
+  # depend on self-hosted host packages or docker.io reachability.
+  sign:
     needs: [build, verify]
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/sign-rpms.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Clean workspace artifacts
+        run: rm -rf pkg built-manifest
+
+      - name: Download built row manifests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: ${{ inputs.target }}-rpm-built-*
+          path: built-manifest
+          merge-multiple: true
+
+      - name: Download verified .rpm packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: verified-${{ inputs.target }}-rpm-*
+          path: pkg
+          merge-multiple: false
+
+      - name: Sign verified .rpm packages
+        env:
+          RPM_GPG_PRIVATE_KEY: ${{ secrets.RPM_GPG_PRIVATE_KEY }}
+          RPM_GPG_PASSPHRASE: ${{ secrets.RPM_GPG_PASSPHRASE }}
+          SUITES: ${{ inputs.suites }}
+        run: |
+          set -euo pipefail
+          compgen -G "built-manifest/BUILT_*" > /dev/null             || { echo "::error::no built manifest found"; exit 1; }
+          expected_sha=""
+          for f in built-manifest/BUILT_*; do
+            read -r bsuite barch bsha < "$f"
+            if [ -n "${SUITES:-}" ]; then
+              case " ${SUITES} " in *" ${bsuite} "*) ;; *) continue ;; esac
+            fi
+            if [ -n "$expected_sha" ] && [ "$bsha" != "$expected_sha" ]; then
+              echo "::error::built rows resolved to different commits ($expected_sha vs $bsha)"
+              exit 1
+            fi
+            expected_sha="$bsha"
+            found=$(find pkg -name "VERIFIED_${bsuite}_${barch}" -print -quit)
+            [ -n "$found" ] || { echo "::error::${bsuite} ${barch} was built but has no verification attestation"; exit 1; }
+          done
+          mapfile -t markers < <(find pkg -name SUITE | sort)
+          [ "${#markers[@]}" -gt 0 ] || { echo "::error::no package directory under pkg/"; exit 1; }
+          if [ -z "${SUITES:-}" ]; then
+            SUITES=$(cat "${markers[@]}" | sort -u | tr '\n' ' ')
+          fi
+          to_sign=()
+          for suite in ${SUITES}; do
+            suite_rpms=()
+            for m in "${markers[@]}"; do
+              [ "$(cat "$m")" = "${suite}" ] || continue
+              mapfile -t -O "${#suite_rpms[@]}" suite_rpms < <(find "$(dirname "$m")" -name '*.rpm' ! -name '*.src.rpm' | sort)
+            done
+            [ "${#suite_rpms[@]}" -gt 0 ] || { echo "::error::nothing was built for '${suite}' - it failed or was skipped"; exit 1; }
+            to_sign+=("${suite_rpms[@]}")
+          done
+          bash scripts/sign-rpms.sh --container fedora:43 "${to_sign[@]}"
+          for f in built-manifest/BUILT_*; do
+            read -r bsuite barch _ < "$f"
+            if [ -n "${SUITES:-}" ]; then
+              case " ${SUITES} " in *" ${bsuite} "*) ;; *) continue ;; esac
+            fi
+            vfile=$(find pkg -name "VERIFIED_${bsuite}_${barch}" -print -quit)
+            echo "${bsuite} ${barch}" > "$(dirname "$vfile")/SIGNED_${bsuite}_${barch}"
+          done
+
+      - name: Upload signed .rpm packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed-${{ inputs.target }}-rpm
+          path: pkg
+          retention-days: 1
+
+  publish:
+    needs: [build, verify, sign]
     if: ${{ inputs.publish }}
     runs-on: ${{ fromJSON(needs.build.outputs.publish_runs_on) }}
     steps:
@@ -615,16 +699,15 @@ jobs:
           path: built-manifest
           merge-multiple: true
 
-      # Only verified-* artifacts are downloaded here, and every built row in
-      # the selected suites must present its VERIFIED marker before upload.
-      - name: Download verified .rpm packages
+      # Only signed-* artifacts are downloaded here, and every built row in
+      # the selected suites must present both VERIFIED and SIGNED markers.
+      - name: Download signed .rpm packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: verified-${{ inputs.target }}-rpm-*
+          name: signed-${{ inputs.target }}-rpm
           path: pkg
-          merge-multiple: false
 
-      - name: Verify every built row passed verification
+      - name: Verify every built row passed verification and signing
         env:
           SUITES: ${{ inputs.suites }}
         run: |
@@ -643,6 +726,8 @@ jobs:
             expected_sha="$bsha"
             found=$(find pkg -name "VERIFIED_${bsuite}_${barch}" -print -quit)
             [ -n "$found" ] || { echo "::error::${bsuite} ${barch} was built but has no verification attestation"; exit 1; }
+            signed=$(find pkg -name "SIGNED_${bsuite}_${barch}" -print -quit)
+            [ -n "$signed" ] || { echo "::error::${bsuite} ${barch} was built but has no signing attestation"; exit 1; }
           done
 
       - name: Publish to the yum repositories

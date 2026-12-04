@@ -193,6 +193,7 @@ jobs:
         with:
           sparse-checkout: |
             scripts/clone-ref.sh
+            scripts/sign-rpms.sh
             scripts/stamp_pkg_version.py
           sparse-checkout-cone-mode: false
 
@@ -357,6 +358,8 @@ jobs:
               && contains(format(' {0} ', inputs.suites), format(' {0} ', matrix.suite)) }}
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+          RPM_GPG_PRIVATE_KEY: ${{ secrets.RPM_GPG_PRIVATE_KEY }}
+          RPM_GPG_PASSPHRASE: ${{ secrets.RPM_GPG_PASSPHRASE }}
           suite: ${{ matrix.suite }}
         run: |
           set -euo pipefail
@@ -370,6 +373,7 @@ jobs:
           # Source rpms are build inputs, not something a user installs.
           mapfile -t rpms < <(find src/out -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::no binary rpm for '${suite}'"; exit 1; }
+          bash scripts/sign-rpms.sh --container fedora:43 "${rpms[@]}"
           repo="${NEXUS_REPO_BASE}/flagos-yum-${suite}/"
           for r in "${rpms[@]}"; do
             attempted=$((attempted + 1))

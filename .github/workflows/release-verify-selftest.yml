@@ -23,9 +23,13 @@ on:
     paths:
       - '.github/workflows/native-deb.yml'
       - '.github/workflows/native-rpm.yml'
+      - '.github/workflows/noarch-rpm.yml'
       - '.github/workflows/flagcx-rpm.yml'
       - '.github/workflows/release-verify-selftest.yml'
       - 'scripts/release_verify_selftest.py'
+      - 'scripts/verify-elf-links.sh'
+      - 'scripts/sign-rpms.sh'
+      - 'scripts/test_sign_rpms.py'
   workflow_dispatch:
 
 permissions:
@@ -45,3 +49,18 @@ jobs:
         run: |
           python3 -c 'import yaml' 2>/dev/null || pip install -q pyyaml
           python3 scripts/release_verify_selftest.py ${{ matrix.workflow }}
+
+  rpm-signing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install host rpmbuild and shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rpm gnupg shellcheck > /dev/null
+
+      - name: Lint and test RPM signing across target distributions
+        run: |
+          shellcheck scripts/sign-rpms.sh
+          python3 scripts/test_sign_rpms.py --docker
