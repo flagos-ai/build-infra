@@ -14,6 +14,9 @@
 
 name: FlagOS-Compressor Wheel
 
+permissions:
+  contents: read
+
 # Build the pure-Python flagos-compressor wheel and optionally upload it to the
 # internal PyPI. The wheel is py3-none-any (~100 KB, no C extension), so it is
 # built on the GitHub-hosted runner (no self-hosted node needed) from the
