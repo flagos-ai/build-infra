@@ -92,6 +92,10 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+  actions: read
+
 env:
   NEXUS_REPO_BASE: https://resource.flagos.net/repository
   FLAGCX_REPO: https://github.com/flagos-ai/FlagCX.git
