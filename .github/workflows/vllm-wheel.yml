@@ -14,6 +14,9 @@
 
 name: VLLM Wheel
 
+permissions:
+  contents: read
+
 # Build + repack the vllm wheel set, then fan it out to the vendor PyPI
 # indexes. This is the CI consolidation of the manual
 # packaging/vllm/build-and-repack.sh — same build (a runtime
