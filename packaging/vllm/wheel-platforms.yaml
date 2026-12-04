@@ -16,10 +16,17 @@
 # verbatim — it only folds in the stack version and runs one job per row).
 #
 # A repacked vllm set is a function of (python, arch) alone — the empty build
-# compiles nothing, the top-level wheel folds to py3-none-any, and the repacked
-# deps resolve to the same bytes for every backend on that platform. So one
-# build per platform serves every index that platform's backends use, and these
-# rows are what used to be a 22-row per-backend matrix.
+# compiles nothing, the top-level wheel folds to py3-none-any (or, when a
+# version-scoped source patch applied, to cp<py>-none-any — see
+# build-and-repack.sh), and the repacked deps resolve to the same bytes for
+# every backend on that platform. So one build per platform serves every index
+# that platform's backends use, and these rows are what used to be a 22-row
+# per-backend matrix.
+#
+# A vendor index may appear on two rows when that vendor has backends on two
+# pythons (hygon, mthreads). The two builds carry different wheel tags, so both
+# files coexist on the index and each interpreter resolves its own. A vendor
+# with a single backend belongs on exactly one row.
 #
 # nvidia-cuda13.3 is the exception: mode=standard downloads the prebuilt wheel
 # (compiled CUDA kernels), so it is device-specific and gets its own lane rather
@@ -54,7 +61,10 @@ include:
   # python 3.10, x86_64. hygon is the first 3.10 backend in configs.yaml, so it
   # is this row's build host (its runtime image carries the interpreter). The
   # repacked set pins its deps to ==<ver>+flagos, and a local version resolves
-  # only on an index that carries it — hence one line naming every 3.10 vendor.
+  # only on an index that carries it — hence one line naming every vendor that
+  # has a 3.10 backend. tsingmicro has none (a single 3.12 backend), so it is
+  # served by the 3.12 row alone; listing it here would put a cp310 wheel on an
+  # index whose only backend cannot use it.
   - name: hygon-dtk26.04           # python 3.10, x86_64
     runson: '["self-hosted", "hygon"]'
-    pypi_repos: flagos-pypi-hygon flagos-pypi-mthreads flagos-pypi-sunrise flagos-pypi-tsingmicro
+    pypi_repos: flagos-pypi-hygon flagos-pypi-mthreads flagos-pypi-sunrise

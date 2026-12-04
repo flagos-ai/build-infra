@@ -449,7 +449,16 @@
 +from datetime import datetime, timezone
  from pathlib import Path
  from typing import NoReturn
- 
+
+@@ -872,7 +872,7 @@
+         return SnapshotManifest(
+             schema_version=1,
+             boundary="post-engine-init-reloadable-state-released",
+-            created_at=datetime.now(UTC).isoformat(),
++            created_at=datetime.now(timezone.utc).isoformat(),
+             artifact_bytes=self._artifact_bytes(workdir),
+             **identity.model_dump(),
+             model=source_model,
 --- a/vllm/tokenizers/registry.py
 +++ b/vllm/tokenizers/registry.py
 @@ -4,7 +4,8 @@

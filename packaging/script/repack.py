@@ -239,7 +239,8 @@ def _rewrite_wheel_tag(wheel_text: str, new_tag: str) -> str:
     return _WHEEL_TAG_RE.sub(f"Tag: {new_tag}", wheel_text)
 
 
-def _honest_wheel_tag(whl_path: Path, wheel_text: str) -> tuple[str, str]:
+def _honest_wheel_tag(whl_path: Path, wheel_text: str,
+                      python_tag: str | None = None) -> tuple[str, str]:
     """Return (wheel_text, tag) with the tag this wheel's contents justify.
 
     setuptools-rust stamps the *build* interpreter's tag as soon as a Rust
@@ -247,17 +248,25 @@ def _honest_wheel_tag(whl_path: Path, wheel_text: str) -> tuple[str, str]:
     no `.so`, no `.data/`, and `Tag: cp312-cp312-linux_x86_64`. That tag
     refuses interpreters the wheel's own Requires-Python admits. So the tag is
     read off the members, never inherited.
+
+    python_tag: a pure wheel normally folds to `py3-none-any`, which installs
+    on every interpreter. When the build consumed a source patch that makes
+    the tree interpreter-specific (the py3.10 typing backport), pass the
+    building interpreter's tag — the wheel then folds to `cp310-none-any` and
+    a py3.12 backend cannot resolve it. `none` stays: there is no compiled
+    extension, so claiming an ABI (`cp310-cp310-any`) would be false.
     """
     with zipfile.ZipFile(whl_path) as z:
         names = z.namelist()
     if any(n.endswith(_NATIVE_SUFFIXES) for n in names) or any(".data/" in n for n in names):
         return wheel_text, _get_wheel_tag(wheel_text)
-    if _get_wheel_tag(wheel_text) == PURE_TAG:
-        return wheel_text, PURE_TAG
-    print(f"    fold tag to {PURE_TAG}: no compiled member and no .data/ in the wheel")
-    folded = _rewrite_wheel_tag(wheel_text, PURE_TAG)
+    pure = PURE_TAG if python_tag is None else f"{python_tag}-none-any"
+    if _get_wheel_tag(wheel_text) == pure:
+        return wheel_text, pure
+    print(f"    fold tag to {pure}: no compiled member and no .data/ in the wheel")
+    folded = _rewrite_wheel_tag(wheel_text, pure)
     folded = _ROOT_IS_PURELIB_RE.sub("Root-Is-Purelib: true", folded)
-    return folded, PURE_TAG
+    return folded, pure
 
 
 def _parse_requires_dist_body(body: str) -> tuple[str, str, str] | None:
@@ -1033,7 +1042,8 @@ def repack_recursive(repacked_meta_text: str, extra_indexes: list[str],
 # ── main repack ────────────────────────────────────────────────────────
 
 
-def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = True):
+def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = True,
+                     python_tag: str | None = None):
     config = load_config()
     ensure_dirs()
 
@@ -1067,7 +1077,7 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
     # empty build's tag names the interpreter that ran the build, not one the
     # wheel is bound to.
     wheel_text, wheel_tag = _honest_wheel_tag(
-        whl_path, _read_wheel_file(whl_path, old_dist_info_dir))
+        whl_path, _read_wheel_file(whl_path, old_dist_info_dir), python_tag)
 
     all_rd = parse_requires_dist(meta_text)
 
@@ -1205,6 +1215,14 @@ def main():
         dest="recurse",
         help="Skip recursive dependency audit. Only repack the top-level wheel.",
     )
+    parser.add_argument(
+        "--python-tag",
+        default=None,
+        help="Fold a pure top-level wheel to <tag>-none-any instead of "
+             "py3-none-any (e.g. cp310 when the build consumed an "
+             "interpreter-specific source patch). The top-level wheel only: "
+             "the repacked deps keep their own member-derived tag.",
+    )
     args = parser.parse_args()
 
     whl_path = Path(args.wheel).resolve()
@@ -1212,7 +1230,8 @@ def main():
         print(f"Error: {whl_path} does not exist", file=sys.stderr)
         sys.exit(1)
 
-    repack_top_level(whl_path, args.extra_indexes, recurse=args.recurse)
+    repack_top_level(whl_path, args.extra_indexes, recurse=args.recurse,
+                     python_tag=args.python_tag)
 
 
 if __name__ == "__main__":
