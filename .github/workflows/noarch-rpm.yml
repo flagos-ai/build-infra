@@ -74,6 +74,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 env:
   NEXUS_REPO_BASE: https://resource.flagos.net/repository
   VERIFIED_SUITES: fedora43 openeuler24.03
