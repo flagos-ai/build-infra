@@ -259,10 +259,11 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
   —— 该绑定是 `setuptools-rust` 的构建器 tag，不是 wheel 的内容：empty 构建无
   cargo，产物 0 `.so`、0 `.data/`。repack 现按成员判定 tag（
   [build-infra #1657](https://github.com/flagos-ai/build-infra/pull/1657)）。
-  **现在 empty 构建的 repack wheel 按该行解释器打 tag（`cp310-none-any` /
-  `cp312-none-any`），不再折成 `py3-none-any`**——一个厂商索引上可能同时有 3.10
-  和 3.12 的后端，`py3` 会让两边解析到同一份制品。`cp310-cp310` 也不对：wheel 没有
-  编译成员，标 ABI 是假的。
+  **只有源码补丁是解释器专用的那一行才改 tag**：3.10 行（`python_tag: cp310`
+  在 `wheel-platforms.yaml`）的树带 py3.10 typing 回移补丁，wheel 折成
+  `cp310-none-any`，否则同索引上 3.12 的后端会解析到它；其余各行的树没有
+  解释器相关的改动，仍为 `py3-none-any`，服务所有 python。`cp310-cp310` 也不对：
+  wheel 没有编译成员，标 ABI 是假的。
 - **cp312 wheel 跨 CUDA 版本可复用**（实测）：cuda12.8 构建的 `vllm-0.24.0+flagos`
   wheel 在 cuda13.3（torch 2.11.0+cu130）上单步安装运行 ✅。是否可跨 OS/架构
   （如 aarch64）仍待验证。

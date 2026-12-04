@@ -76,13 +76,17 @@ shift
 VLLM_VERSION="0.24.0"
 MODE="empty"
 UPLOAD=false
-# Set in empty mode from the row backend's python: the repacked top-level wheel
-# is tagged with it. Standard mode keeps the prebuilt wheel's own tag.
+# Optional: fold the repacked top-level wheel to <tag>-none-any instead of
+# py3-none-any. Only a row whose source patch is written for one interpreter
+# sets it (the 3.10 row, whose typing backport is py3.10-only). Default empty:
+# the wheel is pure and serves every interpreter, which is the truth for a row
+# that modified nothing interpreter-specific.
 PYTHON_TAG=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --vllm-version) VLLM_VERSION="$2"; shift 2 ;;
         --mode) MODE="$2"; shift 2 ;;
+        --python-tag) PYTHON_TAG="$2"; shift 2 ;;
         --upload) UPLOAD=true; shift ;;
         *) echo "Unknown arg: $1" >&2; exit 1 ;;
     esac
@@ -233,20 +237,8 @@ if [[ "$MODE" == "empty" ]]; then
         patch -d "${WORK_DIR}/src/vllm" -p1 < "${p}"
     done
 
-    # The top-level wheel is tagged with this row's interpreter, not py3-any.
-    # The build is only ever meant for one python: which backends need a cp310
-    # wheel is already stated by wheel-platforms.yaml, and the row's backend
-    # carries that python in configs.yaml. py3-none-any would let a backend on
-    # another python sharing the vendor index resolve it — the exact leak that
-    # put a 3.10-patched tree in front of 3.12 backends. cp310-none-any, not
-    # cp310-cp310-any: nothing in the wheel claims an ABI (no compiled member).
-    PYTHON_TAG=$(python3 -c "
-import yaml
-with open('${SCRIPT_DIR}/../../configs.yaml') as f:
-    config = yaml.safe_load(f)
-print('cp' + config['vendors']['${VENDOR}']['${BACKEND}']['python'].replace('.', ''))
-")
-    echo "==> Top-level wheel tag: ${PYTHON_TAG}-none-any (this row's python)"
+    # (No tag decided here: the wheel folds to py3-none-any unless the row
+    # passed --python-tag, i.e. unless its patch is interpreter-specific.)
 
     # Drop the upstream requires-python gate before the build. pip reads it from
     # pyproject.toml and refuses to build the wheel on an interpreter below the
@@ -328,8 +320,7 @@ else
 fi
 
 # repack reads the tag from wheel members: prebuilt keeps cp3xx, an empty build
-# folds to py3-none-any — overridden by PYTHON_TAG so an empty build lands on
-# this row's interpreter instead.
+# folds to py3-none-any unless the row passed --python-tag.
 PYTHON_TAG_ARG=""
 if [[ -n "${PYTHON_TAG}" ]]; then
     PYTHON_TAG_ARG="--python-tag ${PYTHON_TAG}"
