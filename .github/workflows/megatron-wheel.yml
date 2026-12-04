@@ -68,6 +68,9 @@ on:
         type: string
         default: ''
 
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: bash
