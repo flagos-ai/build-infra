@@ -43,6 +43,9 @@ on:
         type: string
         default: flagos-pypi-hosted
 
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: bash
