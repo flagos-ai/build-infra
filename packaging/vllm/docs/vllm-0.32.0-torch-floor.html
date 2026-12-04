@@ -442,13 +442,15 @@ ImportError: cannot import name 'Never' from 'typing'</code></pre>
     <ul>
       <li><b>失败点与 §6.4 预测的完全一致</b>——第一处撞上的正是 <code>typing.Never</code>，
       且发生在 <code>vllm.utils.import_utils</code> 这个所有模块的公共入口，说明补丁不挂就跑不到 serve 入口。</li>
-      <li><b>wheel 没有 <code>Requires-Python</code></b>（<code>vllm-0.32.0+flagos-py3-none-any.whl</code> 的
+      <li><b>wheel 没有 <code>Requires-Python</code></b>（<code>vllm-0.32.0+flagos</code> 的
       METADATA 只有 <code>Requires-Dist: typing_extensions&gt;=4.10</code>），所以 pip 不会拦、装得进去，
       故障推迟到 import 才暴露——这正是上面那条「repack 剥掉 <code>Requires-Python</code>」的实际后果，
       只不过方向相反：声明没了，拦截也没了，错误从安装期挪到了运行期。</li>
     </ul>
     <p>结论不变：py3.10 后端走 0.32.0 必须挂 <code>0002</code> 补丁（§7 路径 3），或把该后端抬到 py3.11+
-    （路径 4）。补丁已挂进 <code>build-and-repack.sh</code>（按版本目录），下一次 0.32.0 wheel 构建即带上。</p>
+    （路径 4）。补丁已挂进 <code>build-and-repack.sh</code>（按版本目录）；打补丁的 empty 构建其
+    repack wheel 按该行解释器打 tag（<code>cp310-none-any</code>），不再折成 <code>py3-none-any</code>——
+    否则同一厂商索引上 py3.12 的后端（hygon-dtk26.10、mthreads-musa5.3.0）会解析到这份源码已被改写的制品。</p>
 
     <h3 id="s6-4-2">6.4.2 第二次实测确认（2026-11-26，hygon app 镜像）</h3>
     <p><code>hygon-dtk26.04</code>（py3.10 / torch 2.10.0+dtk2604）的 vllm 0.32.0 app 镜像
