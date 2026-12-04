@@ -448,9 +448,11 @@ ImportError: cannot import name 'Never' from 'typing'</code></pre>
       只不过方向相反：声明没了，拦截也没了，错误从安装期挪到了运行期。</li>
     </ul>
     <p>结论不变：py3.10 后端走 0.32.0 必须挂 <code>0002</code> 补丁（§7 路径 3），或把该后端抬到 py3.11+
-    （路径 4）。补丁已挂进 <code>build-and-repack.sh</code>（按版本目录）；打补丁的 empty 构建其
-    repack wheel 按该行解释器打 tag（<code>cp310-none-any</code>），不再折成 <code>py3-none-any</code>——
-    否则同一厂商索引上 py3.12 的后端（hygon-dtk26.10、mthreads-musa5.3.0）会解析到这份源码已被改写的制品。</p>
+    （路径 4）。补丁已挂进 <code>build-and-repack.sh</code>（按版本目录）；3.10 这一行
+    因此把 repack wheel 打成 <code>cp310-none-any</code>（<code>wheel-platforms.yaml</code>
+    的 <code>python_tag: cp310</code>），否则同一厂商索引上 py3.12 的后端
+    （hygon-dtk26.10、mthreads-musa5.3.0）会解析到这份源码已被改写的制品。其余各行
+    没打解释器相关补丁，wheel 仍为 <code>py3-none-any</code>。</p>
 
     <h3 id="s6-4-2">6.4.2 第二次实测确认（2026-11-26，hygon app 镜像）</h3>
     <p><code>hygon-dtk26.04</code>（py3.10 / torch 2.10.0+dtk2604）的 vllm 0.32.0 app 镜像

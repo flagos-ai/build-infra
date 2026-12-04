@@ -139,10 +139,12 @@ jobs:
         run: |
           set -euo pipefail
           # STACK_VERSION is left to the script, which reads configs.yaml.
-          # matrix.mode is empty for rows without the key → script default (empty).
+          # matrix.mode / matrix.python_tag are empty for rows without the key
+          # → the script's defaults (empty build, py3-none-any wheel).
           bash packaging/vllm/build-and-repack.sh \
             "${{ matrix.name }}" \
             --mode "${{ matrix.mode }}" \
+            --python-tag "${{ matrix.python_tag }}" \
             --vllm-version "${VLLM_VERSION}"
 
       - name: Audit the wheel dependencies

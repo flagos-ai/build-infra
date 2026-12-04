@@ -39,6 +39,10 @@
 #              whose image carries that python, or it stops being represented).
 #   runson     the runner, as .github/build-config.yml lists it for that backend.
 #   mode       `standard` for nvidia's non-empty lane; omitted = empty (default).
+#   python_tag `<py>-none-any` for a row whose version-scoped source patch is
+#              written for one interpreter (the 3.10 row). Omitted everywhere
+#              else: that tree is unmodified in an interpreter-specific way, so
+#              its wheel is honestly py3-none-any and serves every python.
 #   pypi_repos every flagos-pypi-<vendor> the set is uploaded to: the vendors
 #              whose backends share this (python, arch). The whole set lands on
 #              each because the top-level wheel pins its deps to ==<ver>+flagos,
@@ -67,4 +71,5 @@ include:
   # index whose only backend cannot use it.
   - name: hygon-dtk26.04           # python 3.10, x86_64
     runson: '["self-hosted", "hygon"]'
+    python_tag: cp310
     pypi_repos: flagos-pypi-hygon flagos-pypi-mthreads flagos-pypi-sunrise
