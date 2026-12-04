@@ -14,6 +14,9 @@
 
 name: FlagGems-vllm Daily Wheel
 
+permissions:
+  contents: read
+
 # Build the pure-Python flaggems_vllm wheel from FlagGems-vllm source and
 # (optionally) upload it to the internal PyPI. Same shape as the FlagGems
 # daily (flaggems-wheel.yml): both are py3-none-any wheels that need no vendor
