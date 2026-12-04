@@ -14,6 +14,10 @@
 
 name: Native Deb Package
 
+permissions:
+  contents: read
+  actions: read
+
 # Build .deb packages containing compiled code from a component repository's
 # own packaging definition, and publish them to the FlagOS apt repositories.
 # The native sibling of noarch-deb.yml.
