@@ -104,6 +104,7 @@ setup_isolated_gnupg() {
   cat > "${gnupghome}/gpg.conf" <<'EOF'
 batch
 yes
+no-tty
 pinentry-mode loopback
 digest-algo SHA256
 EOF
@@ -152,13 +153,19 @@ sign_and_verify_one() {
   esac
 
   local owner extra_args
+  local -a sign_flags=(--resign)
   owner="$(stat -c '%u:%g' "${rpm_file}")"
-  extra_args="--batch --yes --pinentry-mode loopback"
+  extra_args="--batch --yes --no-tty --pinentry-mode loopback"
   if [ -s "${passfile}" ]; then
     extra_args="${extra_args} --passphrase-file ${passfile}"
   fi
+  # RPM >= 6.0 emits v6-only OPENPGP tags on v6 packages unless --rpmv4 is
+  # requested, and rejects --addsign when a legacy v4 signature already exists.
+  if rpmsign --help 2>&1 | grep -q -- '--rpmv4'; then
+    sign_flags+=(--rpmv4)
+  fi
 
-  GNUPGHOME="${gnupghome}" rpmsign --addsign \
+  GNUPGHOME="${gnupghome}" rpmsign "${sign_flags[@]}" \
     --define "_tmppath ${workdir}" \
     --define "_dbpath ${rpmdb}" \
     --define "_gpg_path ${gnupghome}" \
@@ -182,7 +189,7 @@ sign_and_verify_one() {
   esac
 
   sig_tag="$(LC_ALL=C rpm --dbpath "${rpmdb}" -qp \
-    --qf '%{RSAHEADER:pgpsig}%{DSAHEADER:pgpsig}%{SIGPGP:pgpsig}' "${rpm_file}")"
+    --qf '%{RSAHEADER:pgpsig}%{DSAHEADER:pgpsig}%{SIGPGP:pgpsig}%{SIGGPG:pgpsig}' "${rpm_file}")"
   if [ -z "${sig_tag}" ] || [ "${sig_tag}" = "(none)" ]; then
     die "no PGP/RSA signature header present in ${rpm_file}"
   fi

@@ -28,8 +28,9 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SIGN_SCRIPT = ROOT / "scripts" / "sign-rpms.sh"
 
-# RPM signature header tags indicating a cryptographic PGP/RSA/DSA signature.
-CRYPTO_SIG_TAGS = {259, 267, 268, 1002}
+# RPM v3/v4 signature header tags indicating a cryptographic PGP/RSA/DSA signature
+# readable by both RPM 4.x (openEuler 24.03, RHEL 9) and RPM 6.x (Fedora 43).
+CRYPTO_SIG_TAGS = {259, 267, 268, 1002, 1005}
 
 
 def read_rpm_sig_tags(rpm_path: pathlib.Path) -> set[int]:
@@ -46,8 +47,10 @@ def read_rpm_sig_tags(rpm_path: pathlib.Path) -> set[int]:
     return tags
 
 
-def generate_gpg_keypair(tmpdir: pathlib.Path, name: str, passphrase: str = "") -> tuple[str, str, str]:
-    """Generate an RSA 4096 + SHA-256 keypair and return (priv_asc, pub_asc, key_fpr)."""
+def generate_gpg_keypair(
+    tmpdir: pathlib.Path, name: str, passphrase: str = "", bits: int = 4096
+) -> tuple[str, str, str]:
+    """Generate an RSA + SHA-256 keypair and return (priv_asc, pub_asc, key_fpr)."""
     gnupg = tmpdir / f"gnupg-{name}"
     gnupg.mkdir(mode=0o700)
     (gnupg / "gpg-agent.conf").write_text("allow-loopback-pinentry\n")
@@ -55,7 +58,7 @@ def generate_gpg_keypair(tmpdir: pathlib.Path, name: str, passphrase: str = "") 
     spec = "\n".join(
         [
             "Key-Type: RSA",
-            "Key-Length: 4096",
+            f"Key-Length: {bits}",
             "Key-Usage: sign",
             f"Name-Real: FlagOS Test {name}",
             f"Name-Email: {name}@flagos.test",
@@ -154,6 +157,9 @@ def build_fixture_rpms(tmpdir: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path
         [
             "rpmbuild",
             "--nodeps",
+            # Force RPM v4 package format even on hosts where upstream rpmbuild 6.x
+            # defaults %_rpmformat to 6, matching Fedora/RHEL/openEuler target builds.
+            "--define", "_rpmformat 4",
             "--define", f"_topdir {topdir}",
             "--define", f"_tmppath {topdir / 'tmp'}",
             "--define", f"_dbpath {topdir / 'rpmdb'}",
@@ -197,7 +203,9 @@ class SignRpmsUnitTest(unittest.TestCase):
         cls._tmp = tempfile.TemporaryDirectory()
         cls.tmpdir = pathlib.Path(cls._tmp.name)
         cls.unsigned_rpm, cls.src_rpm = build_fixture_rpms(cls.tmpdir)
-        cls.priv_nopass, cls.pub_nopass, cls.fpr_nopass = generate_gpg_keypair(cls.tmpdir, "nopass")
+        cls.priv_nopass, cls.pub_nopass, cls.fpr_nopass = generate_gpg_keypair(
+            cls.tmpdir, "nopass", bits=3072
+        )
         cls.priv_pass, cls.pub_pass, cls.fpr_pass = generate_gpg_keypair(
             cls.tmpdir, "withpass", passphrase="Correct-Horse-Battery-2026!"
         )
@@ -300,7 +308,7 @@ class SignRpmsUnitTest(unittest.TestCase):
         work.mkdir()
         signed_rpm = work / "signed-fixture.noarch.rpm"
         unsigned_rpm = work / "unsigned-fixture.noarch.rpm"
-        pubkey_file = work / "flagos-yum-public-key.asc"
+        pubkey_file = work / "flagos-apt-public-key.asc"
         shutil.copy2(self.unsigned_rpm, signed_rpm)
         shutil.copy2(self.unsigned_rpm, unsigned_rpm)
         pubkey_file.write_text(self.pub_pass)
@@ -327,7 +335,7 @@ class SignRpmsUnitTest(unittest.TestCase):
         bad_install = subprocess.run(
             [
                 "docker", "run", "--rm", "-v", f"{work}:/pkg:ro", "fedora:43", "bash", "-c",
-                "rpmkeys --import /pkg/flagos-yum-public-key.asc && "
+                "rpmkeys --import /pkg/flagos-apt-public-key.asc && "
                 "dnf install -y --disablerepo='*' --setopt=gpgcheck=1 --setopt=localpkg_gpgcheck=1 /pkg/unsigned-fixture.noarch.rpm",
             ],
             text=True,
@@ -341,7 +349,7 @@ class SignRpmsUnitTest(unittest.TestCase):
                 ok_install = subprocess.run(
                     [
                         "docker", "run", "--rm", "-v", f"{work}:/pkg:ro", image, "bash", "-c",
-                        "set -e; rpmkeys --import /pkg/flagos-yum-public-key.asc; "
+                        "set -e; rpmkeys --import /pkg/flagos-apt-public-key.asc; "
                         "dnf install -y -q --disablerepo='*' --setopt=gpgcheck=1 --setopt=localpkg_gpgcheck=1 /pkg/signed-fixture.noarch.rpm; "
                         "rpm -q flagos-sign-fixture",
                     ],
