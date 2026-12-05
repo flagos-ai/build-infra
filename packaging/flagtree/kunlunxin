@@ -51,6 +51,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 # the public-LLVM tarball bundles, and the bundled one is the path the vendor's
 # own CI takes. Installing a second one would only add a way for the two to
 # differ.
+#
+# `--yes` on the deadsnakes key dearmor: this step re-runs on top of a
+# published builder that already carries the keyring file, and gpg would then
+# prompt for the overwrite on a tty it does not have -- taking curl down with
+# it (23).
 RUN set -eu; \
     stamp="${DEVICE_LIBS_TARBALL}|${LLVM19_PRINTF_TARBALL}|${LLVM19_TARBALL}|${LLVM_PUB_TARBALL}|${LLVM_TRUST_TARBALL}|${PYTHON_IMPL_TARBALL}|${RUNTIME_SO_TARBALL}|${SDNN_TARBALL}|${TRITON_DEPS_TARBALL}|${XRE_TARBALL}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
@@ -64,7 +69,7 @@ RUN set -eu; \
         zlib1g zlib1g-dev libxml2 libxml2-dev nlohmann-json3-dev \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
-         | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
+         | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
     && echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
          > /etc/apt/sources.list.d/deadsnakes.list \
     && apt-get update && apt-get install -y --no-install-recommends \

@@ -65,6 +65,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # resolves it through Launchpad's REST API and the runner's proxy answers that
 # CONNECT with 500. The key server and the archive are reachable, so the key is
 # fetched and the source line written directly.
+#
+# `--yes` on the dearmor: this step re-runs on top of a published builder
+# that already carries the keyring file, and gpg would then prompt for the
+# overwrite on a tty it does not have -- taking curl down with it (23).
 
 # The marker is written last, and is the point of the first line below: on top of
 # a published builder the earlier work is already in the image but the
@@ -82,7 +86,7 @@ RUN set -eu; \
         git wget \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
-         | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
+         | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
     && echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
          > /etc/apt/sources.list.d/deadsnakes.list \
     && apt-get update && apt-get install -y --no-install-recommends \
