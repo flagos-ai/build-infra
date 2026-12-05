@@ -276,6 +276,11 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts/sign-rpms.sh
+          sparse-checkout-cone-mode: false
+
       - name: Download ${{ matrix.name }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -285,6 +290,8 @@ jobs:
       - name: Publish to flagos-yum-${{ matrix.suite }}
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+          RPM_GPG_PRIVATE_KEY: ${{ secrets.RPM_GPG_PRIVATE_KEY }}
+          RPM_GPG_PASSPHRASE: ${{ secrets.RPM_GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
           if [ -z "${NEXUS_TOKEN:-}" ]; then
@@ -293,6 +300,7 @@ jobs:
           fi
           mapfile -t rpms < <(find pkg -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::no binary rpm to publish"; exit 1; }
+          bash scripts/sign-rpms.sh --container fedora:43 "${rpms[@]}"
           repo="${NEXUS_REPO_BASE}/flagos-yum-${{ matrix.suite }}/"
           uploaded=0
           for r in "${rpms[@]}"; do

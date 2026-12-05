@@ -33,6 +33,7 @@
 | `git_ops.py` | `record_image.py` / `gen_wheel_info.py` 共用的 git / GitHub 操作与 `REPO_ROOT` | — |
 | `release_flaggems.py` | FlagGems release workflow（勿当测试用） | ✅ |
 | `clone-ref.sh` | 发布线浅克隆组件仓：分支/tag，或 `pull/<N>` 取 PR 头（只验证不发布） | ✅ |
+| `sign-rpms.sh` / `test_sign_rpms.py` | 发布线上传前在隔离密钥环中用 `RPM_GPG_PRIVATE_KEY` 对 `.rpm` 执行 `rpmsign` 签名并校验，及三发行版容器 `gpgcheck=1` 自测 | ✅ |
 | `install-git-hooks.sh` | 安装 git hooks（status matrix pre-commit 用） | — |
 | `version.py` | `image_version()` — 从 configs.yaml 取 flat tag | — |
 | `vllm_plugin.py` | vllm-plugin-FL 的 native label / pin / tag 三态互转（唯一推导处；`pin` 幂等） | — |
