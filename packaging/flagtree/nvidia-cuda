@@ -90,6 +90,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # jammy because this stage is ubuntu:22.04 by design (see the file header);
 # moving to another base means moving it here too.
 #
+# `--yes` on the dearmor: this step re-runs on top of a published builder
+# that already carries the keyring file, and gpg would then prompt for the
+# overwrite on a tty it does not have -- taking curl down with it (23).
+#
 # THE MARKER IS THE WHOLE POINT OF THE FIRST LINE. Built on top of a published
 # builder, this stage's earlier work is already in the image's layers, but the
 # instruction still runs -- so without the guard every warm build would reinstall
@@ -108,7 +112,7 @@ RUN set -eu; \
         git wget \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
-         | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
+         | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
     && echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
          > /etc/apt/sources.list.d/deadsnakes.list \
     && apt-get update && apt-get install -y --no-install-recommends \

@@ -60,6 +60,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # DTK is installed here (unlike hcu) because hcu.py copies the dushmem bitcode
 # into /opt/dtk/dushmem/lib/ during the build. torch 2.13.0 is cp312-only, hence
 # the deadsnakes PPA wired by hand (Launchpad's REST API hits the proxy's 500).
+#
+# `--yes` on the dearmor: this step re-runs on top of a published builder
+# that already carries the keyring file, and gpg would then prompt for the
+# overwrite on a tty it does not have -- taking curl down with it (23).
 
 # libzstd-dev: the 188a510 tree's LLVMExports.cmake names zstd::libzstd_shared,
 # which only LLVM's own Findzstd.cmake creates from a located libzstd -- configure
@@ -81,7 +85,7 @@ RUN set -eu; \
         git wget \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
-         | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
+         | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
     && echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
          > /etc/apt/sources.list.d/deadsnakes.list \
     && apt-get update && apt-get install -y --no-install-recommends \

@@ -50,7 +50,9 @@ ENV VIRTUAL_ENV=/flagos \
     PIP_RESUME_RETRIES=100
 
 # The marker is written last: on top of the published builder every line below is
-# already in the image, and the guard is what skips it.
+# already in the image, and the guard is what skips it. `--clear` on the venv
+# below: when it does re-run, the published builder already has /flagos and uv
+# refuses an existing environment without it.
 RUN set -eu; \
     stamp="${LLVM_TARBALL}|${PYTHON_VERSION}|${TRITON_DEPS_TARBALL}|${UV_VERSION}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
@@ -69,7 +71,7 @@ RUN set -eu; \
     && curl -LsSf "${FILESTORE}/utils/uv-$(uname -m)-${UV_VERSION}-linux-gnu.tar.gz" \
          | tar xz -C /usr/local/bin --strip-components=1 \
     && uv python install "${PYTHON_VERSION}" --python-preference only-managed -q \
-    && uv venv /flagos --python "${PYTHON_VERSION}" --relocatable --seed \
+    && uv venv --clear /flagos --python "${PYTHON_VERSION}" --relocatable --seed \
     && printf '[global]\nindex-url = https://mirrors.aliyun.com/pypi/simple/\n' > /etc/pip.conf \
     && pip install --no-cache-dir --upgrade pip \
     && mkdir -p /root/.flagtree/iluvatar /root/.triton \

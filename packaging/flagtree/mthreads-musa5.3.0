@@ -50,6 +50,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 # python 3.12 via deadsnakes, wired by hand: add-apt-repository goes through
 # Launchpad's REST API, which the runner's proxy answers with 500.
 #
+# `--yes` on the dearmor: this step re-runs on top of a published builder
+# that already carries the keyring file, and gpg would then prompt for the
+# overwrite on a tty it does not have -- taking curl down with it (23).
+#
 # The marker is read first because on top of a published builder the instruction
 # still runs, and every warm build would otherwise re-fetch 2.5 GB of tarballs.
 RUN set -eu; \
@@ -65,7 +69,7 @@ RUN set -eu; \
         zlib1g zlib1g-dev libxml2 libxml2-dev nlohmann-json3-dev \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
-         | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
+         | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
     && echo "deb https://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu jammy main" \
          > /etc/apt/sources.list.d/deadsnakes.list \
     && apt-get update && apt-get install -y --no-install-recommends \
