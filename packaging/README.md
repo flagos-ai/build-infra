@@ -68,8 +68,8 @@ CI 在 `.github/workflows/flaggems-vllm-daily`；它的 release 行仍在
 每个平台一只、只进各自 vendor 索引；构建环境用 Torch-FL 自己 CI 的镜像
 （其构建 pin torch 2.10），入口是 `packaging/torch-fl/README.md`，CI 在
 `.github/workflows/torch-fl-wheel.yml`。
-`packaging/packages.yaml` 是全部 wheel 的包目录（跨上述各线），由发布步骤
-自动记录、review-gated PR 落地——机制与设计理由见 `docs/wheel-info.md`。
+`packaging/packages.yaml` 是全部对外分发软件包（wheel / deb / rpm / 源码）的包目录；
+wheel 由发布步骤自动记录、review-gated PR 落地，数据模型、链接拼接与记录机制见 `docs/wheel-info.md`。
 
 ## 引用维护清单
 
