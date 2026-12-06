@@ -97,7 +97,7 @@ Inside the container, confirm the accelerator is visible:
 npu-smi info
 ```
 
-*Last updated: 2026-12-02 18:24:46 · `8f83bda7ec84`*
+*Last updated: 2026-12-06 16:17:21 · `2e0be36a0889`*
 
 ## Changelog
 
