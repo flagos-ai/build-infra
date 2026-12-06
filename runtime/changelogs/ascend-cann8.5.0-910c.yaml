@@ -22,6 +22,17 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Rebuilt on the current base image, which keeps `vendor.sh` working
+        under `set -u`: the `PYTHONPATH` guard reads the variable as
+        `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with
+        `PYTHONPATH: unbound variable` before it runs its own command.
+    reason_zh: |-
+      - 基于当前 base 镜像重建：该 base 的 `vendor.sh` 在 `set -u` 下不再中止，
+        `PYTHONPATH` 的判断改用 `${PYTHONPATH:-}`，以 `-u` 启动的 shell
+        不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Installs the requirements CANN leaves undeclared on two paths: `tbe`
         imports decorator and ml-dtypes at module load, and ms-service-profiler's
         vllm plugin imports the otlp exporters.
