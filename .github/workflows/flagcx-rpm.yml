@@ -124,25 +124,29 @@ jobs:
           # verify_repo is set only where the spec keeps the vendor SONAMEs in
           # Requires. fedora43 filters NCCL alone, because NVIDIA publishes a
           # Fedora repository providing libcuda and libcudart.
+          # runs_on puts ascend on a hosted arm64 runner: Ascend NPU hosts are
+          # aarch64, rpmbuild stamps the host CPU into the package, and both
+          # ascendai/cann and openeuler:24.03-lts publish linux/arm64 images.
           all='[
             {"name":"nvidia-openeuler2403","backend":"nvidia","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
-             "verify_repo":""},
+             "verify_repo":"","runs_on":"ubuntu-latest"},
             {"name":"nvidia-fedora43","backend":"nvidia","distro":"fedora43",
              "suite":"fedora43","verify_image":"fedora:43",
-             "verify_repo":"https://developer.download.nvidia.com/compute/cuda/repos/fedora43/x86_64/cuda-fedora43.repo"},
+             "verify_repo":"https://developer.download.nvidia.com/compute/cuda/repos/fedora43/x86_64/cuda-fedora43.repo",
+             "runs_on":"ubuntu-latest"},
             {"name":"ascend-openeuler2403","backend":"ascend","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
-             "verify_repo":""},
+             "verify_repo":"","runs_on":"ubuntu-24.04-arm"},
             {"name":"tsm-openeuler2403","backend":"tsm","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
-             "verify_repo":""},
+             "verify_repo":"","runs_on":"ubuntu-latest"},
             {"name":"sunrise-openeuler2403","backend":"sunrise","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
-             "verify_repo":""},
+             "verify_repo":"","runs_on":"ubuntu-latest"},
             {"name":"du-openeuler2403","backend":"du","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
-             "verify_repo":""}
+             "verify_repo":"","runs_on":"ubuntu-latest"}
           ]'
           if [ "${ROW}" = "all" ]; then
             echo "matrix=$(echo "$all" | jq -c '{include: .}')" >> "$GITHUB_OUTPUT"
@@ -152,7 +156,7 @@ jobs:
 
   build:
     needs: set-matrix
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runs_on }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
@@ -235,7 +239,7 @@ jobs:
   verify:
     needs: [set-matrix, build]
     if: ${{ inputs.verify }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runs_on }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
