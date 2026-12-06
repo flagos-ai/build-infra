@@ -491,6 +491,14 @@ backends:
       # CANN it finds there). `runtime` tells the builder line to resolve that tag
       # from configs.yaml rather than take the Containerfile's default.
       base_image: runtime
+      # The Containerfile's own staging gate, repeated here because a build on
+      # top of the published image takes its early exit and never runs it. The
+      # 3.5 line stages the python311-compat tree, whose clang drives the build,
+      # plus the shared triton deps.
+      verify:
+        files:
+          - /root/.triton/json/include/nlohmann/json.hpp
+          - /root/.flagtree/ascend/llvm-7d5de303-ubuntu-aarch64-python311-compat/bin/clang
     daily:
       enabled: true
       dist_name: flagtree-ascend-cann9.0.0
@@ -514,6 +522,17 @@ backends:
     builder:
       verify_stage: ascend
       base_image: runtime
+      # The 3.6 line's own staged tree, and nothing in ~/.triton: its
+      # build-deps-triton tarball is published for x64 only, and the build
+      # provisions the json/ it needs. The tree ships libraries and headers but
+      # no clang driver, so none is asserted -- the builder installs one from apt
+      # and the Containerfile's own staging gate covers llc and the MLIR cmake.
+      verify:
+        files:
+          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/bin/llc
+        dirs:
+          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/lib/cmake/mlir
+          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/lib/cmake/lld
     daily:
       # On: the builder stage is published and the 9.2.1 wheel builds green end
       # to end on the cann921 node (2026-11-10), including the pybind11 internals
@@ -537,6 +556,14 @@ backends:
     builder:
       verify_stage: ascend
       base_image: runtime
+      # The 3.2 line's python311-compat tree (clang driver included) and its
+      # shared triton deps -- same shape as 9.0.0, different tree names.
+      verify:
+        files:
+          - /root/.triton/json/include/nlohmann/json.hpp
+          - /root/.flagtree/ascend/llvm-a66376b0-ubuntu-aarch64-python311-compat/bin/clang
+        dirs:
+          - /root/.flagtree/ascend/llvm-a66376b0-ubuntu-aarch64-python311-compat/lib/cmake/mlir
     daily:
       enabled: true
       dist_name: flagtree-ascend-cann8.5.0

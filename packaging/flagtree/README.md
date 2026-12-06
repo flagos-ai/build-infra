@@ -144,8 +144,11 @@ runtime image's CANN line and version; `amd` asserts the staged LLD that
 `third_party/amd` `find_package()`s; `sunrise` and `metax` report their prebuilt
 plugin's md5 prefix, which is what FlagTree compares it against) — or a `verify`
 block, which is the same assertions as data: the interpreter, the executables,
-the paths. The block is rendered by one generic step, so a backend staged like
-its predecessors needs a row and no workflow step at all. `enflame`, `hcu`,
+the paths. The two combine: the ascend rows use the named step for the CANN
+install and a `verify` block for the tree they stage on top, because the three
+CANN lines stage different trees. The block is rendered by one generic step, so
+a backend staged like its predecessors needs a row and no workflow step at all.
+`enflame`, `hcu`,
 `hcu-dtk2610`, `tsingmicro`, `mthreads`, `mthreads-musa5.3.0`, `kunlunxin` and
 `ppu` are the eight of
 those; the six named steps each say something a path list cannot.
