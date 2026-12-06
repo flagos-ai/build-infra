@@ -76,15 +76,18 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages \
 
 # --- Build deps ----------------------------------------------
 
-# wheel>=0.46 --ignore-installed: apt's 0.42 cannot be uninstalled (no RECORD)
-# and stamps metadata 2.1, which the gate rejects. The rest are what the smoke
-# import loads; TE declares none of numpy.
+# apt ships wheel 0.42 (stamps metadata 2.1, no RECORD to uninstall it).
 RUN python3 -m pip install --no-cache-dir --break-system-packages \
       --ignore-installed --timeout 120 --retries 6 \
       --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
-      "setuptools" "wheel>=0.46" "ninja" "packaging" \
-      "einops" "onnxscript" "onnx" "pydantic" "numpy" \
-      "nvdlfw-inspect"
+      "setuptools" "wheel>=0.46" "ninja" "packaging"
+
+# TORCH_PIN reasserted: a dep wanting a newer torch must fail, not swap it.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+      --timeout 120 --retries 6 \
+      --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
+      "einops" "onnxscript" "onnx" "pydantic" "numpy" "nvdlfw-inspect" \
+      "${TORCH_PIN}"
 
 # The wheel tag follows this interpreter, so a drifted base fails here.
 RUN PYTHON_VERSION="${PYTHON_VERSION}" TORCH_PIN="${TORCH_PIN}" python3 - <<'PY'
