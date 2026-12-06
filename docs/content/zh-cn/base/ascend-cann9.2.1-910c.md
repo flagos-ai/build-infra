@@ -103,6 +103,12 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 08:44:40*
+
+- `vendor.sh` 不再让 `set -u` 的 shell 中止：`PYTHONPATH` 的判断改用
+  `${PYTHONPATH:-}`，变量未设置时不会在判断生效之前就退出。非交互 bash 通过
+  `BASH_ENV` 加载 `vendor.sh`，所以镜像里所有 `bash -u` 都受影响。
+
 *2026-12-02 10:54:57*
 
 - 镜像里不再有 `FILE_STORE` 环境变量。下载的 CANN 包不变；该地址改为构建参数，

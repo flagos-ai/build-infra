@@ -29,7 +29,7 @@ tags:
         `${PYTHONPATH:-}`，变量未设置时不会在判断生效之前就退出。非交互 bash 通过
         `BASH_ENV` 加载 `vendor.sh`，所以镜像里所有 `bash -u` 都受影响。
     upstream_prs: []
-    date: ''
+    date: '2026-12-06T08:44:40.833Z'
   - date: '2026-12-02T10:54:57.790Z'
     reason: |-
       - The image no longer carries `FILE_STORE` as an environment variable. The
