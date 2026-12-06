@@ -13,151 +13,95 @@
 # limitations under the License.
 
 # ============================================================
-# TransformerEngine PyTorch-binding wheel builder (nvidia only)
+# TransformerEngine PyTorch-binding wheel builder (nvidia)
 #
-# Upstream ships three pieces: `transformer_engine` (front-end,
-# py3-none-any), `transformer_engine_cu1x` (prebuilt C++/CUDA core,
-# 280-680 MB) and `transformer_engine_torch` (the PyTorch extension,
-# sdist ONLY — no wheel on PyPI). A backend installing
-# `transformer_engine[pytorch]` needs a binding whose version resolves;
-# NVIDIA's prebuilt bindings cover torch 2.8.0+cu129 and NGC's torch
-# only, and die on import against our 2.10/2.13 (`undefined symbol`),
-# the same defect flash-attn hit.
+# Upstream ships `transformer_engine_torch` as an sdist only; its prebuilt
+# bindings are ABI-locked to torch 2.8 and die on import against our 2.13.
+# Build on the nvcr devel image with the backend's exact torch (the
+# flash-attn pattern): the runtime image carries flagcx, which links
+# libcuda.so.1 and cannot load under `docker build` (issue #2261).
 #
-# Build base = the BACKEND'S RUNTIME IMAGE, not a devel image. The
-# binding's .so is ABI-locked to the build-time torch, and the runtime
-# image already carries exactly that torch; building on the runtime
-# removes any chance of resolving a different one. The toolkit comes
-# from the devel image in a separate stage (the runtime flavour has
-# `nvcc` stripped, and `/usr/local/cuda/include` is an empty shell).
-#
-# CUDA minor: built on the LOWER minor of a line. torch's `version.cuda`
-# is the only variable and CUDA is forward compatible (a 13.0 build runs
-# on 13.3), so one cu130 binding serves both cuda13.0.3 and cuda13.3.
-# The reverse is not safe.
-#
-#   nvidia-cuda12.8  cuda:12.8.0-devel  torch 2.10.0+cu128  cu128torch210
-#   nvidia-cuda13.x  cuda:13.0.3-devel  torch 2.13.0+cu130  cu130torch213
-#
-# The local label carries only (cuda, torch). The C++ ABI is left out:
-# every torch here is an official wheel (`_GLIBCXX_USE_CXX11_ABI=1`), so
-# the dimension has one value and a second variant can never exist. If a
-# source-built torch is ever introduced, restore it before shipping.
-#
-# Version contract (why setup.py is patched):
-#   - The wheel's own version must be `<public>+<label>` so two ABIs
-#     coexist on flagos-pypi-nvidia; the public segment stays the
-#     upstream version because Megatron gates features on
-#     `is_te_min_version()` and a local label is ignored by comparison.
-#   - The binding's `install_requires` must pin the CORE at the PUBLIC
-#     version: cores are published pristine (2.12.0), and PEP 440 makes
-#     `==2.12.0` exclude local versions, so a pin carrying the label
-#     would not resolve. NVIDIA's setup.py derives both from one
-#     `__version__`; the sed below is what separates them.
-#
-# Typical invocation (upload side: transformer-engine-nvidia-wheel.yml):
-#   docker build \
-#     --build-arg RUNTIME_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-nvidia-cuda13.0.3:2.3.0 \
-#     --build-arg TOOLKIT_IMAGE=nvcr.io/nvidia/cuda:13.0.3-devel-ubuntu24.04 \
-#     --build-arg TE_CORE=transformer_engine_cu13 \
-#     --build-arg WHEEL_TAG=cu130torch213 \
-#     -f Containerfile packaging/transformer-engine-nvidia/
-#
-# The three TE artifacts (`transformer_engine`,
-# `transformer_engine_cu1x`, the `transformer_engine_torch` sdist) and the
-# build deps come from the mirror, never pypi.org. The vendor index is an
-# extra source so a vendor-patched copy, when one exists, wins the tie — at
-# TE_VERSION it does not (it holds only the 2.18.0 front-end).
+# Version stays pristine upstream (2.12.0): the front-end asserts binding ==
+# front-end == core version, and pip rejects a filename/METADATA mismatch.
+# See README.md.
 # ============================================================
 
-# Both images are named by build args, so both ARGs must be declared before
-# the first FROM — an ARG between two FROMs belongs to the preceding stage and
-# is not global, which leaves the second FROM's name empty.
-ARG TOOLKIT_IMAGE=nvcr.io/nvidia/cuda:13.0.3-devel-ubuntu24.04
-ARG RUNTIME_IMAGE
-FROM ${TOOLKIT_IMAGE} AS toolkit
-FROM ${RUNTIME_IMAGE}
+ARG BASE_IMAGE=nvcr.io/nvidia/cuda:13.0.3-devel-ubuntu24.04
+FROM ${BASE_IMAGE}
 
 # --- Build arguments ------------------------------------------
 
-# Upstream TE version; the binding's public segment is this value. Must
-# match the release the mirror carries for all three artifacts.
-#
-# 2.12.0 is a ceiling, not a lag: on the cu13 line TE 2.13+ hard-references
-# cuBLAS private symbols (`cublasLtGroupedMatrixLayoutInit_internal` and two
-# more) that only exist in cuBLAS >= 13.4, while the runtime venv pins
-# nvidia-cublas 13.1.1.3. Every 2.13.0-2.21.0 build dies at the smoke
-# import below. Raising this needs that pin overridden first.
+# Python the devel image ships (Ubuntu 24.04 = 3.12); asserted below.
+ARG PYTHON_VERSION=3.12
+
+# ABI-critical: the exact torch the backend runtime installs.
+ARG TORCH_PIN="torch==2.13.0+cu130"
+
+# Upstream TE version carried by the binding, its core pin and the front-end.
+# 2.12.0 is a ceiling: 2.13+ need cuBLAS >= 13.4, torch pins 13.1.1.3.
 ARG TE_VERSION=2.12.0
 
 # Core package for this CUDA major (transformer_engine_cu12 / _cu13).
 ARG TE_CORE=transformer_engine_cu13
 
-# PEP 440 local segment, e.g. cu130torch213.
-ARG WHEEL_TAG=cu130torch213
-
-# Target GPU architecture: H20 = sm_90. Pinned so a build elsewhere does
-# not emit kernels for hardware we do not deliver on.
-ARG NVTE_CUDA_ARCHS=90
-
-# The vendor index — an EXTRA source, last for the same reason the runtime
-# image puts it last (LAN copy wins a tie). At TE_VERSION it carries none
-# of the TE artifacts, so they resolve from the mirror.
+# Extra source, last: it carries the local-labelled torch.
 ARG VENDOR_PYPI=https://resource.flagos.net/repository/flagos-pypi-nvidia/simple
 
-# The primary index: the mirror the runtime image installs from (configs.yaml
-# `mirror:`). Never pypi.org — unreachable from the build network.
+# The mirror the runtime installs from (configs.yaml `mirror:`), never pypi.org.
 ARG EXTRA_PYPI="https://mirrors.cloud.tencent.com/pypi/simple"
 
 ENV NO_PROXY=".tencent.com,.aliyun.com,.flagos.net,.baai.ac.cn"
 
-# --- Toolkit ------------------------------------------------
+# --- System deps ----------------------------------------------
 
-# Devel-stage toolkit: nvcc, cuda headers, cuDNN. Copied rather than
-# installed because the runtime flavour has no nvcc and no headers.
-# cudnn.h is NOT in the devel image (checked: the nvcr devel tag ships
-# libcudnn runtime only) — `common.h` includes it, so the dev package is
-# a hard build dependency and the first compile fails without it.
-ENV CUDA_HOME=/usr/local/cuda
-COPY --from=toolkit /usr/local/cuda /usr/local/cuda
-# cuDNN development headers. The package name carries the CUDA major, so
-# it is an ARG (libcudnn9-dev-cuda-12 / -cuda-13).
+# Need pip, a host compiler, and cudnn.h (the devel image has only the cuDNN
+# runtime).
 ARG CUDNN_DEV_PKG=libcudnn9-dev-cuda-13
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
-      --no-install-recommends "${CUDNN_DEV_PKG}" \
+      --no-install-recommends \
+      python3-pip python3-dev ninja-build build-essential \
+      "${CUDNN_DEV_PKG}" \
     && rm -rf /var/lib/apt/lists/*
 
-# The runtime image is a venv (/flagos) with torch already installed —
-# the build uses that interpreter so the .so links against the runtime
-# torch, which is the whole point of building here.
-ENV PATH=/flagos/bin:${PATH}
+ENV CUDA_HOME=/usr/local/cuda
 
-# That torch also has flagcx installed, a privateuse1 backend torch imports
-# eagerly at `import torch`. flagcx's _C.so links libcuda.so.1, which lives on
-# the host driver and in no build container, so the import dies before TE's
-# setup.py runs — pip download fails at prepare_metadata, and so would the
-# sdist build. The build needs no device backend, only torch's headers and
-# ABI, so auto-loading is off for the whole build — the same setting flagcx's
-# own builder images make, and the one the closing smoke import already made
-# for itself.
-ENV TORCH_DEVICE_BACKEND_AUTOLOAD=0
+# --- Build-time torch (ABI-critical) ---------------------------
+
+# The same file the runtime installs. --break-system-packages: devel's python3
+# is PEP 668 managed and this container is throwaway.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+      --timeout 120 --retries 6 \
+      --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
+      "${TORCH_PIN}"
 
 # --- Build deps ----------------------------------------------
 
-# ninja and wheel are already in the venv's bin (from the runtime
-# install); the rest are what setup.py imports at class-definition time.
-RUN /flagos/bin/python -m pip install --no-cache-dir \
-      --timeout 120 --retries 6 \
+# wheel>=0.46 --ignore-installed: apt's 0.42 cannot be uninstalled (no RECORD)
+# and stamps metadata 2.1, which the gate rejects. The rest are what the smoke
+# import loads; TE declares none of numpy.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+      --ignore-installed --timeout 120 --retries 6 \
       --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
-      "einops" "onnxscript" "onnx" "packaging" "pydantic" \
-      "nvdlfw-inspect" "nvidia-cudnn-frontend>=1.29.0" "setuptools"
+      "setuptools" "wheel>=0.46" "ninja" "packaging" \
+      "einops" "onnxscript" "onnx" "pydantic" "numpy" \
+      "nvdlfw-inspect"
+
+# The wheel tag follows this interpreter, so a drifted base fails here.
+RUN PYTHON_VERSION="${PYTHON_VERSION}" TORCH_PIN="${TORCH_PIN}" python3 - <<'PY'
+import os, sys, torch
+
+want = tuple(int(p) for p in os.environ["PYTHON_VERSION"].split("."))
+assert sys.version_info[:2] == want, "python %s, the row says %s" % (sys.version_info[:2], want)
+
+want_torch = os.environ["TORCH_PIN"].split("==", 1)[1]
+assert torch.__version__ == want_torch, "torch %s, the row pins %s" % (torch.__version__, want_torch)
+print(">>> build env: %s, torch %s, cuda %s" % (sys.version, torch.__version__, torch.version.cuda))
+PY
 
 # --- TE core (prebuilt) --------------------------------------
 
-# The binding links against the core's headers/libs. --no-deps: the
-# core declares only packaging/pydantic/importlib-metadata, present.
-# The pin must be the PUBLIC version — see the header note.
-RUN /flagos/bin/python -m pip install --no-cache-dir --no-deps \
+# --no-deps: the core declares only packaging/pydantic/importlib-metadata.
+RUN python3 -m pip install --no-cache-dir --break-system-packages --no-deps \
       --timeout 120 --retries 6 \
       --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
       "${TE_CORE}==${TE_VERSION}"
@@ -165,45 +109,46 @@ RUN /flagos/bin/python -m pip install --no-cache-dir --no-deps \
 # --- Source: sdist from the mirror -----------------------------
 
 # pip download resolves the index's hash path and verifies sha256.
-# --no-build-isolation is required: setup.py imports torch, which an
-# isolated build env would not have.
+# --no-build-isolation: setup.py imports torch.
 RUN mkdir -p /src /wheels \
     && cd /src \
-    && /flagos/bin/python -m pip download --no-deps --no-binary :all: \
+    && python3 -m pip download --no-deps --no-binary :all: \
          --no-build-isolation --timeout 120 --retries 6 \
          --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
          -d /src "transformer_engine_torch==${TE_VERSION}" \
     && tar xzf "transformer_engine_torch-${TE_VERSION}.tar.gz"
 
-# --- Patch version contract + build ----------------------------
+# --- Build -----------------------------------------------------
 
-# VERSION.txt is what te_version() reads; NVTE_NO_LOCAL_VERSION stops it
-# appending `+<git sha>` (a second `+`, illegal in PEP 440).
-# NVTE_PYTORCH_FORCE_BUILD bypasses setup.py's bdist_wheel hook, which
-# would urlretrieve a prebuilt binding from GitHub releases (wrong torch,
-# or a hang on a firewalled runner).
+# Assert rather than overwrite: VERSION.txt drives both the wheel version and
+# the core pin. NVTE_NO_LOCAL_VERSION drops the `+<git sha>` the front-end's
+# version assert rejects; NVTE_PYTORCH_FORCE_BUILD skips setup.py's
+# urlretrieve of a prebuilt, wrong-torch binding.
 RUN cd "/src/transformer_engine_torch-${TE_VERSION}" \
-    && echo "${TE_VERSION}+${WHEEL_TAG}" > build_tools/VERSION.txt \
-    && sed -i 's|te_core = f"transformer_engine_cu{cuda_major_version}=={__version__}"|te_core = f"transformer_engine_cu{cuda_major_version}=={__version__.split(chr(43))[0]}"|' setup.py \
-    && grep -n 'te_core = ' setup.py \
+    && test "$(cat build_tools/VERSION.txt)" = "${TE_VERSION}" \
     && NVTE_NO_LOCAL_VERSION=1 \
        NVTE_PYTORCH_FORCE_BUILD=TRUE \
        NVTE_FRAMEWORK=pytorch \
-       NVTE_CUDA_ARCHS="${NVTE_CUDA_ARCHS}" \
-       /flagos/bin/python setup.py bdist_wheel -d /wheels
+       python3 setup.py bdist_wheel -d /wheels
 
 # --- Gate: wheel shape + version + .so -------------------------
 
-RUN TE_VERSION="${TE_VERSION}" WHEEL_TAG="${WHEEL_TAG}" TE_CORE="${TE_CORE}" \
-    /flagos/bin/python - <<'PY'
+RUN TE_VERSION="${TE_VERSION}" TE_CORE="${TE_CORE}" \
+    PYTHON_VERSION="${PYTHON_VERSION}" \
+    python3 - <<'PY'
 import glob, os, zipfile
 
 wheels = sorted(glob.glob("/wheels/transformer_engine_torch-*.whl"))
 assert len(wheels) == 1, "expected one wheel, got %s" % wheels
 wheel = os.path.basename(wheels[0])
 print("wheel:", wheel)
-assert wheel.startswith("transformer_engine_torch-%s+%s-" % (
-    os.environ["TE_VERSION"], os.environ["WHEEL_TAG"])), wheel
+assert wheel.startswith("transformer_engine_torch-%s-" % os.environ["TE_VERSION"]), wheel
+assert "-%s+" % os.environ["TE_VERSION"] not in wheel, \
+    "wheel carries a local label; the front-end's version assert would reject it"
+
+want_py = "cp" + "".join(os.environ["PYTHON_VERSION"].split(".")[:2])
+assert "-%s-%s-linux_x86_64.whl" % (want_py, want_py) in wheel, \
+    "wheel tag is not %s/linux_x86_64: %s" % (want_py, wheel)
 
 z = zipfile.ZipFile(wheels[0])
 names = z.namelist()
@@ -213,18 +158,22 @@ assert any("transformer_engine_torch" in n for n in so), \
 print("extensions:", [n.rsplit("/", 1)[-1] for n in so])
 
 meta = z.read([n for n in names if n.endswith("dist-info/METADATA")][0]).decode()
-want = "Version: %s+%s" % (os.environ["TE_VERSION"], os.environ["WHEEL_TAG"])
-assert want in meta, "version mismatch: want %r, got %r" % (
+want = "Version: %s" % os.environ["TE_VERSION"]
+assert want + "\n" in meta, "version mismatch: want %r, got %r" % (
     want, [l for l in meta.splitlines() if l.startswith("Version:")])
 
-# The core pin must be the public version — a tagged pin would not resolve
-# against the pristine core wheels on the index.
-pin = "Requires-Dist: %s==%s" % (os.environ["TE_CORE"], os.environ["TE_VERSION"])
-assert pin in meta, "core pin missing: want %r" % pin
-assert ("%s==%s+" % (os.environ["TE_CORE"], os.environ["TE_VERSION"])) not in meta, \
-    "core pin carries the local label; it will not resolve"
+# setuptools' spelling of the name and the specifier is not stable across
+# versions, so normalise before comparing.
+def norm(s):
+    return s.replace("_", "-").replace(" ", "")
+
+pin = "%s==%s" % (os.environ["TE_CORE"], os.environ["TE_VERSION"])
+pins = [l for l in meta.splitlines() if l.startswith("Requires-Dist:")]
+assert any(norm(l[len("Requires-Dist:"):]) == norm(pin) for l in pins), \
+    "core pin missing: want %r, got %r" % (pin, pins)
 print("METADATA:", want, "|", pin, "OK")
 
+# twine refuses Dynamic: fields below metadata 2.2.
 md = [l for l in meta.splitlines() if l.startswith("Metadata-Version:")][0]
 dynamic = [l for l in meta.splitlines() if l.startswith("Dynamic:")]
 minor = tuple(int(p) for p in md.split(":")[1].split("."))
@@ -234,14 +183,13 @@ PY
 
 # --- Smoke: install + ABI load ---------------------------------
 
-# Loads the compiled extension against the runtime's torch — the failure
-# mode the prebuilt bindings hit. Kernel execution is verified on-node.
-RUN /flagos/bin/python -m pip install --no-cache-dir --no-deps \
+# proves the .so binds against the build torch; kernels are verified on-node.
+RUN python3 -m pip install --no-cache-dir --break-system-packages --no-deps \
       /wheels/transformer_engine_torch-*.whl \
-    && /flagos/bin/python -m pip install --no-cache-dir --no-deps \
+    && python3 -m pip install --no-cache-dir --break-system-packages --no-deps \
       --timeout 120 --retries 6 \
       --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
       "transformer_engine==${TE_VERSION}" \
-    && /flagos/bin/python -c "\
+    && python3 -c "\
 import transformer_engine, transformer_engine.pytorch as te; \
 print('transformer_engine', transformer_engine.__version__, 'import OK')"

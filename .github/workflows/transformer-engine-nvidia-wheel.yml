@@ -14,38 +14,21 @@
 
 name: TransformerEngine NVIDIA Wheel
 
-# The `transformer_engine_torch` binding wheel for the nvidia backends. NVIDIA
-# publishes that piece as an sdist only, and its prebuilt bindings are
-# ABI-locked to torch 2.8 / NGC torch, so they die on import against our
-# 2.10/2.13. Why that forces a self-build, and the version contract the
-# Containerfile enforces, are in packaging/transformer-engine-nvidia/README.md.
+# The `transformer_engine_torch` binding wheel for the nvidia backends (NVIDIA
+# ships it as an sdist only). Build machine = the nvcr devel image of the CUDA
+# line with the backend's exact torch installed; the runtime image cannot be
+# used (flagcx links libcuda.so.1, issue #2261). One wheel per CUDA line, on
+# the line's lowest minor. The wheel keeps the upstream version unchanged.
+# Design and the version contract: packaging/transformer-engine-nvidia/README.md.
 #
-# Build machine = the backend's RUNTIME image (the binding's .so is ABI-locked
-# to the build-time torch, and that image already carries it); the CUDA toolkit
-# is copied in from the matching nvcr devel image in a second stage.
-#
-# One wheel per CUDA line, built on the LOWEST minor of it: CUDA is forward
-# compatible and torch's version.cuda is the only ABI variable, so a 13.0 build
-# serves 13.3 as well. The reverse is not safe, which is why the matrix step
-# refuses a backend that is not its line's lowest minor — building on 13.3
-# would mint a `cu133torch213` wheel nothing should consume.
-#
-# TE 2.12.0 is a ceiling on the cu13 line, not a lag: 2.13+ hard-references
-# cuBLAS private symbols that only exist in cuBLAS >= 13.4, while the runtime
-# venv pins 13.1.1.3. The smoke import inside the Containerfile is what fails;
-# raising te_version needs that pin overridden first.
-#
-# Uploads are manual and off by default, so a build from a branch publishes
-# nothing. No schedule.
+# Uploads are manual and off by default. No schedule.
 
 on:
   workflow_dispatch:
     inputs:
       backend:
-        description: 'Backend whose runtime image builds the wheel (lowest minor of its CUDA line)'
+        description: 'Backend whose torch pins the build (lowest minor of its CUDA line)'
         type: string
-        # cuda13.0.3 first: it is the line's build machine, and cuda12.8 is
-        # frozen in configs.yaml (its wheel is outside the delivery path).
         default: nvidia-cuda13.0.3
       te_version:
         description: 'Upstream TE version to build (2.12.0 is the cu13 ceiling)'
@@ -69,10 +52,8 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first because local composite actions are
+    # resolved from the workspace.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -80,9 +61,8 @@ jobs:
 
   set-matrix:
     needs: authorize
-    # ubuntu-latest, not the build node: the row's runner labels, image tag and
-    # build args are all resolved by scripts/generate_matrix.py from
-    # configs.yaml, so nothing here needs PyYAML on the build runner.
+    # ubuntu-latest: the row is resolved off configs.yaml, so no PyYAML on the
+    # build node.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.build-args.outputs.matrix }}
@@ -112,36 +92,38 @@ jobs:
 
           vendor, key = backend.split("-", 1)
           cfg = yaml.safe_load(open("configs.yaml"))
-          # "cuda13.0.3" -> (13, 0, 3). A backend key's version segment is the
-          # SDK version, and that is the same string the CUDA line is named by.
+          # "cuda13.0.3" -> (13, 0, 3).
           def ver(b):
               return tuple(int(x) for x in b[len("cuda"):].split("."))
 
-          # The line is the CUDA MAJOR, not (major, minor): forward
-          # compatibility runs the other way, so one 13.0 build serves 13.3.
+          # Line = CUDA major: one 13.0 build serves 13.3, never the reverse.
           line = ver(key)[0]
           siblings = [b for b in cfg["vendors"][vendor] if ver(b)[0] == line]
           lowest = min(siblings, key=ver)
           if key != lowest:
               sys.exit(f"error: build on '{vendor}-{lowest}', the lowest minor of "
                        f"the cuda{line} line — one wheel serves the line, and a "
-                       f"build on '{key}' would carry a local label nothing "
-                       "consumes")
+                       f"build on '{key}' would link a torch the 13.0 node "
+                       "cannot load")
 
           cuda = ".".join(str(p) for p in ver(key))
           major, minor = ver(key)[:2]
-          torch = next(d.split("==", 1)[1] for d in row["deps"].split()
-                       if d.startswith("torch==")).split("+")[0]
-          tmaj, tmin = torch.split(".")[:2]
+          # The exact dep the runtime installs, local label included: same
+          # index, same file, so the ABI matches without building inside it.
+          torch_pin = next(d for d in row["deps"].split()
+                           if d.startswith("torch=="))
+          torch = torch_pin.split("==", 1)[1]
+          assert torch.split("+")[-1] == f"cu{major}{minor}", (
+              f"{backend} installs torch {torch}, which is not a cu{major}{minor} "
+              "build — the binding would compile against another CUDA line")
 
           row.update({
-              # The toolkit the binding compiles against: the devel flavour of
-              # the same CUDA line the runtime image carries.
-              "toolkit_image": f"nvcr.io/nvidia/cuda:{cuda}-devel-ubuntu24.04",
+              # The devel image of the same line; the ABI lock is TORCH_PIN.
+              "base_image": f"nvcr.io/nvidia/cuda:{cuda}-devel-ubuntu24.04",
+              "torch_pin": torch_pin,
               "te_core": f"transformer_engine_cu{major}",
               "cudnn_dev_pkg": f"libcudnn9-dev-cuda-{major}",
-              # PEP 440 local segment, (cuda, torch) only — see the Containerfile.
-              "wheel_tag": f"cu{major}{minor}torch{tmaj}{tmin}",
+              "python_version": str(row["python_version"]),
           })
           print("matrix=" + json.dumps({"include": [row]}))
           PY
@@ -158,52 +140,38 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Login to Harbor
-        env:
-          HARBOR_USER: ${{ secrets.HARBOR_USER }}
-          HARBOR_PW: ${{ secrets.HARBOR_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for i in 1 2 3; do
-            if printf '%s' "$HARBOR_PW" | docker login harbor.baai.ac.cn -u "$HARBOR_USER" --password-stdin; then
-              exit 0
-            fi
-            echo "Harbor login attempt $i failed, retrying..."
-            sleep 30
-          done
-          echo "::error::Harbor login failed after 3 attempts"
-          exit 1
+      # No Harbor login: both bases (nvcr devel, vendor index) are direct.
 
       - name: Build the wheel image
         working-directory: packaging/transformer-engine-nvidia
         env:
-          RUNTIME_IMAGE: ${{ matrix.image_tag }}
-          TOOLKIT_IMAGE: ${{ matrix.toolkit_image }}
+          BASE_IMAGE: ${{ matrix.base_image }}
+          TORCH_PIN: ${{ matrix.torch_pin }}
+          PYTHON_VERSION: ${{ matrix.python_version }}
           TE_CORE: ${{ matrix.te_core }}
           CUDNN_DEV_PKG: ${{ matrix.cudnn_dev_pkg }}
-          WHEEL_TAG: ${{ matrix.wheel_tag }}
           TE_VERSION: ${{ inputs.te_version }}
-          # The same mirror the runtime image installed from (configs.yaml
-          # mirror:), so the build deps resolve where the image's did.
+          # The vendor index carries the labelled torch; the mirror is primary,
+          # as in the runtime image (configs.yaml).
+          VENDOR_PYPI: ${{ matrix.flagos_pypi }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
         run: |
           set -euo pipefail
-          # The wheel-shape, METADATA-version, core-pin and metadata-2.2 gates
-          # plus the ABI-load smoke all run inside this build; a failure here
+          # The gates and the ABI smoke run inside the build; a failure here
           # means the wheel is broken and must not be published.
           docker build \
-            --build-arg RUNTIME_IMAGE="${RUNTIME_IMAGE}" \
-            --build-arg TOOLKIT_IMAGE="${TOOLKIT_IMAGE}" \
+            --build-arg BASE_IMAGE="${BASE_IMAGE}" \
+            --build-arg TORCH_PIN="${TORCH_PIN}" \
+            --build-arg PYTHON_VERSION="${PYTHON_VERSION}" \
             --build-arg TE_CORE="${TE_CORE}" \
             --build-arg CUDNN_DEV_PKG="${CUDNN_DEV_PKG}" \
-            --build-arg WHEEL_TAG="${WHEEL_TAG}" \
             --build-arg TE_VERSION="${TE_VERSION}" \
+            --build-arg VENDOR_PYPI="${VENDOR_PYPI}" \
             --build-arg EXTRA_PYPI="${EXTRA_PYPI}" \
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection/debugging; the upload step reads
-      # /wheels from the image directly and does not use this directory.
+      # Host-side copy for inspection; the upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/transformer-engine-nvidia
         run: |
@@ -226,9 +194,9 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
-          # Upload from inside the build image: the wheel and a python/pip live
-          # in its venv, so no host python is needed. The secret travels via
-          # `-e NEXUS_TOKEN` so it lands in no process list or image layer.
+          # Upload from inside the build image: the wheel and a python live
+          # there. The secret travels via `-e` so it lands in no process list
+          # or image layer.
           echo ">>> uploading $(docker run --rm "$IMAGE" sh -c 'ls /wheels/*.whl' | tr '\n' ' ') to ${pypi_repo}"
           docker run --rm \
             -e NEXUS_TOKEN \
@@ -236,14 +204,13 @@ jobs:
             "$IMAGE" \
             bash -euo pipefail -c '
               # pkginfo >=1.11 reads the Metadata-Version 2.4 that setuptools
-              # >=77 stamps; older pkginfo aborts the upload with "Metadata is
-              # missing required fields: Name, Version".
-              /flagos/bin/pip install --quiet \
+              # >=77 stamps; older pkginfo aborts the upload.
+              python3 -m pip install --quiet --break-system-packages \
                 --index-url "https://mirrors.cloud.tencent.com/pypi/simple" \
                 --upgrade twine pkginfo
               export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
               export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
-              /flagos/bin/twine upload \
+              python3 -m twine upload \
                 --repository-url "https://resource.flagos.net/repository/${pypi_repo}/" \
                 --non-interactive \
                 /wheels/*.whl
@@ -259,10 +226,8 @@ jobs:
           # into this step).
           pypi_repo="${PYPI_REPO:-flagos-pypi-nvidia}"
           mkdir -p .wheel-info
-          # The distribution is `transformer_engine_torch`, not
-          # `transformer_engine`: the latter is the py3-none-any front-end AND
-          # the name TE-FL already occupies in the catalog, so recording under
-          # it would merge a compiled binding row into the pure-Python package.
+          # Record as `transformer_engine_torch`, not `transformer_engine`: the
+          # latter is the front-end and TE-FL's catalog name.
           for w in packaging/transformer-engine-nvidia/wheels/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "transformer_engine_torch" "" "${pypi_repo}" \
               "$(basename "$w")" >> .wheel-info/manifest.tsv
