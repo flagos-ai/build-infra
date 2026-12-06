@@ -103,6 +103,12 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 08:22:35*
+
+- `vendor.sh` 不再让 `set -u` 的 shell 中止：`PYTHONPATH` 的判断改用
+  `${PYTHONPATH:-}`，变量未设置时不会在判断生效之前就退出。非交互 bash 通过
+  `BASH_ENV` 加载 `vendor.sh`，所以镜像里所有 `bash -u` 都受影响。
+
 *2026-11-19 13:57:27*
 
 - `vendor.sh` 不再覆盖调用方的 `PYTHONPATH`：仅在 SDK 路径缺失时前置，
