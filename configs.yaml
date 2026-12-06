@@ -975,7 +975,7 @@ vendors:
       flagtree_daily: flagtree-hcu-dtk2610
       deps:
         - apex==1.7.0+dtk2610.torch2130.2610221147.gfa848d
-        - flash_attn==2.8.4+dtk2610.torch2130.2610211904.g0f1a5a
+        - flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a
         - torch==2.13.0+dtk2610.2610261432.gefb4e1
         - torchaudio==2.11.0+dtk2610.torch2130.2610221109.g1da530
         - torchvision==0.28.0+dtk2610.torch2130.2610212003.gac691b
