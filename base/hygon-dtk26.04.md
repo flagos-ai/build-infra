@@ -69,7 +69,7 @@ Inside the container, confirm the accelerator is visible:
 hy-smi
 ```
 
-*Last updated: 2026-11-24 22:18:14 · `2bbbae0261f3`*
+*Last updated: 2026-12-06 16:17:21 · `2e0be36a0889`*
 
 ## Changelog
 

@@ -38,7 +38,7 @@ title: "hygon-dtk26.10"
 Explicitly installed; the version is the one baked into this image:
 
 - `build-essential` — 12.10ubuntu1
-- `ca-certificates` — 20260816ubuntu0.24.04.2
+- `ca-certificates` — 20261130ubuntu0.24.04.1
 - `cmake` — 3.28.3
 - `curl` — 8.5.0
 - `g++` — 13.2.0
@@ -94,7 +94,7 @@ Inside the container, confirm the accelerator is visible:
 hy-smi
 ```
 
-*Last updated: 2026-11-19 21:48:56 · `542bd046173a`*
+*Last updated: 2026-12-06 16:22:50 · `25c45c36e5d5`*
 
 ## Changelog
 
