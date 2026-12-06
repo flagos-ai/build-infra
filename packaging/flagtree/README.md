@@ -995,8 +995,11 @@ whose mlir `python_packages` are built for cp312; the `f6ded0be` tree is. The
 `bishengir-opt` 2.0.0 parse the MLIR the compiler writes for pointer-cast
 kernels — the 3.5 line's wheel cannot, which is what #1929 is. The tree ships
 libraries and headers but no clang driver, so the builder installs apt's clang
-and points `CC`/`CXX` at it; `libzstd-dev` stays for the CMake exports, and it
-carries `--noproxy '*'` because the CANN nodes reach that bucket directly.
+and points `CC`/`CXX` at it, and `libzstd-dev` stays for the CMake exports. That
+tree is mirrored onto `flagtree-deps` alongside the other two: its original
+bucket answers only on a direct route that no runner's proxy settings can
+express, and `check_flagtree_contract.py` can only compare what the filestore
+holds.
 `TRITON_BUILD_NPUIR=OFF`: the 3.6 line's AscendNPU-IR comes from gitcode, and
 the runners reach that host directly too.
 
