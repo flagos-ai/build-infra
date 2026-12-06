@@ -109,5 +109,4 @@ backend key：`ascend-cann8.5.0` / `ascend-cann9.0.0`（910B）以及各自的
 ## 指针
 
 - 逐后端记录：`packaging/{vllm,sglang,megatron}/docs/*/backends/ascend.md`
-- 节点 ↔ hostname ↔ runner 标签：`scripts/verify-nodes.example.yaml` +
-  `.github/build-config.yml` `runners.overrides`
+- 节点 ↔ hostname ↔ runner 标签：`.github/build-config.yml` `runners`（`labels` / `alias`）

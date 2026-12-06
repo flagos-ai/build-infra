@@ -19,14 +19,15 @@ aliases (h20, hw25, metax124, ...). These disciplines are hard-won and
 platform-agnostic: every one of them caused a false conclusion or a wasted
 loop at least once. Read this skill before the first `ssh` of a session; the
 facts (which alias maps to which backend) live in
-`scripts/verify-nodes.example.yaml`, and everything that is true of *one*
+`.github/build-config.yml` `runners` (each entry's `alias`), and everything that is true of *one*
 vendor (device nodes, launcher behaviour, hazards, cold-start magnitudes)
 lives in `docs/vendors/<vendor>.md` — referenced, not duplicated here.
 
 ## Prerequisites
 
-- SSH aliases configured in `~/.ssh/config` (map in
-  `scripts/verify-nodes.example.yaml`, git-ignored copy = `verify-nodes.local.yaml`).
+- SSH aliases configured in `~/.ssh/config` (map: `.github/build-config.yml`
+  `runners`; override one per machine in a git-ignored `verify-nodes.local.yaml`
+  beside the scripts).
 - Permission allowlist for ssh/scp/docker already granted in settings.
 - The node's own checkout of build-infra (per-node user/owner differs — see §9),
   kept on latest main.
@@ -211,8 +212,8 @@ the stuck container", follow `docs/runner-disk-migration.md` (Docker
 
 Verify scripts must run on a real checkout, and each node's checkout location
 and owner differ. Don't reuse the previous node's assumptions. The alias →
-backend map is `scripts/verify-nodes.example.yaml` (local copy
-`verify-nodes.local.yaml`); who owns the checkout per node is not committed —
+backend map is `.github/build-config.yml` `runners` (per-machine override:
+a git-ignored `verify-nodes.local.yaml`); who owns the checkout per node is not committed —
 ask, or infer it from the checkout's owner rather than from the last node you
 worked on.
 
@@ -322,8 +323,8 @@ is handiest, but:
 
 ## Facts index
 
-- Node↔alias map: `scripts/verify-nodes.example.yaml` (local copy
-  `verify-nodes.local.yaml`, git-ignored)
+- Node↔alias map: `.github/build-config.yml` `runners` — each entry's `alias`
+  (per-machine override: a git-ignored `verify-nodes.local.yaml`)
 - Vendor platform facts (device nodes, launcher behaviour, hazards, cold-start
   magnitudes): `docs/vendors/<vendor>.md`
 - Verify script conventions + task-card contract: `docs/verify-orchestrator.md` §5

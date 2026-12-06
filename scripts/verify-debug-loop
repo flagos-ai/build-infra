@@ -50,12 +50,13 @@ from pathlib import Path
 
 import yaml
 
+from backend_enabled import frozen_backends
 from verify_record_results import set_symbol
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 QUEUE_PATH = REPO_ROOT / ".github" / "verify-queue.yaml"
+BUILD_CONFIG = REPO_ROOT / ".github" / "build-config.yml"
 NODES_LOCAL = REPO_ROOT / "scripts" / "verify-nodes.local.yaml"
-NODES_EXAMPLE = REPO_ROOT / "scripts" / "verify-nodes.example.yaml"
 WORK_DIR = Path("/tmp/verify-debug-loop")
 
 # Worker hard limits (design §5.4): one cell per worker, do-then-die.
@@ -65,28 +66,6 @@ ALLOWED_TOOLS = "Bash Read Edit Write Grep Glob WebFetch"
 
 # launchd plist for this loop (place in ~/Library/LaunchAgents/):
 #   <key>StartInterval</key><integer>300</integer>  # 5 min tick
-
-DEFAULT_NODES = {
-    "amd-rocm7.2.4": "amd",
-    "nvidia-cuda12.8": "h20",
-    "nvidia-cuda13.3": "h20",
-    "nvidia-cuda13.0.3": "h20",
-    "metax-maca3.10.1.11": "metax124",
-    "metax-maca3.8.1.3": "metax123",
-    "ascend-cann8.5.0": "hw26",
-    "ascend-cann9.0.0": "hw25",
-    "cambricon-neuware4.7.2": "cambricon",
-    "enflame-tops1.9.10": "enflame",
-    "enflame-tops1.10.6": "enflame",
-    "hygon-dtk26.04": "hygon25",
-    "kunlunxin-xre5.37.1": "kunlunxin",
-    "mthreads-musa5.2.0": "mthreads",
-    "mthreads-musa5.3.0": "mthreads",
-    "sunrise-tangrt1.2.0": "sunrise",
-    "tsingmicro-tsm260610": "tsm",
-    "thead-ppu2.1.0": "thead",
-    "thead-ppu2.2.1": "thead",
-}
 
 GIT_IDENTITY = {
     "GIT_AUTHOR_NAME": "flagos-ci",
@@ -118,13 +97,36 @@ def save_queue(cards: list[dict]) -> None:
 
 
 def load_nodes() -> dict[str, str]:
-    """backend -> ssh alias; local file overrides the committed example."""
-    src = NODES_LOCAL if NODES_LOCAL.is_file() else NODES_EXAMPLE
-    if not src.is_file():
-        return dict(DEFAULT_NODES)
-    data = yaml.safe_load(src.read_text()) or {}
-    nodes = {k: v for k, v in data.items() if isinstance(v, str)}
-    return {**DEFAULT_NODES, **nodes}
+    """backend -> ssh alias.
+
+    From build-config.yml `runners` (each entry's `alias`); a backend with no
+    `overrides` entry takes `runners.default`'s, the same rule its labels
+    follow. scripts/verify-nodes.local.yaml (git-ignored) overrides entry by
+    entry, for a node the committed config must not name.
+    """
+    from runner_info import DEFAULT_KEY, alias_for
+
+    runners = (yaml.safe_load(BUILD_CONFIG.read_text()) or {}).get("runners") or {}
+    overrides = runners.get("overrides") or {}
+    configs = yaml.safe_load((REPO_ROOT / "configs.yaml").read_text()) or {}
+    frozen = set(frozen_backends(configs))
+    backends = [
+        name
+        for vendor, entries in (configs.get("vendors") or {}).items()
+        for backend in entries
+        if (name := f"{vendor}-{backend}") not in frozen
+    ]
+
+    nodes: dict[str, str] = {}
+    for key in backends + list(overrides):
+        source = key if key in overrides else DEFAULT_KEY
+        if alias := alias_for(runners, source):
+            nodes[key] = alias
+
+    if NODES_LOCAL.is_file():
+        data = yaml.safe_load(NODES_LOCAL.read_text()) or {}
+        nodes.update({k: v for k, v in data.items() if isinstance(v, str)})
+    return nodes
 
 
 def cell_slug(card: dict) -> str:

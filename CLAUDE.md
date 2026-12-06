@@ -66,7 +66,7 @@ skill references; skills never duplicate them (agent-protocol layer 1).
 
 | Skill | Trigger | Docs entry |
 |---|---|---|
-| `node-ops` | ssh to a verify node, drive a debug container, repro a failed cell | `scripts/verify-nodes.example.yaml`, `docs/verify-orchestrator.md` §5, `docs/vendors/<vendor>.md` |
+| `node-ops` | ssh to a verify node, drive a debug container, repro a failed cell | `.github/build-config.yml` `runners` (`alias`), `docs/verify-orchestrator.md` §5, `docs/vendors/<vendor>.md` |
 | `reporting` | write a report / PR body / commit message / chat summary | `docs/agent-protocol.md` |
 | `pr-workflow` | open a PR / cut a branch / reply to review / clean up after merge | `docs/agent-protocol.md` §6, `.github/builders.txt` |
 | `update-backend` | bump deps/compiler/SDK/version for a backend or across backends | `configs.yaml`, `scripts/base_image_status.py`, `docs/status-matrix.md` |
@@ -188,7 +188,9 @@ build workflows (checked by `authorize` in each workflow).
 ### Runners
 
 All self-hosted: default is `[self-hosted, h20]` (x86_64).
-Ascend backends override to aarch64 CANN nodes (`cann850` / `cann9`). Defined in `build-config.yml` runners.overrides.
+Ascend backends override to aarch64 CANN nodes (`cann850` / `cann9`). Each `runners.overrides` row in
+`build-config.yml` carries two fields — `labels` (the `runs-on` array) and `alias` (the same machine's
+ssh alias) — read only through `scripts/runner_info.py`.
 
 GitHub-hosted runners were tried and dropped for one reason: pushing the ~10 GB
 images to the in-country registry over the public network is far slower than a

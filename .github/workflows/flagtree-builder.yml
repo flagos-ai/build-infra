@@ -80,13 +80,16 @@ jobs:
           # Runner labels have one home, and it is not this file: a copy here
           # outlived the enflame node's relabelling and left its rows queued
           # forever on a label nothing carries.
+          sys.path.insert(0, "scripts")
+          from runner_info import DEFAULT_KEY, labels_for
           runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
 
           def runners_for(key):
               # `default` is the shared label the rest of the image lines use.
-              if key == "default" or key in (runners.get("overrides") or {}):
-                  labels = runners["default"] if key == "default" else runners["overrides"][key]
-              else:
+              labels = labels_for(runners, key)
+              if not labels and key == DEFAULT_KEY:
+                  labels = ["ubuntu-latest"]
+              if not labels:
                   print(f"runners_from: '{key}' is not in "
                         f".github/build-config.yml runners", file=sys.stderr)
                   sys.exit(1)

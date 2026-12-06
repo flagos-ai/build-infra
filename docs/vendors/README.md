@@ -42,7 +42,7 @@
 | app 版本（本版 repack 配方、阻塞点、遗留项、验证结论） | `packaging/<app>/docs/<app>-<ver>/backends/<vendor>.md` |
 | 单元格通过状态 | `status_matrix*.yaml`（渲染器生成表格） |
 | 启动 flags 的**原文** | `.github/build-config.yml` `run.vendors.<vendor>` —— 厂商页只写「这条 flag 为什么必须这样」，不复制 flag 文本 |
-| runner 标签 / 主机名 | `.github/build-config.yml` `runners.overrides`、`scripts/verify-nodes.example.yaml` |
+| runner 标签 / 主机名 | `.github/build-config.yml` `runners.overrides`（每行 `labels` + `alias` 两字段） |
 | 是哪台物理机、谁在上面验证 | `scripts/verify-nodes.local.yaml`（git-ignored）——**厂商页不写主机名、不写用户名、不写路径** |
 
 ## 硬规则

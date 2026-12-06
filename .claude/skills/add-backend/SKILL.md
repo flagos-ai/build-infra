@@ -94,9 +94,9 @@ cell.
 
 ### 4. Matrix + node wiring (fold into the layer that needs it)
 
-`scripts/generate_matrix.py` row, the `BACKENDS` list in
-`scripts/render_status_matrix.py`, the `scripts/verify-debug-loop` alias map,
-and `scripts/verify-nodes.example.yaml` + a local alias for the node.
+`.github/build-config.yml` `runners.overrides` entry (`labels` + `alias`), the
+`BACKENDS` list in `scripts/render_status_matrix.py`, and the `configs.yaml`
+backend spec.
 
 ## Replace, don't strand
 
@@ -105,8 +105,7 @@ discover a placeholder key that was never real, sweep ALL of them in one PR so
 no dangling key remains: `configs.yaml`, the `base/` Containerfile +
 `base/changelogs/`, `runtime/changelogs/`, `.github/build-config.yml`,
 `scripts/generate_matrix.py`, every `packaging/<app>/status_matrix.*.yaml`,
-the `BACKENDS` list in `scripts/render_status_matrix.py`,
-`scripts/verify-debug-loop`, `scripts/verify-nodes.example.yaml`, and the app
+the `BACKENDS` list in `scripts/render_status_matrix.py`, and the app
 docs — then re-run `scripts/render_status_matrix.py` and commit its regenerated
 matrices. One exception: a published-wheel record in `packaging/packages.yaml`
 names a real artifact on the index; changing it is a publish decision, not a

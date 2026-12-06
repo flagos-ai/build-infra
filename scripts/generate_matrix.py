@@ -59,6 +59,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app_public import public_name
 from backend_enabled import frozen_backends
 from build_base import nexus_overrides, rewrite_host
+import runner_info
 
 # Vendors whose runtime images are built for aarch64 (docs/vendors/<vendor>.md
 # records each one's CANN package tags). Everything else is x86_64.
@@ -90,11 +91,10 @@ def buildable_backends(repo_root: Path, configs: dict):
 
 def runson_for(name: str, runners: dict) -> str:
     """Return the runner as a JSON-encoded array string."""
-    overrides = runners.get("overrides") or {}
-    val = overrides.get(name, runners.get("default", "ubuntu-latest"))
-    if isinstance(val, str):
-        val = [val]
-    return json.dumps(val)
+    labels = runner_info.labels_for(runners, name)
+    if not labels:
+        labels = runner_info.labels_for(runners, runner_info.DEFAULT_KEY) or ["ubuntu-latest"]
+    return json.dumps(labels)
 
 
 def deps_app_keys_for(configs: dict, name: str) -> dict:

@@ -100,6 +100,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import runner_info
+
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "https://raw.githubusercontent.com/flagos-ai/flagtree"
 CACHE = Path(os.environ.get("FLAGTREE_CONTRACT_CACHE", "~/.cache/flagtree-contract")).expanduser()
@@ -544,13 +547,7 @@ def check_runners_ref(row: str, cfg: dict, runners: dict) -> list[tuple]:
     key = cfg.get("runners_from")
     if not key:
         return [(row, "RUNNERS", "backends.yaml", "no runners_from declared")]
-    overrides = runners.get("overrides") or {}
-    if key == "default":
-        labels = runners.get("default")
-    elif key in overrides:
-        labels = overrides[key]
-    else:
-        labels = None
+    labels = runner_info.labels_for(runners, key)
     if not labels:
         return [(row, "RUNNERS", "backends.yaml",
                  f"runners_from '{key}' is not in build-config.yml runners")]
