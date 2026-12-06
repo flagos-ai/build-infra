@@ -1,0 +1,285 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: fast-hadamard-transform Wheel
+
+# The `fast_hadamard_transform` wheel for the nvidia backends. PyPI serves only
+# an sdist and it has no csrc/, so no install can compile it (issue #1892);
+# the GitHub tag archive does. Built on the nvcr devel image with the backend's
+# exact torch — see packaging/fast-hadamard-transform/README.md.
+#
+# Uploads are manual and off by default. No schedule.
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: 'Backend whose torch pins the build (lowest minor of its CUDA line)'
+        type: string
+        default: nvidia-cuda13.0.3
+      fht_version:
+        description: 'Upstream tag to build (the archive, not the PyPI sdist)'
+        type: string
+        default: '1.1.0.post2'
+      upload:
+        description: 'upload the wheel to the internal PyPI'
+        type: boolean
+        default: false
+      pypi_repo:
+        description: 'Nexus PyPI repo (default flagos-pypi-nvidia)'
+        type: string
+        default: flagos-pypi-nvidia
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    # builders.txt gate; checkout first because local composite actions are
+    # resolved from the workspace.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
+  set-matrix:
+    needs: authorize
+    # ubuntu-latest: the row comes off configs.yaml, so no PyYAML on the build
+    # node; it also reaches github.com without the runner's proxy.
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.build-args.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install PyYAML
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+      - id: build-args
+        env:
+          BACKEND: ${{ inputs.backend }}
+          FHT_VERSION: ${{ inputs.fht_version }}
+          FHT_REPO: https://github.com/Dao-AILab/fast-hadamard-transform.git
+        run: |
+          set -euo pipefail
+          python3 scripts/generate_matrix.py --runtime "${BACKEND}" > matrix.json
+          cat matrix.json
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, sys
+          import yaml
+
+          backend = os.environ["BACKEND"]
+          rows = json.load(open("matrix.json"))["include"]
+          if not rows:
+              sys.exit(f"error: '{backend}' is not a buildable backend "
+                       "(frozen in configs.yaml, or no base/ file)")
+          row = rows[0]
+
+          vendor, key = backend.split("-", 1)
+          cfg = yaml.safe_load(open("configs.yaml"))
+          # "cuda13.0.3" -> (13, 0, 3).
+          def ver(b):
+              return tuple(int(x) for x in b[len("cuda"):].split("."))
+
+          # This line is the nvidia CUDA one: the devel base image and the
+          # pinned torch are both NVIDIA's.
+          if vendor != "nvidia" or not key.startswith("cuda"):
+              sys.exit(f"error: '{backend}' is not an nvidia-CUDA backend; "
+                       "this wheel line builds only on those")
+
+          # Line = CUDA major: one 13.0 build serves 13.3, never the reverse.
+          line = ver(key)[0]
+          siblings = [b for b in cfg["vendors"][vendor] if ver(b)[0] == line]
+          lowest = min(siblings, key=ver)
+          if key != lowest:
+              sys.exit(f"error: build on '{vendor}-{lowest}', the lowest minor of "
+                       f"the cuda{line} line — one wheel serves the line, and a "
+                       f"build on '{key}' would link a torch the 13.0 node "
+                       "cannot load")
+
+          cuda = ".".join(str(p) for p in ver(key))
+          major, minor = ver(key)[:2]
+          # The exact dep the runtime installs, local label included: same
+          # index, same file, so the ABI matches without building inside it.
+          torch_pin = next(d for d in row["deps"].split()
+                           if d.startswith("torch=="))
+          torch = torch_pin.split("==", 1)[1]
+          assert torch.split("+")[-1] == f"cu{major}{minor}", (
+              f"{backend} installs torch {torch}, which is not a cu{major}{minor} "
+              "build — the extension would compile against another CUDA line")
+
+          # The tag moves; the commit does not. codeload then serves one fixed
+          # tarball and the build does not depend on the tag still pointing here.
+          version = os.environ["FHT_VERSION"]
+          refs = subprocess.run(
+              ["git", "ls-remote", os.environ["FHT_REPO"],
+               f"refs/tags/v{version}*"],
+              capture_output=True, text=True)
+          if refs.returncode:
+              sys.exit(f"error: cannot list tags of {os.environ['FHT_REPO']}: "
+                       f"{refs.stderr.strip()}")
+          pairs = dict(zip(refs.stdout.split()[1::2], refs.stdout.split()[0::2]))
+          commit = (pairs.get(f"refs/tags/v{version}^{{}}")
+                    or pairs.get(f"refs/tags/v{version}"))
+          if not commit:
+              sys.exit(f"error: tag v{version} is not on {os.environ['FHT_REPO']}")
+
+          row.update({
+              "base_image": f"nvcr.io/nvidia/cuda:{cuda}-devel-ubuntu24.04",
+              "torch_pin": torch_pin,
+              "fht_commit": commit,
+              # fl.cu130.torch213 — the (cuda, torch) ABI as a local segment.
+              "wheel_tag": "fl.cu%s%s.torch%s%s" % (
+                  major, minor, torch.split("+")[0].split(".")[0],
+                  torch.split("+")[0].split(".")[1]),
+              "python_version": str(row["python_version"]),
+          })
+          print("matrix=" + json.dumps({"include": [row]}))
+          PY
+
+  build:
+    needs: set-matrix
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
+    runs-on: ${{ fromJSON(matrix.runson) }}
+    env:
+      IMAGE: fht-wheel:${{ github.run_id }}
+    steps:
+      - name: Checkout build-infra
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # No Harbor login: both bases (nvcr devel, vendor index) are direct.
+
+      - name: Build the wheel image
+        working-directory: packaging/fast-hadamard-transform
+        env:
+          BASE_IMAGE: ${{ matrix.base_image }}
+          TORCH_PIN: ${{ matrix.torch_pin }}
+          PYTHON_VERSION: ${{ matrix.python_version }}
+          WHEEL_TAG: ${{ matrix.wheel_tag }}
+          FHT_VERSION: ${{ inputs.fht_version }}
+          FHT_COMMIT: ${{ matrix.fht_commit }}
+          VENDOR_PYPI: ${{ matrix.flagos_pypi }}
+          EXTRA_PYPI: ${{ matrix.extra_pypi }}
+        run: |
+          set -euo pipefail
+          # Relay the RUNNER's own proxy for the codeload fetch; runners that
+          # reach GitHub directly have none set and stay direct. Never
+          # hardcoded — a value baked in here would bypass the tunnel.
+          proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
+          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
+          # The gates and the ABI smoke run inside the build; a failure means
+          # the wheel is broken and must not be published. The source is
+          # commit-pinned, so the layers stay cacheable across runs.
+          docker build \
+            --build-arg BASE_IMAGE="${BASE_IMAGE}" \
+            --build-arg TORCH_PIN="${TORCH_PIN}" \
+            --build-arg PYTHON_VERSION="${PYTHON_VERSION}" \
+            --build-arg WHEEL_TAG="${WHEEL_TAG}" \
+            --build-arg FHT_VERSION="${FHT_VERSION}" \
+            --build-arg FHT_COMMIT="${FHT_COMMIT}" \
+            --build-arg VENDOR_PYPI="${VENDOR_PYPI}" \
+            --build-arg EXTRA_PYPI="${EXTRA_PYPI}" \
+            --build-arg HTTPS_PROXY="${proxy_url}" \
+            --build-arg PROXY_NO_PROXY="${no_proxy_val}" \
+            -t "$IMAGE" \
+            -f Containerfile .
+
+      # Host-side copy for inspection; the upload reads /wheels from the image.
+      - name: Extract the wheel
+        working-directory: packaging/fast-hadamard-transform
+        run: |
+          set -euo pipefail
+          rm -rf wheels && mkdir -p wheels
+          cid=$(docker create "$IMAGE")
+          docker cp "$cid:/wheels/." wheels/
+          docker rm "$cid" >/dev/null
+          ls -la wheels/*.whl
+
+      - name: Upload to internal PyPI
+        if: ${{ inputs.upload }}
+        env:
+          NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NEXUS_TOKEN:-}" ]; then
+            echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
+            exit 1
+          fi
+          pypi_repo="${{ inputs.pypi_repo }}"
+          pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
+          # Upload from inside the build image: the wheel and a python live
+          # there. The secret travels via `-e` so it lands in no process list
+          # or image layer.
+          docker run --rm \
+            -e NEXUS_TOKEN \
+            -e pypi_repo="${pypi_repo}" \
+            "$IMAGE" \
+            bash -euo pipefail -c '
+              # pkginfo >=1.11 reads the Metadata-Version 2.4 that setuptools
+              # >=77 stamps; older pkginfo aborts the upload.
+              python3 -m pip install --quiet --break-system-packages \
+                --index-url "https://mirrors.cloud.tencent.com/pypi/simple" \
+                --upgrade twine pkginfo
+              export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
+              export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
+              python3 -m twine upload \
+                --repository-url "https://resource.flagos.net/repository/${pypi_repo}/" \
+                --non-interactive \
+                /wheels/*.whl
+            '
+
+      - name: Record the publish event in the manifest
+        if: ${{ inputs.upload }}
+        env:
+          PYPI_REPO: ${{ inputs.pypi_repo }}
+        run: |
+          set -euo pipefail
+          # Same derivation as the upload step's (its shell does not survive
+          # into this step).
+          pypi_repo="${PYPI_REPO:-flagos-pypi-nvidia}"
+          mkdir -p .wheel-info
+          for w in packaging/fast-hadamard-transform/wheels/*.whl; do
+            printf '%s\t%s\t%s\t%s\n' "fast_hadamard_transform" "" "${pypi_repo}" \
+              "$(basename "$w")" >> .wheel-info/manifest.tsv
+          done
+
+      - name: Upload the wheel-info manifest
+        if: ${{ inputs.upload }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wheel-info-manifest-${{ github.run_id }}
+          path: .wheel-info/manifest.tsv
+          if-no-files-found: error
+
+      - name: Clean up the build image
+        if: ${{ always() }}
+        run: docker rmi "$IMAGE" 2>/dev/null || true
+
+  # Records what the publish steps above uploaded; the job body is shared —
+  # see record-wheel-info.yml.
+  record-wheel-info:
+    needs: build
+    if: ${{ always() && inputs.upload && !cancelled() }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/record-wheel-info.yml
+    with:
+      workflow: fast-hadamard-transform

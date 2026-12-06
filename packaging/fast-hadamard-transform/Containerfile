@@ -1,0 +1,190 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# ============================================================
+# fast_hadamard_transform wheel builder (nvidia)
+#
+# PyPI ships only an sdist and it has no csrc/, so it cannot compile at all —
+# the runtime image has no nvcc either (issue #1892). Build on the nvcr devel
+# image from the GitHub tag archive, ABI-locked to the backend's pinned torch.
+# See README.md.
+# ============================================================
+
+ARG BASE_IMAGE=nvcr.io/nvidia/cuda:13.0.3-devel-ubuntu24.04
+FROM ${BASE_IMAGE}
+
+# --- Build arguments ------------------------------------------
+
+ARG PYTHON_VERSION=3.12
+
+# ABI-critical: the exact torch the backend runtime installs.
+ARG TORCH_PIN="torch==2.13.0+cu130"
+
+# Upstream release tag; the archive is what has csrc/. Its ``.postN`` is a
+# re-spin of the same code, so the wheel's public version is the tag minus it.
+ARG FHT_VERSION=1.1.0.post2
+ARG FHT_COMMIT=e7706faf8d1c3b9f241e36860640ad1dac644ede
+
+# sm_80 = A100, sm_90 = H20 — the cards this line serves.
+ARG FHT_CUDA_ARCHS="80;90"
+
+# PEP 440 local segment: one wheel per (cuda, torch) ABI on the index.
+ARG WHEEL_TAG=fl.cu130.torch213
+
+ARG VENDOR_PYPI=https://resource.flagos.net/repository/flagos-pypi-nvidia/simple
+ARG EXTRA_PYPI="https://mirrors.cloud.tencent.com/pypi/simple"
+
+# github.com is not reliably reachable from CN runners; the workflow passes the
+# runner's own proxy verbatim. Scoped to the fetch RUN.
+ARG HTTPS_PROXY=
+ARG PROXY_NO_PROXY=
+
+ENV NO_PROXY="${PROXY_NO_PROXY}"
+ENV CUDA_HOME=/usr/local/cuda
+
+# --- System deps ----------------------------------------------
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+      --no-install-recommends \
+      python3-pip python3-dev ninja-build build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Build-time torch (ABI-critical) ---------------------------
+
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+      --timeout 120 --retries 6 \
+      --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
+      "${TORCH_PIN}"
+
+# apt ships wheel 0.42 (no RECORD to uninstall, stamps metadata 2.1); none of
+# these pull torch, so the pinned file above is left alone.
+RUN python3 -m pip install --no-cache-dir --break-system-packages \
+      --ignore-installed --timeout 120 --retries 6 \
+      --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
+      "setuptools" "wheel>=0.46" "ninja" "packaging"
+
+RUN PYTHON_VERSION="${PYTHON_VERSION}" TORCH_PIN="${TORCH_PIN}" python3 - <<'PY'
+import os, sys, torch
+
+want = tuple(int(p) for p in os.environ["PYTHON_VERSION"].split("."))
+assert sys.version_info[:2] == want, "python %s, the row says %s" % (sys.version_info[:2], want)
+
+want_torch = os.environ["TORCH_PIN"].split("==", 1)[1]
+assert torch.__version__ == want_torch, "torch %s, the row pins %s" % (torch.__version__, want_torch)
+print(">>> build env: %s, torch %s, cuda %s" % (sys.version, torch.__version__, torch.version.cuda))
+PY
+
+# --- Source: GitHub tag archive -------------------------------
+
+# codeload serves the pinned commit in one request; the PyPI sdist carries no
+# csrc/ and cannot build. Retries + timeouts so a firewalled attempt fails fast.
+RUN mkdir -p /src /wheels \
+    && cd /src \
+    && for i in 1 2 3 4 5; do \
+         HTTPS_PROXY="${HTTPS_PROXY:-}" \
+         curl -fsSL --connect-timeout 20 --retry 2 --max-time 300 \
+           -o fht.tar.gz \
+           "https://codeload.github.com/Dao-AILab/fast-hadamard-transform/tar.gz/${FHT_COMMIT}" \
+         && break; \
+         echo ">>> fetch attempt $i failed, retrying in 5s..."; sleep 5; \
+       done \
+    && tar xzf fht.tar.gz \
+    && test -f "fast-hadamard-transform-${FHT_COMMIT}/csrc/fast_hadamard_transform_cuda.cu" \
+    && test -f "fast-hadamard-transform-${FHT_COMMIT}/csrc/fast_hadamard_transform.cpp"
+
+# --- Arch patch -----------------------------------------------
+
+# setup.py hardcodes -gencode for 7.5 through 12.1 and appends the newer set
+# behind nvcc version conditionals; it reads no arch env var. Replace that
+# whole block with FHT_CUDA_ARCHS, and prove the toolkit accepts each arch.
+RUN FHT_COMMIT="${FHT_COMMIT}" FHT_CUDA_ARCHS="${FHT_CUDA_ARCHS}" python3 - <<'PY'
+import os, re, pathlib, subprocess
+
+archs = [a for a in os.environ["FHT_CUDA_ARCHS"].split(";") if a]
+assert archs, "FHT_CUDA_ARCHS is empty"
+
+listed = subprocess.run([os.environ["CUDA_HOME"] + "/bin/nvcc", "--list-gpu-arch"],
+                        capture_output=True, text=True, check=True).stdout.split()
+for a in archs:
+    assert "compute_%s" % a in listed, "nvcc does not support compute_%s: %s" % (a, listed)
+
+p = pathlib.Path("/src/fast-hadamard-transform-%s/setup.py" % os.environ["FHT_COMMIT"])
+src = p.read_text()
+new = "    cc_flag = []\n" + "".join(
+    '    cc_flag += ["-gencode", "arch=compute_%s,code=sm_%s"]\n' % (a, a) for a in archs)
+patched, n = re.subn(r"\n    cc_flag = \[\]\n.*?(?=\n    # HACK:)",
+                     "\n" + new, src, flags=re.S)
+assert n == 1, "setup.py's arch block moved; re-read it before patching"
+assert "compute_75" not in patched, "old arch list survived the patch"
+p.write_text(patched)
+print(">>> patched arch list:", archs)
+PY
+
+# --- Build -----------------------------------------------------
+
+# FORCE_BUILD skips CachedWheelsCommand's urlretrieve of an upstream prebuilt
+# wheel (their tag picks cu12.2 even on cu13); LOCAL_VERSION adds the local
+# segment so several ABI builds coexist on one index.
+RUN cd "/src/fast-hadamard-transform-${FHT_COMMIT}" \
+    && test "$(grep -m1 '^__version__' fast_hadamard_transform/__init__.py)" \
+            = "__version__ = \"${FHT_VERSION%%.post*}\"" \
+    && FAST_HADAMARD_TRANSFORM_FORCE_BUILD=TRUE \
+       FAST_HADAMARD_TRANSFORM_LOCAL_VERSION="${WHEEL_TAG}" \
+       python3 setup.py bdist_wheel -d /wheels
+
+# --- Gate: wheel shape + version + .so -------------------------
+
+RUN WHEEL_TAG="${WHEEL_TAG}" PYTHON_VERSION="${PYTHON_VERSION}" \
+    FHT_VERSION="${FHT_VERSION}" \
+    python3 - <<'PY'
+import glob, os, zipfile
+
+wheels = sorted(glob.glob("/wheels/fast_hadamard_transform-*.whl"))
+assert len(wheels) == 1, "expected one wheel, got %s" % wheels
+wheel = os.path.basename(wheels[0])
+print("wheel:", wheel)
+
+want = "%s+%s" % (os.environ["FHT_VERSION"].split(".post")[0],
+                  os.environ["WHEEL_TAG"])
+assert wheel.startswith("fast_hadamard_transform-%s-" % want), wheel
+want_py = "cp" + "".join(os.environ["PYTHON_VERSION"].split(".")[:2])
+assert "-%s-%s-linux_x86_64.whl" % (want_py, want_py) in wheel, wheel
+
+z = zipfile.ZipFile(wheels[0])
+names = z.namelist()
+so = [n for n in names if n.endswith(".so")]
+assert any("fast_hadamard_transform_cuda" in n for n in so), \
+    "cuda extension .so missing: %s" % [n for n in so]
+print("extensions:", [n.rsplit("/", 1)[-1] for n in so])
+
+meta = z.read([n for n in names if n.endswith("dist-info/METADATA")][0]).decode()
+assert "Version: %s\n" % want in meta, "version mismatch: want %r, got %r" % (
+    want, [l for l in meta.splitlines() if l.startswith("Version:")])
+
+md = [l for l in meta.splitlines() if l.startswith("Metadata-Version:")][0]
+dynamic = [l for l in meta.splitlines() if l.startswith("Dynamic:")]
+minor = tuple(int(p) for p in md.split(":")[1].split("."))
+assert not dynamic or minor >= (2, 2), \
+    "%s carries %d Dynamic: field(s), twine needs metadata 2.2" % (md, len(dynamic))
+print("METADATA:", want, "|", md, "OK")
+PY
+
+# --- Smoke: install + ABI load ---------------------------------
+
+# Proves the .so binds against the build torch; kernels run on-node.
+RUN python3 -m pip install --no-cache-dir --break-system-packages --no-deps \
+      /wheels/fast_hadamard_transform-*.whl \
+    && python3 -c "\
+import torch, fast_hadamard_transform as fht; \
+print('fast_hadamard_transform', fht.__version__, 'import OK; torch', torch.__version__)"
