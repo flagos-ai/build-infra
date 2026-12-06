@@ -70,10 +70,12 @@
 # TE_VERSION it does not (it holds only the 2.18.0 front-end).
 # ============================================================
 
+# Both images are named by build args, so both ARGs must be declared before
+# the first FROM — an ARG between two FROMs belongs to the preceding stage and
+# is not global, which leaves the second FROM's name empty.
 ARG TOOLKIT_IMAGE=nvcr.io/nvidia/cuda:13.0.3-devel-ubuntu24.04
-FROM ${TOOLKIT_IMAGE} AS toolkit
-
 ARG RUNTIME_IMAGE
+FROM ${TOOLKIT_IMAGE} AS toolkit
 FROM ${RUNTIME_IMAGE}
 
 # --- Build arguments ------------------------------------------
