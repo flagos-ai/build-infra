@@ -82,6 +82,14 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 08:22:42*
+
+- `vendor.sh` no longer aborts a shell that runs with `set -u`: the
+  `PYTHONPATH` guard reads the variable as `${PYTHONPATH:-}`, so an unset
+  one no longer stops the shell before the guard can prepend the SDK
+  paths. Every `bash -u` in the image was exposed to this, because
+  non-interactive bash loads `vendor.sh` through `BASH_ENV`.
+
 *2026-11-19 13:57:17*
 
 - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now

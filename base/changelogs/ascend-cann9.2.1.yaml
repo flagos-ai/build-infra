@@ -29,7 +29,7 @@ tags:
         `${PYTHONPATH:-}`，变量未设置时不会在判断生效之前就退出。非交互 bash 通过
         `BASH_ENV` 加载 `vendor.sh`，所以镜像里所有 `bash -u` 都受影响。
     upstream_prs: []
-    date: ''
+    date: '2026-12-06T08:22:35.440Z'
   - reason: |-
       - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
         prepends the SDK paths only when they are absent, keeping any path the

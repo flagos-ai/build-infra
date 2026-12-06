@@ -103,6 +103,14 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 08:44:40*
+
+- `vendor.sh` no longer aborts a shell that runs with `set -u`: the
+  `PYTHONPATH` guard reads the variable as `${PYTHONPATH:-}`, so an unset
+  one no longer stops the shell before the guard can prepend the SDK
+  paths. Every `bash -u` in the image was exposed to this, because
+  non-interactive bash loads `vendor.sh` through `BASH_ENV`.
+
 *2026-12-02 10:54:57*
 
 - The image no longer carries `FILE_STORE` as an environment variable. The
