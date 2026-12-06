@@ -102,6 +102,13 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 10:47:44*
+
+- 基于当前 base 镜像重建：该 base 的 `vendor.sh` 在 `set -u` 下不再中止，
+  `PYTHONPATH` 的判断改用 `${PYTHONPATH:-}`，以 `-u` 启动的 shell
+  不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
+- 换到 `flagcx==0.14.1+cann9.0.0.910c`。
+
 *2026-11-20 17:38:05*
 
 - 补装 CANN 未声明的两条路径所需依赖：`tbe` 在模块加载时导入 decorator 与 ml-dtypes；ms-service-profiler 的 vllm 插件导入 otlp 导出器。
