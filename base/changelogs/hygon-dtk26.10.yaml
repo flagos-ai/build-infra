@@ -20,6 +20,18 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - `vendor.sh` no longer aborts a shell that runs with `set -u`: the
+        `PYTHONPATH` guard reads the variable as `${PYTHONPATH:-}`, so an unset
+        one no longer stops the shell before the guard can prepend the SDK
+        paths. Every `bash -u` in the image was exposed to this, because
+        non-interactive bash loads `vendor.sh` through `BASH_ENV`.
+    reason_zh: |-
+      - `vendor.sh` 不再让 `set -u` 的 shell 中止：`PYTHONPATH` 的判断改用
+        `${PYTHONPATH:-}`，变量未设置时不会在判断生效之前就退出。非交互 bash 通过
+        `BASH_ENV` 加载 `vendor.sh`，所以镜像里所有 `bash -u` 都受影响。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
         prepends the SDK paths only when they are absent, keeping any path the
         container was started with (#1866).
