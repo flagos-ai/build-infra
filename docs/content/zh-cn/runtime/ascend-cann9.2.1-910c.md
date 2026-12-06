@@ -102,6 +102,12 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 09:53:57*
+
+- 基于当前 base 镜像重建：该 base 的 `vendor.sh` 在 `set -u` 下不再中止，
+  `PYTHONPATH` 的判断改用 `${PYTHONPATH:-}`，以 `-u` 启动的 shell
+  不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
+
 *2026-12-02 11:18:21*
 
 - FlagTree 升级为 `0.7.0+ascend3.6`，由 FlagTree 的 triton 3.6 ascend 线构建。

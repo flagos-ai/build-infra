@@ -97,6 +97,13 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-06 09:39:18*
+
+- Rebuilt on the current base image, which keeps `vendor.sh` working
+  under `set -u`: the `PYTHONPATH` guard reads the variable as
+  `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with
+  `PYTHONPATH: unbound variable` before it runs its own command.
+
 *2026-12-01 15:15:29*
 
 - Removes amdsmi from this line's dependencies. torch imports it only
