@@ -21,10 +21,12 @@
 #   containerfile   file in this directory, also docker build's `-f`.
 #   builder_image   image REPOSITORY the `--target builder` stage is published
 #                   under.
-#   runson          runner labels for the build; JSON string, so fromJSON it.
-#                   Here rather than in build-config.yml because these builds
-#                   need no device -- that file's overrides label the runtime and
-#                   app builds, which do.
+#   runners_from    the build's runner labels, by reference: a key in
+#                   .github/build-config.yml `runners` -- an `overrides` entry,
+#                   or `default` for the shared label. Labels live only in that
+#                   file; a copy here went stale when the enflame node was
+#                   relabelled, and a label no runner carries queues the job
+#                   forever instead of failing.
 #   disk_min_gb     free space checked before the build starts.
 #   builder         the publishable build environment. Its PRESENCE is what says
 #                   the Containerfile has a `--target builder` stage.
@@ -58,7 +60,7 @@ backends:
   nvidia:
     containerfile: nvidia-cuda
     builder_image: flagtree-builder-nvidia-cuda
-    runson: ["self-hosted", "h20"]
+    runners_from: default
     disk_min_gb: 15
     builder:
       verify_stage: nvidia
@@ -79,7 +81,7 @@ backends:
   amd:
     containerfile: amd
     builder_image: flagtree-builder-amd
-    runson: ["self-hosted", "amd"]
+    runners_from: amd-rocm7.2.4
     # Measured on the amd node: the two images this line produces are 8.43 GB and
     # 27.1 GB raw (1.88 GB and 20.6 GB unique). The 27.1 GB is the largest wheel
     # image of any row -- the default build type keeps an 890 MB libtriton.so
@@ -101,7 +103,7 @@ backends:
     # reason as metax: a refresh of every backend must not queue on one runner.
     # The build touches no CoreX hardware; device checks belong to the iluvatar
     # verify line, which already runs here.
-    runson: ["self-hosted", "corex450"]
+    runners_from: iluvatar-corex4.5.0
     disk_min_gb: 60
     builder:
       verify_stage: iluvatar
@@ -118,7 +120,7 @@ backends:
     # The backend's own nodes, though the build touches no metax hardware: the
     # daily is meant to be dispatched for every backend at once, and one shared
     # runner would serialize that.
-    runson: ["self-hosted", "maca381"]
+    runners_from: metax-maca3.8.1.3
     disk_min_gb: 60
     builder:
       verify_stage: metax
@@ -134,7 +136,7 @@ backends:
     builder_image: flagtree-builder-sunrise
     # The backend's own nodes, the label its runtime/app builds use -- same
     # reason as metax and iluvatar. The build touches no PTPU hardware.
-    runson: ["self-hosted", "sunrise"]
+    runners_from: sunrise-tangrt1.2.0
     disk_min_gb: 60
     builder:
       verify_stage: sunrise
@@ -153,7 +155,7 @@ backends:
   enflame:
     containerfile: enflame
     builder_image: flagtree-builder-enflame
-    runson: ["self-hosted", "tops1106"]
+    runners_from: enflame-tops1.9.29
     disk_min_gb: 60
     builder:
       verify:
@@ -184,7 +186,7 @@ backends:
   hcu:
     containerfile: hcu
     builder_image: flagtree-builder-hcu
-    runson: ["self-hosted", "hygon"]
+    runners_from: hygon-dtk26.04
     disk_min_gb: 60
     builder:
       verify:
@@ -233,7 +235,7 @@ backends:
   hcu-dtk2610:
     containerfile: hcu-dtk2610
     builder_image: flagtree-builder-hcu-dtk2610
-    runson: ["self-hosted", "hygon"]
+    runners_from: hygon-dtk26.10
     disk_min_gb: 60
     builder:
       verify:
@@ -274,7 +276,7 @@ backends:
   tsingmicro:
     containerfile: tsingmicro
     builder_image: flagtree-builder-tsingmicro
-    runson: ["self-hosted", "tsingmicro"]
+    runners_from: tsingmicro-tsm5.6.3
     disk_min_gb: 60
     builder:
       verify:
@@ -315,7 +317,7 @@ backends:
   mthreads:
     containerfile: mthreads
     builder_image: flagtree-builder-mthreads
-    runson: ["self-hosted", "musa530"]
+    runners_from: mthreads-musa5.2.0
     disk_min_gb: 60
     builder:
       verify:
@@ -351,7 +353,7 @@ backends:
   mthreads-musa5.3.0:
     containerfile: mthreads-musa5.3.0
     builder_image: flagtree-builder-mthreads-musa5.3.0
-    runson: ["self-hosted", "musa530"]
+    runners_from: mthreads-musa5.3.0
     disk_min_gb: 60
     builder:
       verify:
@@ -382,7 +384,7 @@ backends:
     # The backend's own nodes, same reason as metax, iluvatar and the rest: the
     # daily is dispatched for every backend at once and one shared runner would
     # serialize that. This build touches no XPU hardware.
-    runson: ["self-hosted", "kunlunxin"]
+    runners_from: kunlunxin-xre5.37.1
     # Ten staged tarballs, ~13 GiB uncompressed, plus the compile.
     disk_min_gb: 60
     builder:
@@ -434,7 +436,7 @@ backends:
     builder_image: flagtree-builder-ppu
     # The backend's own node, same as every other row: these builds touch no
     # device, but a refresh of every backend must not queue on one runner.
-    runson: ["self-hosted", "thead"]
+    runners_from: thead-ppu2.1.0
     disk_min_gb: 60
     builder:
       # Declared as data rather than as a second copy of amd's step: the stage is
@@ -480,7 +482,7 @@ backends:
     builder_image: flagtree-builder-ascend-cann9.0.0
     # The CANN nodes: this one is aarch64, and the build machine is the backend's
     # own runtime image, so the runner has to be one that can pull it.
-    runson: ["self-hosted", "cann900", "910b"]
+    runners_from: ascend-cann9.0.0
     disk_min_gb: 60
     builder:
       verify_stage: ascend
@@ -507,7 +509,7 @@ backends:
   ascend-cann9.2.1:
     containerfile: ascend-cann9.2.1
     builder_image: flagtree-builder-ascend-cann9.2.1
-    runson: ["self-hosted", "cann921"]
+    runners_from: ascend-cann9.2.1
     disk_min_gb: 60
     builder:
       verify_stage: ascend
@@ -530,7 +532,7 @@ backends:
   ascend-cann8.5.0:
     containerfile: ascend-cann8.5.0
     builder_image: flagtree-builder-ascend-cann8.5.0
-    runson: ["self-hosted", "cann850", "910b"]
+    runners_from: ascend-cann8.5.0
     disk_min_gb: 60
     builder:
       verify_stage: ascend
