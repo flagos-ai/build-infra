@@ -102,6 +102,13 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 09:35:47*
+
+- Rebuilt on the current base image, which keeps `vendor.sh` working
+  under `set -u`: the `PYTHONPATH` guard reads the variable as
+  `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with
+  `PYTHONPATH: unbound variable` before it runs its own command.
+
 *2026-12-02 05:23:08*
 
 - FlagTree moves to `0.7.0+ascend3.6`, built from FlagTree's triton 3.6
