@@ -47,6 +47,14 @@ So each upstream store is classified against what the Containerfile stages:
             tarball name would ever show
   PYTHON    the interpreter the Containerfile installs is outside the
             `python_requires` the ref's setup.py declares -- fatal
+  RUNNERS   the row's `runners_from` key does not resolve in
+            `.github/build-config.yml runners` -- fatal
+
+The `RUNNERS` case is not upstream drift but the same failure class: a reference
+that stops resolving is noticed at plan time only when a dispatch runs, and a
+label no runner carries queues the job forever rather than failing it. Both
+flagtree lines resolve the labels from build-config.yml by key, so a key that
+does not exist there must be caught before a dispatch.
 
 The `PYTHON` case covers the drift a tarball name cannot: the interpreter is a
 hand-written `python3.X` in the Containerfile (or, for the rows that inherit it
@@ -73,7 +81,7 @@ Usage:
   python3 scripts/check_flagtree_contract.py --rows iluvatar kunlunxin
   python3 scripts/check_flagtree_contract.py --upstream-dir /path/to/flagtree
 
-Exit status 1 when any row is STALE, MISSING, LLVM-HASH, HOOK or PYTHON.
+Exit status 1 when any row is STALE, MISSING, LLVM-HASH, HOOK, PYTHON or RUNNERS.
 """
 
 from __future__ import annotations
@@ -524,6 +532,31 @@ def _image_args(host: str, repo: str, tag: str) -> tuple[dict[str, str], str]:
     return _expand(args), config.get("created", "")
 
 
+def check_runners_ref(row: str, cfg: dict, runners: dict) -> list[tuple]:
+    """The row's `runners_from` key must resolve in build-config.yml.
+
+    Runner labels live only in `.github/build-config.yml runners` -- an
+    `overrides` entry, or `default`; backends.yaml names the build environment by
+    key. An unresolvable key is a plan-time failure on both flagtree lines, but
+    those need a dispatch to notice -- and a dispatch that runs the job on the
+    fallback would queue forever, which is what the reference exists to prevent.
+    """
+    key = cfg.get("runners_from")
+    if not key:
+        return [(row, "RUNNERS", "backends.yaml", "no runners_from declared")]
+    overrides = runners.get("overrides") or {}
+    if key == "default":
+        labels = runners.get("default")
+    elif key in overrides:
+        labels = overrides[key]
+    else:
+        labels = None
+    if not labels:
+        return [(row, "RUNNERS", "backends.yaml",
+                 f"runners_from '{key}' is not in build-config.yml runners")]
+    return [(row, "OK", "runners", f"{key} -> {json.dumps(labels)}")]
+
+
 def check_builder_image(row: str, cfg: dict) -> list[tuple]:
     """Compare the published builder image's staged inputs with the Containerfile.
 
@@ -580,13 +613,18 @@ def main() -> int:
         raise SystemExit(f"unknown backend(s): {' '.join(unknown)}")
 
     findings = []
+    runners = (yaml.safe_load(
+        (ROOT / ".github" / "build-config.yml").read_text(encoding="utf-8")
+    ).get("runners") or {})
     for row in rows:
+        findings.extend(check_runners_ref(row, backends[row], runners))
         if not args.skip_upstream:
             findings.extend(check_row(row, backends[row], args.upstream_dir, args.offline))
         if args.builder_images:
             findings.extend(check_builder_image(row, backends[row]))
 
-    fatal = [f for f in findings if f[1] in ("STALE", "MISSING", "LLVM-HASH", "HOOK", "PYTHON")]
+    fatal = [f for f in findings
+             if f[1] in ("STALE", "MISSING", "LLVM-HASH", "HOOK", "PYTHON", "RUNNERS")]
     informational = [f for f in findings if f[1] == "UNKNOWN"]
     skipped = [f for f in findings if f[1] == "SKIP"]
 
@@ -603,8 +641,13 @@ def main() -> int:
               f"the internal Harbor, so it is informational off that network.")
 
     if fatal:
-        print(f"\n{len(fatal)} drift(s): republish the row's builder stage "
-              f"(flagtree-builder.yml) after updating its Containerfile.", file=sys.stderr)
+        if any(f[1] == "RUNNERS" for f in fatal):
+            print("\nrunners_from does not resolve: point the row at a key in "
+                  ".github/build-config.yml runners (an overrides entry, or default).",
+                  file=sys.stderr)
+        if any(f[1] != "RUNNERS" for f in fatal):
+            print(f"{len(fatal)} drift(s): republish the row's builder stage "
+                  f"(flagtree-builder.yml) after updating its Containerfile.", file=sys.stderr)
         return 1
     print(f"\nno drift across {len(rows)} row(s)")
     return 0

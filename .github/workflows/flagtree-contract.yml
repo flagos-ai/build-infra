@@ -42,6 +42,8 @@ on:
       - packaging/flagtree/**
       - scripts/check_flagtree_contract.py
       - .github/workflows/flagtree-contract.yml
+      # The rows' runners_from keys resolve against this file.
+      - .github/build-config.yml
 
 defaults:
   run:

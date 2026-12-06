@@ -28,6 +28,7 @@ are worth gating on.
 | glibc floor enforcement | A post-build **objdump gate** fails the build if any 22.04-incompatible symbol (`GLIBC_2.38`, `GLIBCXX_3.4.31/32`, `__isoc23_*`) reappears in `libtriton.so` |
 | Provenance | `Project-URL: Source-Commit, …` in the wheel METADATA, written via a `setup.cfg` carrier the build drops into the clone — zero FlagTree source changes. One lookup answers both "which FlagTree" and "which commit" |
 | Build-line facts | `backends.yaml`, not a second `configs.yaml`: the image tag, stack version and vendor index stay in `configs.yaml` / `build-config.yml` and are derived at run time |
+| Runner labels | Only in `.github/build-config.yml`; a row names its build environment with `runners_from`. A copy in `backends.yaml` outlived the enflame node's relabelling and left that row queued forever on a label nothing carries — a copy of a label diverges silently, a reference fails at plan time |
 | Adding a backend | One `backends.yaml` entry, not a new workflow or second job: the builder matrix and the daily line both read the same file |
 | Stage proof | Either a named `verify_stage` (a workflow step, for a contract a path list cannot express) or a `verify` block (the same assertions as data, rendered by one generic step). A backend staged like its predecessors needs a row and no new step |
 | Stage tag | Flat, tagged with the stack version (`configs.yaml` `version:`); a rebuild overwrites it |

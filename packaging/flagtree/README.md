@@ -135,7 +135,9 @@ letting the Containerfile default.
 `.github/workflows/flagtree-builder.yml` publishes all of them in one matrix —
 one job per entry in `backends.yaml`, which is where a backend's build-line facts
 live: its Containerfile, the image repository the stage is published under, the
-runner labels, the disk budget, and which extra proof the stage needs. That proof
+runner it builds on (by `runners_from`, a key into
+`.github/build-config.yml` — the labels themselves live only there), the disk
+budget, and which extra proof the stage needs. That proof
 is either a `verify_stage` name — a step in the workflow, for a stage holding
 something a path list would state too weakly (the ascend pair asserts the
 runtime image's CANN line and version; `amd` asserts the staged LLD that
@@ -183,6 +185,11 @@ row's `ARG ..._TARBALL`, and republish its builder stage with
 `LLVM_SYSPATH` row's staged hash has to be the one `cmake/llvm-hash.txt` names.
 It compares the `daily.enabled` rows by default, since those are the stages the
 daily rebuilds; a row without a daily is named with `--rows`.
+
+The same run also resolves each row's `runners_from` key against
+`.github/build-config.yml runners` (the `RUNNERS` verdict). Both flagtree lines
+would fail at plan time on an unknown key, but only a dispatch would show it;
+this catches it on the PR and before the daily.
 
 ## Enflame builder (`enflame`)
 

@@ -139,6 +139,21 @@ jobs:
               overrides[name] = ref
 
           backends = yaml.safe_load(open("packaging/flagtree/backends.yaml"))["backends"]
+          # Runner labels come from build-config.yml by key, never from
+          # backends.yaml: a copy here would outlive a node's relabelling and
+          # queue the row on a label nothing carries.
+          runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
+
+          def runners_for(key):
+              if key == "default" or key in (runners.get("overrides") or {}):
+                  labels = runners["default"] if key == "default" else runners["overrides"][key]
+              else:
+                  print(f"runners_from: '{key}' is not in "
+                        f".github/build-config.yml runners", file=sys.stderr)
+                  sys.exit(1)
+              # JSON string: a bare `runs-on: matrix.runson` queues forever.
+              return json.dumps(labels)
+
           date = datetime.now(timezone.utc).strftime("%Y%m%d")
           repo = os.environ["PYPI_REPO"]
           nexus = os.environ["NEXUS_BASE"]
@@ -216,8 +231,7 @@ jobs:
                   "name": name,
                   "containerfile": cfg["containerfile"],
                   "builder_image": builder,
-                  # JSON string: a bare `runs-on: matrix.runson` queues forever.
-                  "runson": json.dumps(cfg["runson"]),
+                  "runson": runners_for(cfg["runners_from"]),
                   "disk_min_gb": cfg["disk_min_gb"],
                   "dist_name": d["dist_name"],
                   "version": version,
