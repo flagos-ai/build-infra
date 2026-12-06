@@ -1138,7 +1138,7 @@ vendors:
       sdk:
         - CUDA 12.9.0_575.51.03     # cuda_12.9.0_575.51.03_linux.run
         - XRE-CUDA12 5.37.1.0       # xre-Linux-x86_64-cuda12-5.37.1.0.run
-        - XCUDART 5.13.0            # xcudart-5.13.0_amd64.deb
+        - XCUDART 5.46.0            # xcudart_package.deb (20261124)
 
   metax:
     maca3.10.1.11:

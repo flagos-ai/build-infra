@@ -53,7 +53,7 @@ Explicitly installed; the version is the one baked into this image:
 
 - CUDA 12.9.0_575.51.03
 - XRE-CUDA12 5.37.1.0
-- XCUDART 5.13.0
+- XCUDART 5.46.0
 
 ## Environment
 
