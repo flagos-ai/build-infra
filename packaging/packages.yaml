@@ -1060,14 +1060,13 @@ rpms:
     arch: x86_64
   - version: 0.14.0+cann9.0.0
     yum_repo: flagos-yum-openeuler24.03
-    binary_pkg: libflagcx-ascend-cann9.0.0
+    binary_pkg: libflagcx-ascend
     pkg_version: 0.14.0-1.oe2403
     desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 FlagCX 集合通信共享库 RPM 安装包。
     desc_en: FlagCX collective-communication shared library RPM package for Ascend
       CANN 9.0.0.
-    notes: 开发头文件可额外安装伴生包 libflagcx-ascend-cann9.0.0-devel。
-    notes_en: Install companion package libflagcx-ascend-cann9.0.0-devel for C/C++
-      headers.
+    notes: 开发头文件可额外安装伴生包 libflagcx-ascend-devel。
+    notes_en: Install companion package libflagcx-ascend-devel for C/C++ headers.
     os: openeuler24.03
     arch: aarch64
 - name: flag_attn
