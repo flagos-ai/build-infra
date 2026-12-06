@@ -26,6 +26,22 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - `vendor.sh` no longer aborts a shell that runs with `set -u`: the guard
+        around `PYTHONPATH` reads it as `${PYTHONPATH:-}`, so an unset variable
+        no longer stops the shell with `PYTHONPATH: unbound variable` before the
+        guard can prepend the SDK paths.
+      - Non-interactive bash loads `vendor.sh` through `BASH_ENV`, so this hit
+        every `bash -u` in the image; the FlagTree builder's stage verification
+        was the first to run into it.
+    reason_zh: |-
+      - `vendor.sh` 不再让 `set -u` 的 shell 中止：`PYTHONPATH` 的判断改用
+        `${PYTHONPATH:-}`，变量未设置时不会再在判断生效之前以
+        `PYTHONPATH: unbound variable` 退出。
+      - 非交互 bash 通过 `BASH_ENV` 加载 `vendor.sh`，镜像里所有 `bash -u` 都受影响；
+        FlagTree builder 的 stage 校验最先撞上。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - `vendor.sh` no longer overwrites a caller's `PYTHONPATH`: it now
         prepends the SDK paths only when they are absent, keeping any path the
         container was started with (#1866).

@@ -88,7 +88,7 @@ RUN env_before=$(env | sort) && \
       | grep -v '^_\|^PWD=\|^SHLVL=\|^OLDPWD=' \
       | while IFS='=' read -r var val; do \
           if [ "$var" = PYTHONPATH ]; then \
-            printf 'case ":$PYTHONPATH:" in *":%s:"*) ;; *) export PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" ;; esac\n' "$val" "$val"; \
+            printf 'case ":${PYTHONPATH:-}:" in *":%s:"*) ;; *) export PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" ;; esac\n' "$val" "$val"; \
           else \
             printf 'export %s="%s"\n' "$var" "$val"; \
           fi; \
