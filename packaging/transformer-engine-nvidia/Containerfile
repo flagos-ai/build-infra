@@ -132,6 +132,16 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
 # torch, which is the whole point of building here.
 ENV PATH=/flagos/bin:${PATH}
 
+# That torch also has flagcx installed, a privateuse1 backend torch imports
+# eagerly at `import torch`. flagcx's _C.so links libcuda.so.1, which lives on
+# the host driver and in no build container, so the import dies before TE's
+# setup.py runs — pip download fails at prepare_metadata, and so would the
+# sdist build. The build needs no device backend, only torch's headers and
+# ABI, so auto-loading is off for the whole build — the same setting flagcx's
+# own builder images make, and the one the closing smoke import already made
+# for itself.
+ENV TORCH_DEVICE_BACKEND_AUTOLOAD=0
+
 # --- Build deps ----------------------------------------------
 
 # ninja and wheel are already in the venv's bin (from the runtime
@@ -232,6 +242,6 @@ RUN /flagos/bin/python -m pip install --no-cache-dir --no-deps \
       --timeout 120 --retries 6 \
       --index-url "${EXTRA_PYPI}" --extra-index-url "${VENDOR_PYPI}" \
       "transformer_engine==${TE_VERSION}" \
-    && TORCH_DEVICE_BACKEND_AUTOLOAD=0 /flagos/bin/python -c "\
+    && /flagos/bin/python -c "\
 import transformer_engine, transformer_engine.pytorch as te; \
 print('transformer_engine', transformer_engine.__version__, 'import OK')"
