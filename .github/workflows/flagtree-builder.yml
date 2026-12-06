@@ -395,8 +395,11 @@ jobs:
           '
 
       # The ascend stage's own contract: not a bare machine we staged, but the
-      # backend's runtime image plus the two prebuilt caches. The CANN line and
-      # version printed here are what the gate pairs the wheel against.
+      # backend's runtime image plus its CANN install. The CANN line and version
+      # printed here are what the gate pairs the wheel against. The staged caches
+      # are NOT asserted here: what each CANN line stages differs (the 3.6 line
+      # stages no ~/.triton and no clang driver, the 3.2/3.5 lines stage both),
+      # so each row declares its own paths in backends.yaml `builder.verify`.
       - name: Verify the stage carries what the wheel build reads (ascend)
         if: ${{ matrix.verify_stage == 'ascend' }}
         env:
@@ -419,23 +422,7 @@ jobs:
             # descend into a starting point that is one.
             info=$(find -H "$ASCEND_HOME" -maxdepth 2 -name "ascend_*install.info" -print -quit)
             test -n "$info"
-            test -f /root/.triton/json/include/nlohmann/json.hpp
-            # The staged LLVM tree, wherever this CANN line names it: the wheel
-            # build puts it on PATH by directory name, so what matters is that a
-            # clang is in there at all. -x, not a plain -f: the tarball may ship
-            # it as a symlink.
-            llvm_clang=$(find /root/.flagtree/ascend -maxdepth 3 -name clang -print -quit)
-            test -n "$llvm_clang" && test -x "$llvm_clang"
-            "$llvm_clang" --version
-            # A zstd-enabled LLVM tree puts zstd::libzstd_shared in its exported
-            # link interface and can only build once libzstd-dev is staged; the
-            # 9.0.0 line tree predates that and needs none of it. Assert only
-            # when the tree is actually that kind, so both CANN lines pass.
-            exports=$(find /root/.flagtree/ascend -maxdepth 4 -path "*/cmake/llvm/LLVMExports.cmake" -print -quit)
-            if [ -n "$exports" ] && grep -q "zstd::libzstd_shared" "$exports"; then
-                test -f /usr/include/zstd.h
-            fi
-            echo ">>> staged ascend deps; $(grep -m1 ^version= "$info") at $ASCEND_HOME, clang $llvm_clang"
+            echo ">>> staged CANN; $(grep -m1 ^version= "$info") at $ASCEND_HOME"
           '
 
       # The named stages above exist because each declares something a path list
