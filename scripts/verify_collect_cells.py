@@ -63,6 +63,7 @@ import yaml
 
 from backend_enabled import frozen_backends
 from vllm_plugin import pin as vllm_plugin_pin
+import runner_info
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -125,11 +126,10 @@ def runson_for(backend: str) -> str:
     generate_matrix.py: build-config.yml runners.overrides, else default)."""
     config = yaml.safe_load((REPO_ROOT / ".github" / "build-config.yml").read_text()) or {}
     runners = config.get("runners") or {}
-    overrides = runners.get("overrides") or {}
-    val = overrides.get(backend, runners.get("default", "ubuntu-latest"))
-    if isinstance(val, str):
-        val = [val]
-    return json.dumps(val)
+    labels = runner_info.labels_for(runners, backend)
+    if not labels:
+        labels = runner_info.labels_for(runners, runner_info.DEFAULT_KEY) or ["ubuntu-latest"]
+    return json.dumps(labels)
 
 
 def _pending_compilers(syms: dict) -> list[str]:

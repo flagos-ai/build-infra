@@ -110,7 +110,7 @@ on the task card only — never the whole repo.
 - Node mechanics: `.claude/skills/node-ops/SKILL.md`
 - Per-backend history/blockers: `packaging/<app>/docs/<app>-<ver>/backends/<vendor>.md`
 - Scripts: `scripts/verify_{collect_cells,record_results,open_pr,dispatch_build}.py`,
-  `scripts/verify-debug-loop`, `scripts/verify-nodes.example.yaml`
+  `scripts/verify-debug-loop`
 
 ## Why these exist
 

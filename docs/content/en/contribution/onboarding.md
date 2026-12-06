@@ -100,7 +100,10 @@ arch or hardware (e.g. `ascend` packages are `aarch64`), add an override under
 ```yaml
 runners:
   overrides:
-    <vendor>-<backend>: [self-hosted, <label>...]
+    <vendor>-<backend>:
+      labels: [self-hosted, <label>...]
+      # the machine's ssh alias; leave it out until the node is reachable.
+      alias: <alias>
 ```
 
 ## Step 4 — open a PR, then build

@@ -99,4 +99,4 @@ bf16/fp16 正常。
 - `base/thead-ppu2.1.0`、`base/changelogs/thead-ppu2.1.0.yaml`
 - `.github/build-config.yml`：runner 标签、`run.vendors.thead`（无 toolkit，
   `-v /dev:/dev`）、`verify.vendors.thead`（`ppu-smi`）
-- `scripts/verify-nodes.example.yaml`：`thead-ppu2.1.0: thead` 别名
+- `.github/build-config.yml` `runners`：`thead-ppu2.1.0` 的 `alias` 为 `thead`

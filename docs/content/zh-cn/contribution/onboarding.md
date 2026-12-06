@@ -95,7 +95,10 @@ base 镜像默认在 `ubuntu-latest` 上构建。如果某个后端需要特定�
 ```yaml
 runners:
   overrides:
-    <vendor>-<backend>: [self-hosted, <label>...]
+    <vendor>-<backend>:
+      labels: [self-hosted, <label>...]
+      # 这台机器的 ssh 别名；节点还没打通就先不写。
+      alias: <alias>
 ```
 
 ## 第 4 步 —— 开 PR，然后构建

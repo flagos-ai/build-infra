@@ -142,12 +142,15 @@ jobs:
           # Runner labels come from build-config.yml by key, never from
           # backends.yaml: a copy here would outlive a node's relabelling and
           # queue the row on a label nothing carries.
+          sys.path.insert(0, "scripts")
+          from runner_info import DEFAULT_KEY, labels_for
           runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
 
           def runners_for(key):
-              if key == "default" or key in (runners.get("overrides") or {}):
-                  labels = runners["default"] if key == "default" else runners["overrides"][key]
-              else:
+              labels = labels_for(runners, key)
+              if not labels and key == DEFAULT_KEY:
+                  labels = ["ubuntu-latest"]
+              if not labels:
                   print(f"runners_from: '{key}' is not in "
                         f".github/build-config.yml runners", file=sys.stderr)
                   sys.exit(1)

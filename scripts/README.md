@@ -8,6 +8,7 @@
 | 脚本 | 用途 | CI 引用 |
 |---|---|---|
 | `generate_matrix.py` | 从 configs.yaml 生成 CI matrix JSON（trigger/runtime/verify 等 workflow 的矩阵源） | ✅ |
+| `runner_info.py` | `build-config.yml runners` 的唯一读取处：`labels_for()` 取 `runs-on`，`alias_for()` 取同机 ssh 别名 | ✅ |
 | `backend_enabled.py` | configs.yaml `enabled: false`（冻结后端）的唯一判定处，build 侧与状态报告共用 | — |
 | `build_base.py` | 构建 base 镜像（`--dry-run` / `--push`） | ✅ |
 | `build_runtime.py` | 构建 runtime 镜像（解析 configs.yaml DEPS/编译器/FlagGems 版本 → build args） | — |
@@ -21,7 +22,6 @@
 | `verify_dispatch_build.py` | verify-driver build 任务：读合并的 result JSON，对通过 cell 派发构建 | ✅ |
 | `verify_record_results.py` | verify-driver record 任务：聚合逐 cell 结果，写符号、失败入 debug 队列 | ✅ |
 | `verify_open_pr.py` | verify-driver record 任务：结果落定后开 PR | ✅ |
-| `verify-nodes.example.yaml` | 验证节点映射样例（19 条，agent 用） | — |
 | `verify-debug-loop` | 验证调试循环辅助脚本（verify-orchestrator.md §4.2 引用） | — |
 | [`nodes/actions-runner/`](nodes/actions-runner/README.md) | PAI-DSW pod 上的自托管 runner 守护（无 systemd：supervisord program + 重启循环） | — |
 | `annotate_version_tsv.py` | extract 任务：版本 TSV 打标注 → GitHub artifact | ✅ |
