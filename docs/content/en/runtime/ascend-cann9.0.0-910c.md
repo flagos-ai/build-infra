@@ -41,7 +41,7 @@ title: "ascend-cann9.0.0-910c"
 
 - `cann-shmem==1.6.0`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+cann9.0.0.910c`
+- `flagcx==0.14.1+cann9.0.0.910c`
 - `flagtree==0.7.0+ascend3.5`
 - `numpy==1.26.4`
 - `torch-npu==2.10.0`

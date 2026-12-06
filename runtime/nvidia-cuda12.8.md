@@ -18,7 +18,7 @@
 ### Major Python packages
 
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+cuda12.8`
+- `flagcx==0.14.1+cuda12.8`
 - `flagtree==0.7.0`
 - `numpy==1.26.4`
 - `torch==2.10.0+cu128`

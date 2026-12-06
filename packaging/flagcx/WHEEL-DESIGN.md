@@ -452,5 +452,5 @@ the backend is what stops a range from crossing into another backend's variants.
   here (`packaging/flagcx/`) or in a directory of its own.
 
 (Installing flagcx into the runtime image is no longer open: since 2026-10-22 every backend carries
-its own `flagcx==0.14.0+<label>` in `configs.yaml` `deps:`, so it rides the one `DEPS` line the
+its own `flagcx==0.14.1+<label>` in `configs.yaml` `deps:`, so it rides the one `DEPS` line the
 runtime build already installs. `runtime/Containerfile` still names no flagcx of its own.)

@@ -42,7 +42,7 @@ title: "ascend-cann8.5.0-910c"
 - `attrs==24.2.0`
 - `decorator==5.1.1`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+cann8.5.0.910c`
+- `flagcx==0.14.1+cann8.5.0.910c`
 - `flagtree==0.6.0+ascend3.2`
 - `numpy==1.26.4`
 - `psutil==6.0.0`

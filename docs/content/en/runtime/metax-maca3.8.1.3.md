@@ -41,7 +41,7 @@ title: "metax-maca3.8.1.3"
 
 - `apex==0.1+metax3.8.1.0`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+maca3.8.1.3`
+- `flagcx==0.14.1+maca3.8.1.3`
 - `flagtree==0.7.0+metax3.6`
 - `flash_attn==2.6.3+metax3.8.1.0torch2.10`
 - `flash_linear_attention==0.5.0+metax3.8.1.0torch2.10`

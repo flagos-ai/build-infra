@@ -40,7 +40,7 @@ title: "iluvatar-corex4.5.0"
 ### 主要 Python 软件包
 
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+corex4.5.0`
+- `flagcx==0.14.1+corex4.5.0`
 - `flagtree==0.7.1a1+iluvatar3.6`
 - `numpy==1.26.4`
 - `torch==2.10.0+corex.4.5.0.20260804`
