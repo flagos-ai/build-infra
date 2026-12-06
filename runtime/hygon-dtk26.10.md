@@ -76,6 +76,14 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-06 11:42:17*
+
+- Rebuilt on the current base image, which keeps `vendor.sh` working
+  under `set -u`: the `PYTHONPATH` guard reads the variable as
+  `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with
+  `PYTHONPATH: unbound variable` before it runs its own command.
+- Moves to `flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a`.
+
 *2026-11-19 15:54:12*
 
 - Rebuilt on the current base image, which no longer lets `vendor.sh`

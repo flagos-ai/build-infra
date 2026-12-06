@@ -98,6 +98,13 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-06 11:42:17*
+
+- 基于当前 base 镜像重建：该 base 的 `vendor.sh` 在 `set -u` 下不再中止，
+  `PYTHONPATH` 的判断改用 `${PYTHONPATH:-}`，以 `-u` 启动的 shell
+  不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
+- 换到 `flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a`。
+
 *2026-11-19 15:54:12*
 
 - 基于当前 base 镜像重建，该 base 不再让 `vendor.sh` 覆盖调用方的 `PYTHONPATH`（#1882）。

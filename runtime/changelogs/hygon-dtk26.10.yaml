@@ -33,7 +33,7 @@ tags:
         不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
       - 换到 `flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-06T11:42:17.273Z'
   - reason: |-
       - Rebuilt on the current base image, which no longer lets `vendor.sh`
         overwrite a caller's `PYTHONPATH` (#1882).
