@@ -1150,6 +1150,10 @@ Useful build args (see the Containerfile for the full list):
   is the single version knob, and each default is the release the stack pins in
   `configs.yaml`: the wheel's version is what a client's `pip` ends up with, so
   the two are meant to agree.
+  The ascend rows name it `FLAGTREE_REF`: their build machine is the backend's
+  runtime image, whose `zz-flagos.sh` takes `FLAGTREE_VERSION` as a pip version
+  request, so a branch name there reaches `pip install flagtree==triton_v3.5.x`
+  and fails the build before the clone runs.
 - `FLAGTREE_WHEEL_VERSION` — wheel version string; defaults to `FLAGTREE_VERSION`,
   so you normally only set `FLAGTREE_VERSION`. Every builder here ends up with a
   clean version (no `+git<sha>`): every builder here drops `.git` before
