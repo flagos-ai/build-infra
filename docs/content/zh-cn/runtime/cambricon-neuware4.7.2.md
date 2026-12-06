@@ -39,7 +39,7 @@ title: "cambricon-neuware4.7.2"
 ### 主要 Python 软件包
 
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+neuware4.7.2`
+- `flagcx==0.14.1+neuware4.7.2`
 - `numpy==1.26.4`
 - `pandas==3.0.5`
 - `torch-mlu-ops==1.12.1+torch2.11.0`

@@ -39,7 +39,7 @@ title: "sunrise-tangrt1.2.0"
 ### 主要 Python 软件包
 
 - `flag_gems==5.4.0`
-- `flagcx==0.14.0+tangrt1.2.0`
+- `flagcx==0.14.1+tangrt1.2.0`
 - `flagtree==0.7.0+sunrise3.6`
 - `numpy==1.26.4`
 - `torch-ptpu==0.2.3+torch2.11`
