@@ -33,7 +33,7 @@ tags:
         不会在运行自身命令之前就以 `PYTHONPATH: unbound variable` 退出。
       - 换到 `flagcx==0.14.1+cann8.5.0`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-06T10:56:28.030Z'
   - reason: |-
       - Installs the requirements CANN leaves undeclared on two paths: `tbe`
         imports decorator and ml-dtypes at module load, and ms-service-profiler's

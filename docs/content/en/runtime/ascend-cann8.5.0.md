@@ -104,6 +104,14 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-06 10:56:28*
+
+- Rebuilt on the current base image, which keeps `vendor.sh` working
+  under `set -u`: the `PYTHONPATH` guard reads the variable as
+  `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with
+  `PYTHONPATH: unbound variable` before it runs its own command.
+- Moves to `flagcx==0.14.1+cann8.5.0`.
+
 *2026-11-20 14:19:24*
 
 - Installs the requirements CANN leaves undeclared on two paths: `tbe`
