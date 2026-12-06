@@ -44,7 +44,7 @@ title: "hygon-dtk26.10"
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+dtk2610`
 - `flagtree==0.7.1a1+hcu3.6`
-- `flash_attn==2.8.4+dtk2610.torch2130.2610211904.g0f1a5a`
+- `flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a`
 - `numpy==1.26.4`
 - `torch==2.13.0+dtk2610.2610261432.gefb4e1`
 - `torchaudio==2.11.0+dtk2610.torch2130.2610221109.g1da530`
