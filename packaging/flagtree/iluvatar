@@ -184,11 +184,13 @@ RUN printf '%s\n' \
       '    sys.exit(1)' \
       'print("OK: iluvatar plugin is linked into libtriton.so")' \
       '' \
-      'stray = [n for n in zipfile.ZipFile(whl).namelist() if "flagcx" in n.lower()]' \
+      'names = zipfile.ZipFile(whl).namelist()' \
+      'stray = [n for n in names if n.rsplit("/", 1)[-1] in' \
+      '         ("flagcx_wrapper.py", "libflagcx.so", "libflagcx_device.bc")]' \
       'if stray:' \
       '    print("FAIL: USE_FLAGCX=OFF did not keep FlagCX out of the wheel: " + str(stray[:5]))' \
       '    sys.exit(1)' \
-      'print("OK: no FlagCX in the wheel")' \
+      'print("OK: no built FlagCX in the wheel")' \
       '' \
       'blob = open(so, "rb").read()' \
       'got = sorted(set(re.findall(rb"__pybind11_internals_v(\d+)", blob)))' \

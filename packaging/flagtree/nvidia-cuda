@@ -248,6 +248,11 @@ RUN git config --global http.version HTTP/1.1 \
 # broken). The installed __version__ is the distribution's own version, so this
 # asserts both the import and that the patch survived into the installed tree.
 # The remaining assertions are what make the .git removal, the setup.cfg carrier.
+#
+# The flagcx assertion names the three artifacts `USE_FLAGCX=OFF` suppresses, not
+# a `flagcx` substring: upstream `main` gained a plain-Python
+# `triton/experimental/_flagcx_config.py` that is part of every wheel regardless
+# of the switch, and a substring match reads it as the switch having failed.
 RUN python3.12 -m pip install --no-cache-dir /wheels/*.whl \
     && python3.12 -c "\
 import glob, importlib.metadata as md, zipfile, flagtree, triton;\
@@ -258,6 +263,7 @@ print('OK', [u for u in urls if u.startswith('Source-Commit')]);\
 assert any(u.startswith('Source-Commit, https://github.com/flagos-ai/flagtree/commit/') for u in urls), urls;\
 assert not md.version('${FLAGTREE_WHEEL_NAME}').split('+', 1)[1:], md.version('${FLAGTREE_WHEEL_NAME}');\
 whl = glob.glob('/wheels/*.whl')[0];\
-stray = [n for n in zipfile.ZipFile(whl).namelist() if 'flagcx' in n.lower()];\
+names = zipfile.ZipFile(whl).namelist();\
+stray = [n for n in names if n.rsplit('/', 1)[-1] in ('flagcx_wrapper.py', 'libflagcx.so', 'libflagcx_device.bc')];\
 assert not stray, stray;\
-print('OK no flagcx in', whl)"
+print('OK no built flagcx in', whl)"
