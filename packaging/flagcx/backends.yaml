@@ -985,14 +985,21 @@ thead-ppu2.2.1:
   # 2.2.1 moved nccl out of the CUDA SDK into the vendor's pccl wrapper, so
   # CCL_HOME no longer equals DEVICE_HOME: nccl.h and libnccl.so live under
   # /usr/local/pccl/nccl_wrapper, while DEVICE_HOME still resolves to
-  # /usr/local/cuda (-> PPU_SDK/CUDA_SDK). ppu.mk derives CCL_LIB as
-  # $(CCL_HOME)/lib64 and setup.py forwards only CCL_HOME to make, so the base
-  # image carries a `lib64 -> lib` symlink in that wrapper — see
-  # base/thead-ppu2.2.1.
+  # /usr/local/cuda (-> PPU_SDK/CUDA_SDK). This is what a v0.14.x ref reads; the
+  # v0.15 ppu.mk talks pccl directly and is stated in wheel.make_env below.
   make_env:
     CCL_HOME: /usr/local/pccl/nccl_wrapper
     PLATFORM_EXTRA_SRCS: flagcx/adaptor/device_api/default_dev_api_backend.cc
   vendor_libs: [cudart, nccl]
-  assert: [/usr/local/cuda/include/cuda_runtime.h, /usr/local/pccl/nccl_wrapper/include/nccl.h]
+  # pccl.h is one of the files the v0.15 adaptor includes; it is in the pccl root
+  # and nowhere in the SDK's own include dir, so the build fails at the header
+  # without the wheel root below.
+  assert: [/usr/local/cuda/include/cuda_runtime.h, /usr/local/pccl/nccl_wrapper/include/nccl.h, /usr/local/pccl/include/pccl.h, /usr/local/pccl/lib/libpccl.so]
   deb: {enabled: false, default_for_vendor: true}
-  wheel: {enabled: true}
+  # v0.15's ppu.mk compiles against pccl itself (PCCL_HOME, pccl.h, libpccl),
+  # not the nccl wrapper the v0.14 refs use.
+  wheel:
+    enabled: true
+    make_env:
+      CCL_HOME: /usr/local/pccl
+      PLATFORM_EXTRA_SRCS: flagcx/adaptor/device_api/default_dev_api_backend.cc
