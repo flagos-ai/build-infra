@@ -27,11 +27,11 @@ deb has per-package names, `Provides:`, and apt's repo/suite; pip has none of th
 ## Why one wheel per backend
 
 - **The build cannot tell same-vendor backends apart, and that is not evidence that they agree.**
-  Every build-side field is identical across a vendor's backends: ascend's five rows differ in
+  Every build-side field is identical across a vendor's backends: ascend's rows differ in
   nothing at all (`make_flag`, `make_env`, `vendor_libs`, `assert`, `arch`, `glibc_floor`), and the
   other multi-backend vendors differ only in `deb`/`apt`/`glibc_floor`, which no build reads.
   Identical fields mean FlagCX has no knob for the difference — "cannot see it", not "the same".
-  (The five ascend rows *are* told apart, by the builder image they build in rather than by any
+  (The ascend rows *are* told apart, by the builder image they build in rather than by any
   FlagCX input: 9.2.1 is the first with a different python — 3.12, the runtime image's own, so the
   wheel tag separates it — and the first whose toolkit arrives as `Ascend-cann_…` instead of
   `Ascend-cann-toolkit_…`. Both state which environment the build runs in, not what it does.)
@@ -102,8 +102,9 @@ step would add), so its verification is the torch import (see
 `verify-flagcx-builder.sh`) rather than the `make` the nvidia rows run. ascend is the same shape on
 arm64: its vendor torch is `torch==<ver>+cpu` plus the `torch-npu` bridge, so `import torch` is
 pure-CPU and the SDK-floor proof is `import torch_npu`, which dlopens the CANN toolkit libs. One
-recipe (`Containerfile.builder-ascend`) serves all five rows because flagcx links only
-`-ltorch_npu -lascendcl -lhccl`. The toolkit alone does not ship those link-time presences —
+recipe (`Containerfile.builder-ascend`) serves the family because flagcx links only
+`-ltorch_npu -lascendcl -lhccl`; the two 8.5.0 rows are off the wheel channel until the
+adaptor stops calling APIs that SDK lacks. The toolkit alone does not ship those link-time presences —
 `libhccl.so` and the canonical `<hccl/hccl.h>` come in the chip ops package, which also wires the
 arch-rooted `lib64/devlib/include` links — so the recipe installs toolkit **plus** the ops package
 (no nnal/ATB: the import never reaches it), and the 910b/910c split reaches the builder as the ops

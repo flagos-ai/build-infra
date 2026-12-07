@@ -483,18 +483,16 @@ ascend-cann8.5.0:
   assert: [/usr/local/Ascend/ascend-toolkit/latest/include/hccl/hccl.h]
   deb: {enabled: true, default_for_vendor: false}
   rpm: {enabled: true, base_image: ascendai/cann}
-  wheel: {enabled: true}
-  # Self-contained ubuntu:22.04 builder: the wheel must link at most glibc 2.35
-  # for the bundle's physical 22.04 hosts, and the 24.04 runtime cannot produce
-  # that. The SDK (libascendcl/libhccl, max GLIBC_2.17) and torch (max
-  # GLIBC_2.28) are already 22.04-clean, so only the 24.04 build toolchain was
-  # the problem. libhccl.so and the canonical <hccl/hccl.h> ship in the ops
-  # package, which is chip-specific, so ops_product carries the chip token the
-  # recipe's ops installer filename needs (910b vs A3); sdk_version names the
-  # toolkit installer. The two rows of one CANN version still build the same
-  # wheel bytes — the wheel links the sonames only, never the ops binaries.
+  # Off the wheel channel: v0.15's cann_adaptor.cc calls
+  # aclrtMemGetAddressRange, which CANN 8.5.0's headers do not declare, so the
+  # build stops at the .cc rather than producing an artifact. The 0.14.1 wheel
+  # on the vendor index stays installable and is what the row's deps pin.
+  wheel: {enabled: false}
+  # Off with the wheel — the wheel is the builder's only consumer. The recipe
+  # and the reason it is a 22.04 one are stated on the 9.0.0 rows, which are
+  # the enabled users of the same containerfile.
   builder:
-    enabled: true
+    enabled: false
     containerfile: Containerfile.builder-ascend
     sdk_version: "8.5.0"
     toolkit_product: cann-toolkit
@@ -511,11 +509,13 @@ ascend-cann8.5.0-910c:
   assert: [/usr/local/Ascend/ascend-toolkit/latest/include/hccl/hccl.h]
   deb: {enabled: true, default_for_vendor: false}
   rpm: {enabled: true, base_image: ascendai/cann}
-  wheel: {enabled: true}
-  # Same 22.04 builder as the 910b row; ops_product is A3, the 910C ops chip
-  # token — the only per-row difference, and it names the ops installer.
+  # Same reason as the 910B row: CANN 8.5.0 has no aclrtMemGetAddressRange.
+  wheel: {enabled: false}
+  # Same 22.04 builder as the 910b row, off with it; ops_product is A3, the
+  # 910C ops chip token — the only per-row difference, and it names the ops
+  # installer.
   builder:
-    enabled: true
+    enabled: false
     containerfile: Containerfile.builder-ascend
     sdk_version: "8.5.0"
     toolkit_product: cann-toolkit
@@ -533,7 +533,15 @@ ascend-cann9.0.0:
   deb: {enabled: true, default_for_vendor: false}
   rpm: {enabled: true, base_image: ascendai/cann}
   wheel: {enabled: true}
-  # Same 22.04 builder as the 8.5.0 rows, for the same reason.
+  # Self-contained ubuntu:22.04 builder: the wheel must link at most glibc 2.35
+  # for the bundle's physical 22.04 hosts, and the 24.04 runtime cannot produce
+  # that. The SDK (libascendcl/libhccl, max GLIBC_2.17) and torch (max
+  # GLIBC_2.28) are already 22.04-clean, so only the 24.04 build toolchain was
+  # the problem. libhccl.so and the canonical <hccl/hccl.h> ship in the ops
+  # package, which is chip-specific, so ops_product carries the chip token the
+  # recipe's ops installer filename needs (910b vs A3); sdk_version names the
+  # toolkit installer. Two rows of one CANN version build the same wheel bytes —
+  # the wheel links the sonames only, never the ops binaries.
   builder:
     enabled: true
     containerfile: Containerfile.builder-ascend
