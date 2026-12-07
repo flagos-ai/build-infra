@@ -810,14 +810,20 @@ wheels:
     os: linux
     arch: linux_x86_64
 - name: fast_hadamard_transform
-  short_name: fast_hadamard_transform
+  short_name: FastHadamardTransform
   versions:
   - version: 1.1.0+fl.cu130.torch213
     pypi_index: flagos-pypi-nvidia
-    desc_zh: ''
-    desc_en: ''
-    notes: ''
-    notes_en: ''
+    desc_zh: 面向 NVIDIA CUDA 13.x 的 fast-hadamard-transform CUDA 算子安装包，提供可微的快速 Hadamard
+      变换，由上游 GitHub tag 源码编译。
+    desc_en: fast-hadamard-transform CUDA-operator wheel for NVIDIA CUDA 13.x, providing
+      a differentiable fast Hadamard transform; built from the upstream GitHub tag
+      archive.
+    notes: 由源码自行编译——PyPI 上只有 sdist 且不带 csrc/，无法编译；ABI 绑定 torch 2.13.0+cu130，本地标签 fl.cu130.torch213
+      标记这一组合，安装时请带上完整版本号。
+    notes_en: Source-built — PyPI serves only an sdist with no csrc/, which cannot
+      compile. ABI-bound to torch 2.13.0+cu130, and the +fl.cu130.torch213 local segment
+      names that pair, so install the full version.
     python: cp312
     os: linux
     arch: linux_x86_64
