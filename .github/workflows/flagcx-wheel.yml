@@ -231,6 +231,17 @@ jobs:
     steps:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # build-flagcx-wheel.sh runs `flagcx-config.py --check --channel wheel`,
+      # which parses every row's label through `packaging`; on a runner whose
+      # python3 lacks it the check reports one error per row and the build dies
+      # before docker is called. The wheel channel is the only one that reads
+      # `packaging` — the deb and builder checks do not — so no other line has
+      # this step.
+      - name: Install Python deps
+        run: |
+          mirror=$(grep "^mirror:" configs.yaml | sed 's/.*"\(.*\)"/\1/')
+          python3 -c "import yaml, packaging" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages --index-url "$mirror" pyyaml packaging
       - name: Check disk space
         shell: bash
         run: |
@@ -349,6 +360,14 @@ jobs:
     steps:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # verify-flagcx-wheel.sh reads the row's label back through
+      # flagcx-config.py, which parses it with `packaging`. Same host deps as
+      # the build job, for the same reason.
+      - name: Install Python deps
+        run: |
+          mirror=$(grep "^mirror:" configs.yaml | sed 's/.*"\(.*\)"/\1/')
+          python3 -c "import yaml, packaging" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages --index-url "$mirror" pyyaml packaging
       # A row whose build failed has no artifact, and that is the only signal
       # this job gets about which rows built. The failure stays on the build job.
       - name: Download the wheel
