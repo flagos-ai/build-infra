@@ -23,6 +23,12 @@ backend key：`ascend-cann8.5.0` / `ascend-cann9.0.0`（910B）以及各自的
   关闭，NPU 走自己的 paged attention。
 - flags 原文见 `.github/build-config.yml` `run.vendors.ascend`（raw 档是 5 个设备节点 +
   3 个宿主挂载，缺 `davinci_manager`/`devmm_svm`/`hisi_hdc` 或 driver/dcmi 挂载起不来）。
+- **hw114/hw115 的 docker daemon 挂 `10.6.212.42:3129` CONNECT 代理，`NO_PROXY` 必须含
+  `.baai.ac.cn`**：缺了它 harbor 绕公网代理，`docker pull` 会报
+  `net/http: TLS handshake timeout`（`/v2/` 和 `/service/token` 两处都出现过；2026-12-07
+  已给两台补上）。runner 进程自己的代理是另一个（`10.6.212.22:3128`，本来就带
+  `.baai.ac.cn`），**不要拿 runner 的 `NO_PROXY` 当 daemon 的依据**。改 drop-in 后需
+  `systemctl restart docker`：节点没开 live-restore，运行中的容器会全部停掉。
 
 ## 容器内环境（本厂商最容易误判的一条）
 
