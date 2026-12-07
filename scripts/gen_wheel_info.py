@@ -98,6 +98,12 @@ _OS_ARCH = {
 # at all, so `flagos-pypi-daily` never designates a row.
 _ADVERTISED_LANE = "flagos-pypi-hosted"
 
+# Lanes that never designate a catalog row: the dev lane, and a release cycle's
+# candidate lane, whose wheels are being tested, not released. Vendor lanes are
+# words, a digit-only name cannot be one.
+_NON_CATALOG_LANES = ("flagos-pypi-daily",)
+_CANDIDATE_LANE_RE = re.compile(r"flagos-pypi-\d+$")
+
 # Repacked upstream products: rebuilt for internal use, distributed only on the
 # vendor indexes, never a download the site offers.
 _REPACKED_PACKAGES = ("vllm", "sglang")
@@ -245,13 +251,14 @@ def _skip_reason(pkg: str, version: str, index: str) -> str | None:
 
     A repacked wheel is an upstream product rebuilt for internal use and is
     distributed only on the vendor indexes, so it is never a download the site
-    offers. Daily builds and wheels cut from a branch head have no release
-    identity; their version carries the commit or a ``.dev`` marker.
+    offers. Daily builds, release-cycle candidate lanes, and wheels cut from a
+    branch head have no release identity; the latter's version carries the
+    commit or a ``.dev`` marker.
     """
     if pkg in _REPACKED_PACKAGES:
         return "repacked wheels are internal, not catalogued"
-    if index == "flagos-pypi-daily":
-        return "daily builds are not catalogued"
+    if index in _NON_CATALOG_LANES or _CANDIDATE_LANE_RE.match(index):
+        return f"`{index}` is a scratch lane, not a release"
     if _BRANCH_HEAD_RE.search(version):
         return "branch-head builds are not catalogued"
     return None
