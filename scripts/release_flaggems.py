@@ -69,6 +69,18 @@ def _pypi_urls(cfg: dict) -> dict[str, str]:
     return urls
 
 
+def _repo_urls(cfg: dict, repos: list[str]) -> dict[str, str]:
+    """{repo: pypi_url} for repos named by the caller, on the pypi_base host.
+
+    The path for a lane that is not a vendor index — the release-cycle RC repo.
+    """
+    base = cfg.get("pypi_base", "")
+    if not base:
+        sys.exit("Error: configs.yaml carries no pypi_base")
+    head = base.rstrip("/").removesuffix("/simple").rsplit("/", 1)[0]
+    return {r: f"{head}/{r}/simple" for r in repos}
+
+
 # ── build-python ─────────────────────────────────────────────────────────────
 
 
@@ -101,11 +113,18 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
     when master sits on a freshly-pushed tag, the daily build produces a clean
     release version rather than a .dev stamp, so the daily index would otherwise
     lack that exact version until the next commit lands.
+
+    ``--repo`` replaces that whole set with the named repos — the release-cycle
+    candidate lane. Hosted and daily are replaced too.
     """
     cfg = _load_configs()
     urls = _pypi_urls(cfg)
+    # An RC goes to one named repo instead of the fleet, which keeps serving the
+    # release; a runtime rebuild would otherwise install the RC.
+    if args.repo:
+        urls = _repo_urls(cfg, args.repo)
     daily = cfg.get("pypi_daily")
-    if daily:
+    if daily and not args.repo:
         urls["daily"] = daily
     wheel = Path(args.wheel)
 
@@ -234,16 +253,21 @@ def cmd_upload_cpp(args: argparse.Namespace) -> None:
     """Push a cpp wheel to its vendor's PyPI."""
     cfg = _load_configs()
     vendor = args.backend.split("-", 1)[0]
-    url = _pypi_urls(cfg).get(vendor)
-    if not url:
-        sys.exit(f"Error: vendor '{vendor}' has no PyPI URL")
+    if args.repo:
+        urls = _repo_urls(cfg, args.repo)
+    else:
+        url = _pypi_urls(cfg).get(vendor)
+        if not url:
+            sys.exit(f"Error: vendor '{vendor}' has no PyPI URL")
+        urls = {vendor: url}
     wheel = Path(args.wheel)
-    print(f">>> uploading to {vendor}: {url}")
-    if args.dry_run:
-        print(f"    [dry-run] would upload {wheel.name} to {url}")
-        return
-    _twine_upload(wheel, url)
-    print(f"Uploaded to {vendor}.")
+    for name, url in urls.items():
+        print(f">>> uploading to {name}: {url}")
+        if args.dry_run:
+            print(f"    [dry-run] would upload {wheel.name} to {url}")
+            continue
+        _twine_upload(wheel, url)
+        print(f"  OK  {name}")
 
 
 # ── update-config ────────────────────────────────────────────────────────────
@@ -318,6 +342,9 @@ def main() -> None:
     # upload-python
     up = subs.add_parser("upload-python", help="Upload wheel to all vendor PyPIs")
     up.add_argument("wheel", help="Path to flag_gems-*.whl")
+    up.add_argument("--repo", action="append", default=[],
+                    help="publish to this Nexus repo instead of the vendor fan-out "
+                         "(repeatable; e.g. --repo flagos-pypi-230)")
     up.add_argument("--dry-run", action="store_true", help="Print without uploading")
     up.set_defaults(func=lambda a: cmd_upload_python(a))
 
@@ -334,6 +361,9 @@ def main() -> None:
     uc = subs.add_parser("upload-cpp", help="Upload cpp wheel to vendor PyPI")
     uc.add_argument("backend", help="Backend name, e.g. nvidia-cuda12.8")
     uc.add_argument("wheel", help="Path to flag_gems_cpp_*.whl")
+    uc.add_argument("--repo", action="append", default=[],
+                    help="publish to this Nexus repo instead of the vendor index "
+                         "(repeatable)")
     uc.add_argument("--dry-run", action="store_true", help="Print without uploading")
     uc.set_defaults(func=lambda a: cmd_upload_cpp(a))
 

@@ -34,6 +34,10 @@ on:
         description: 'skip cpp operator wheel build + upload'
         type: boolean
         default: false
+      pypi_repo:
+        description: 'Publish into this Nexus repo INSTEAD of the vendor fleet (e.g. flagos-pypi-230 for the release-cycle RC). Blank = every vendor index + hosted + daily, and configs.yaml flaggems: is bumped.'
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -74,18 +78,27 @@ jobs:
       - name: Build wheel
         run: python3 scripts/release_flaggems.py build-python --ref "$FLAGGEMS_REF"
       - name: Upload to all vendor PyPIs
+        env:
+          PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           wheel=$(ls -t wheels/flag_gems-*.whl 2>/dev/null | head -1)
-          python3 scripts/release_flaggems.py upload-python "$wheel"
+          repo_args=()
+          [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
+          python3 scripts/release_flaggems.py upload-python "$wheel" "${repo_args[@]}"
       - name: Record the publish events in the manifest
+        env:
+          PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          # One line per lane the upload above reached. That set is what
-          # scripts/release_flaggems.py itself uploads to — every vendor in
-          # configs.yaml plus the daily index — so it is asked of that module
-          # rather than listed here, and the two cannot drift.
-          mapfile -t lanes < <(python3 - <<'PY'
+          if [ -n "${PYPI_REPO}" ]; then
+            lanes=("${PYPI_REPO}")
+          else
+            # One line per lane the upload above reached. That set is what
+            # scripts/release_flaggems.py itself uploads to — every vendor in
+            # configs.yaml plus the daily index — so it is asked of that module
+            # rather than listed here, and the two cannot drift.
+            mapfile -t lanes < <(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
           from release_flaggems import _load_configs, _pypi_urls
@@ -96,7 +109,8 @@ jobs:
           for u in urls:
               print(u.rstrip("/").removesuffix("/simple").rsplit("/", 1)[-1])
           PY
-          )
+            )
+          fi
           echo ">>> publish lanes: ${lanes[*]}"
           # The distribution name is the wheel's own, read off the file, and
           # the version is spelled in the filename too — the record reads it.
@@ -168,23 +182,31 @@ jobs:
             --ref "$FLAGGEMS_REF" --runtime-image "$RUNTIME_IMAGE" --outdir wheels-cpp
 
       - name: Upload cpp wheel to vendor PyPI
+        env:
+          PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           wheel=$(ls -t wheels-cpp/flag_gems_cpp_*.whl 2>/dev/null | head -1)
-          python3 scripts/release_flaggems.py upload-cpp "$BACKEND" "$wheel"
+          repo_args=()
+          [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
+          python3 scripts/release_flaggems.py upload-cpp "$BACKEND" "$wheel" "${repo_args[@]}"
 
       - name: Record the publish event in the manifest
+        env:
+          PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
           # Same lane derivation as upload-cpp: the vendor is the backend's
-          # first segment, and its index is flagos-pypi-<vendor>.
+          # first segment, and its index is flagos-pypi-<vendor>. A named repo
+          # replaces that, exactly as the upload did.
           vendor="${BACKEND%%-*}"
+          lane="${PYPI_REPO:-flagos-pypi-${vendor}}"
           for w in wheels-cpp/*.whl; do
             # One distribution per cmake backend, suffixed into the wheel name
             # (flag_gems_cpp_cuda / _npu / _musa); the catalog name is the
             # wheel's own stem, as for the other packages here.
             printf '%s\t%s\t%s\t%s\n' "$(basename "$w" | cut -d- -f1)" "" \
-              "flagos-pypi-${vendor}" "$(basename "$w")" >> .wheel-info/manifest.tsv
+              "${lane}" "$(basename "$w")" >> .wheel-info/manifest.tsv
           done
       - name: Upload the wheel-info manifest
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -196,7 +218,8 @@ jobs:
   # ── update configs.yaml ──────────────────────────────────────────────
   update-config:
     needs: [python-wheel, cpp-wheels]
-    if: always() && needs.python-wheel.result == 'success' && needs.cpp-wheels.result == 'success'
+    # A named repo means an RC: it must not move the stack's flaggems pin.
+    if: ${{ always() && needs.python-wheel.result == 'success' && needs.cpp-wheels.result == 'success' && inputs.pypi_repo == '' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
