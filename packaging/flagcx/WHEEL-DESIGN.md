@@ -22,7 +22,7 @@ deb has per-package names, `Provides:`, and apt's repo/suite; pip has none of th
 | Chip variants | No wheel variant per chip (910B/910C) — the chip is not a build input |
 | Version label | PEP 440 local version label, derived from the backend key minus its `{vendor}-` prefix |
 | Install contract | Exact pin only (`==`). A `>=` range is satisfied by every variant |
-| Upload target | `flagos-pypi-{vendor}` (`configs.yaml:148`) — index per vendor, artifacts per backend |
+| Upload target | `flagos-pypi-{vendor}` (`configs.yaml:148`) — index per vendor, artifacts per backend. A `pypi_repo` input replaces it with one named lane, for the release-cycle RC (`flagos-pypi-230`) |
 
 ## Why one wheel per backend
 
