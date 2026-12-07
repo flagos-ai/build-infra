@@ -190,11 +190,11 @@
 
 ## 已接入与未接入
 
-已接入，共 12 个 workflow：`flagcx-wheel`、`flaggems-release`（python 与 cpp
+已接入，共 13 个 workflow：`flagcx-wheel`、`flaggems-release`（python 与 cpp
 两条构建线）、`te-fl-release`、`flash-attn-wheel`、`flaglibs-wheel`、`vllm-wheel`、
 `vllm-plugin-wheel`、`sglang-wheel`（build 与 shim 两个作业）、
 `sglang-plugin-wheel`、`megatron-wheel`、`flagos-compressor-wheel`、
-`transformer-engine-nvidia-wheel`。
+`transformer-engine-nvidia-wheel`、`fast-hadamard-transform-wheel`。
 
 未接入，且属于有意为之：
 
