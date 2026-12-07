@@ -37,13 +37,11 @@ name: FlagCX Builder
 # `-devel` tag ships any clang/llvm, so the LLVM 22 pin is unavoidable on any
 # base.
 #
-# VERIFICATION IS A STEP AND NOT A JOB, unlike flagcx-wheel.yml. The two lines
-# verify different things and only one of them can travel: the wheel is a file,
-# so the verify job can download it onto another runner and install it into a
-# fresh container, while a builder image is tens of GB and cannot be uploaded at
-# all. Verification therefore runs in the job that has the image, and still gates
-# the push — which is the property that matters, that no unverified image reaches
-# the registry. What it asserts is the row's own acceptance test in
+# VERIFICATION IS A STEP AND NOT A JOB because the image cannot travel: a
+# builder image is tens of GB and cannot be uploaded to another job at all, so
+# the check runs in the job that has the image, and still gates the push — which
+# is the property that matters, that no unverified image reaches the registry.
+# What it asserts is the row's own acceptance test in
 # packaging/flagcx/verify/verify-flagcx-builder.sh: compile that row's device
 # bitcode, at that row's arch and comm-traits branch, inside the built image —
 # or, on a vendor row (which publishes no bitcode), import the pinned torch
