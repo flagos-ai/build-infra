@@ -73,6 +73,10 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-07 04:57:59*
+
+- Adds `torchada==0.1.117`.
+
 *2026-11-15 10:01:14*
 
 - First mthreads 5.3.0 runtime image: the MUSA 5.3.0 base plus the python

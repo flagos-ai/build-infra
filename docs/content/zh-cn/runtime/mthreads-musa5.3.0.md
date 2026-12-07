@@ -95,6 +95,10 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-07 04:57:59*
+
+- 新增 `torchada==0.1.117`。
+
 *2026-11-15 10:01:14*
 
 - 首个 mthreads 5.3.0 runtime 镜像：MUSA 5.3.0 base 之上加 python 3.12 venv、
