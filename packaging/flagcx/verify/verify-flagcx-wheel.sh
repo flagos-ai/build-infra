@@ -22,7 +22,7 @@
 #
 # Usage:
 #   verify-flagcx-wheel.sh --wheel dist/*.whl
-#   verify-flagcx-wheel.sh --index-url "$matrix.flagos_pypi" --pin "$WHEEL_PIN" \
+#   verify-flagcx-wheel.sh --index-url "$matrix.pypi_index_url" --pin "$WHEEL_PIN" \
 #       --expect-sha256 "$WHEEL_SHA256"
 #
 # Options:
@@ -180,10 +180,6 @@ else
 fi
 [[ -n "$IMAGE" ]] \
     || fail "$KEY: its matrix row names no $MODE image, so there is nothing to verify in"
-if [[ -n "$OPT_INDEX_URL" ]]; then
-    [[ "$OPT_INDEX_URL" == "$WHEEL_INDEX_URL" ]] \
-        || fail "--index-url $OPT_INDEX_URL is not this row's index ($WHEEL_INDEX_URL)"
-fi
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE"
 

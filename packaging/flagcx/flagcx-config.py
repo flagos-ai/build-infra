@@ -123,7 +123,7 @@ WHEEL_BUILD_INPUT_FIELDS = (
     "name", "version", "builder_image", "arch", "python_version",
     "wheel_version_suffix", "wheel_local_version", "wheel_python_tag",
     "wheel_torch_backend", "wheel_adaptor", "wheel_make_env", "wheel_cuda_path",
-    "wheel_index_url", "wheel_assert",
+    "wheel_assert",
     "bitcode_arch", "bitcode_adaptor_flag",
 )
 
@@ -611,7 +611,6 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             entry["wheel_cuda_path"] = (spec.get("wheel") or {}).get(
                 "cuda_path"
             ) or (spec.get("make_env") or {}).get("DEVICE_HOME", "")
-            entry["wheel_index_url"] = entry.get("flagos_pypi", "")
             entry["wheel_assert"] = " ".join(spec.get("assert") or [])
             # The row's device bitcode, empty on the rows that carry none —
             # the same pair the builder channel states, read here to compile it.

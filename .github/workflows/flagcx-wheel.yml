@@ -55,12 +55,11 @@ name: FlagCX Wheel
 # not a tag is what the verification case is. What it refuses is publishing a
 # wheel under a name nothing can derive or state.
 #
-# `pypi_repo` is derived from the matrix row and is deliberately NOT an input
-# (megatron-wheel.yml, sglang-wheel.yml and vllm-plugin-wheel.yml all expose
-# one): expanding the row's name into a vendor is the only thing that names an
-# index here, so no input can reach another vendor's index, and the read-back
-# step reads the same row's `flagos_pypi` — the build row and the read-back
-# index cannot diverge.
+# `pypi_repo` is resolved in set-matrix into `pypi_index_url`, which the publish,
+# record and read-back steps all read, so the build row and the read-back index
+# cannot diverge. Blank, it is the row's vendor index (`flagos-pypi-<vendor>`);
+# set, it replaces that with the named repo — the release-cycle RC case
+# (`flagos-pypi-230`).
 #
 # `verify` is a job and not a step of the build because the wheel has to install
 # from the file alone, into a container in the state a user gets: the build tree
@@ -99,6 +98,10 @@ on:
         description: 'install the wheel from the built image before publishing'
         type: boolean
         default: true
+      pypi_repo:
+        description: 'Publish into this Nexus repo INSTEAD of the row''s vendor index (e.g. flagos-pypi-230 for the release-cycle RC). Blank = flagos-pypi-<vendor>, derived from the matrix row.'
+        type: string
+        default: ''
       publish:
         description: 'push the verified wheel to the vendor PyPI (requires verify and wheel_version)'
         type: boolean
@@ -202,6 +205,19 @@ jobs:
               wheel-matrix.json > wheel-matrix.pin.json
           fi
           mv wheel-matrix.pin.json wheel-matrix.json
+          # The publish target, resolved once: a named repo replaces the row's
+          # vendor index on the same Nexus root. Publish, record and read-back
+          # all read this field, so the three cannot diverge.
+          if [ -n "${{ inputs.pypi_repo }}" ]; then
+            jq --arg repo "${{ inputs.pypi_repo }}" \
+              '.include |= map(.pypi_index_url = (.flagos_pypi | sub("/[^/]+/simple$"; "/" + $repo + "/simple")))' \
+              wheel-matrix.json > wheel-matrix.target.json
+            mv wheel-matrix.target.json wheel-matrix.json
+          else
+            jq '.include |= map(.pypi_index_url = .flagos_pypi)' \
+              wheel-matrix.json > wheel-matrix.target.json
+            mv wheel-matrix.target.json wheel-matrix.json
+          fi
           cat wheel-matrix.json
           echo "matrix=$(jq -c . wheel-matrix.json)" >> "$GITHUB_OUTPUT"
 
@@ -392,7 +408,9 @@ jobs:
           # under twenty names is one dispatch rather than twenty.
           EXPECTED_PIN: ${{ matrix.wheel_pin }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
-          INDEX_URL: ${{ matrix.flagos_pypi }}
+          # Resolved in set-matrix: the row's vendor index, or the named repo
+          # when the dispatch asked for one.
+          INDEX_URL: ${{ matrix.pypi_index_url }}
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
           set -euo pipefail
@@ -401,30 +419,16 @@ jobs:
             exit 1
           fi
           : "${EXPECTED_PIN:?set-matrix derives the pin a publish names}"
-          # The index is derived from the matrix row, never from an input: no
-          # input can reach another vendor's index, and the read-back step reads
-          # the same row's flagos_pypi. The matrix placeholder cannot be
-          # substituted inside a bash parameter expansion: a bare
-          # "${matrix.name%%-*}" reaches bash unexpanded and dies with "bad
-          # substitution" (megatron-wheel.yml had exactly that). Expand into a
-          # local var first. (Spelled without the placeholder syntax here on
-          # purpose: a run block is a YAML block scalar, so this line is
-          # content, and the expression scanner reads it.)
-          matrix_name="${{ matrix.name }}"
-          vendor="${matrix_name%%-*}"
-          case "$vendor" in
-            amd|nvidia|hygon|metax|mthreads|enflame|cambricon|ascend|iluvatar|sunrise|tsingmicro|kunlunxin|thead) ;;
-            *)
-              echo "::error::no vendor PyPI for '${vendor}' (the build-infra vendor of ${matrix_name})"
-              exit 1
-              ;;
-          esac
+          # The index is one field resolved in set-matrix, never re-derived here:
+          # the publish, record and read-back steps read the same one. The repo
+          # name is its last path segment.
+          pypi_repo="${INDEX_URL%/simple}"
+          pypi_repo="${pypi_repo##*/}"
           # The Nexus the row's own nodes reach, not the public name: the 910C
           # runners cannot resolve it (build-config.yml nexus_overrides), and
           # the matrix row already carries the rewritten value — the same one
           # the build and the read-back use.
-          : "${INDEX_URL:?the matrix row carries no flagos_pypi}"
-          pypi_repo="flagos-pypi-${vendor}"
+          : "${INDEX_URL:?the matrix row carries no pypi_index_url}"
           # A container inherits resolv.conf, not the node's /etc/hosts.
           ADD_HOST=()
           hostname="${INDEX_URL#*//}"
@@ -498,10 +502,9 @@ jobs:
         run: |
           set -euo pipefail
           : "${WHEEL_PIN:?the publish step recorded no pin}"
-          # The index is the row's own (`flagos_pypi`), the same one the
-          # read-back step below verifies against — never a second spelling of
-          # it, and never a value re-derived from the vendor name.
-          index=$(basename "$(dirname "${{ matrix.flagos_pypi }}")")
+          # The index is the one publish used, resolved in set-matrix — never a
+          # second spelling of it, and never re-derived from the vendor name.
+          index=$(basename "$(dirname "${{ matrix.pypi_index_url }}")")
           mkdir -p .wheel-info
           for w in packaging/flagcx/dist/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "flagcx" "${WHEEL_PIN}" "${index}" \
@@ -527,8 +530,8 @@ jobs:
         if: ${{ inputs.publish && steps.download.outcome == 'success' }}
         env:
           MATRIX_NAME: ${{ matrix.name }}
-          # The row's own index, not a second spelling of it.
-          FLAGOS_PYPI: ${{ matrix.flagos_pypi }}
+          # The resolved index, not a second spelling of it.
+          FLAGOS_PYPI: ${{ matrix.pypi_index_url }}
         run: |
           set -euo pipefail
           : "${WHEEL_PIN:?the publish step recorded no pin}"
