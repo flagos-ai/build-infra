@@ -13,6 +13,7 @@ megatron-core（Megatron-LM-FL fork）应用镜像（`megatron_training0.17.1` /
 | [megatron-0.17.1/decisions.md](megatron-0.17.1/decisions.md) | 自动化边界、风险痛点、ADR |
 | [megatron-0.17.1/report-builder.md](megatron-0.17.1/report-builder.md) | wheel 构建报告（`builder/` 产出） |
 | [megatron-0.18.2/index.md](megatron-0.18.2/index.md) | 0.18.2 版验证报告入口（与 0.17.1 分开追踪） |
+| [transformer-engine-availability.md](transformer-engine-availability.md) | 各后端 `transformer_engine` 的可用性横向对比（厂商版本、cp tag、阻塞点）；不随 megatron 版本变化 |
 
 ## 各版本目录结构
 
