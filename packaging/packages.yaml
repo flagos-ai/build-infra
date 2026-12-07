@@ -108,9 +108,18 @@ wheels:
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
-    notes: 适用于 MUSA 4.3.x 和 MUSA 5.2.x 环境
-    notes_en: For MUSA 4.3.x and MUSA 5.2.x environments.
+    notes: 适用于 MUSA 5.2.x 环境。
+    notes_en: For MUSA 5.2.x environments.
     python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.7.0+mthreads3.6
+    pypi_index: flagos-pypi-mthreads
+    desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
+    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。
+    notes_en: For MUSA 5.3.x environments (python 3.12).
+    python: cp312
     os: linux
     arch: linux_x86_64
   - version: 0.7.0+ppu3.6
