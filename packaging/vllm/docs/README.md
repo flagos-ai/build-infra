@@ -13,6 +13,7 @@ vLLM 各版本 repack（empty 构建 + `+flagos` + 单步安装）的验证记�
 | [handoffs/](handoffs/) | 交给厂商/上游的根因报告（每份一个缺陷） |
 | [ascend-vllm-0.24.0.md](handoffs/ascend-vllm-0.24.0.md) | 910B app 镜像交付说明（2.1.2 那一版的实测启动命令与检查点） |
 | [sunrise-vllm-0.20.2.md](handoffs/sunrise-vllm-0.20.2.md) | PTPU app 镜像交付说明；含 FlagTree 解码挂死的回退与注意事项 |
+| [kunlunxin-vllm032-xtorch-ops-missing.md](handoffs/kunlunxin-vllm032-xtorch-ops-missing.md) | 昆仑芯厂商包更名（`xtorch_ops` → `xflashinfer_ops`）与 vllm-plugin-FL 0.5.0 的错配：0.32.0 serve 起不来的复现步骤与待回传证据 |
 
 **本目录是 vllm repack 的唯一事实源。** 记录、进度、开放 PR 一律写在这里，
 不另设 memory 文件 —— 2026-08-03 曾因 memory 副本与文档分叉而误导判断。
