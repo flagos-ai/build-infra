@@ -61,15 +61,15 @@ name: FlagCX Wheel
 # set, it replaces that with the named repo — the release-cycle RC case
 # (`flagos-pypi-230`).
 #
-# `verify` is a job and not a step of the build because the wheel has to install
-# from the file alone, into a container in the state a user gets: the build tree
-# proves nothing about the artifact being self-contained. Publishing is a step
-# of `verify` for the same reason flagcx-deb.yml puts it there — the index is the
-# only path to a user's `pip install`, so an unverified wheel must not reach it.
-# `verify: false` therefore publishes nothing, and set-matrix refuses that
-# combination rather than letting it read as a successful dispatch. The read-back
-# step after the upload proves the index serves the same bytes (sha256) and not
-# merely the same file name.
+# BUILD, VERIFY, PUBLISH ARE STEPS OF ONE JOB PER ROW. They used to be separate
+# jobs over the whole matrix, so one build queued behind an offline runner held
+# every other row's verify and publish. Now a bad row costs only itself, and a
+# cycle is finished row by row (`backend=<key>`): a row whose runner is offline
+# still keeps the run — and the single catalog record after it — from closing.
+#
+# Verification installs from the FILE into a fresh container, because the build
+# tree proves nothing about the artifact standing alone; publishing is gated on
+# it, and the read-back proves the index serves the same bytes (sha256).
 #
 # There is no `twine check`: nothing in this repo uses it, and the version
 # assertions the build script makes on the host are strictly stronger — they run
@@ -142,10 +142,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Publishing is a step of the verify job, so asking for both at once
-          # would publish nothing while looking like it did.
+          # Publishing follows verification in the same row's job, so asking for
+          # both at once would publish nothing while looking like it did.
           if [[ "${{ inputs.publish }}" == "true" && "${{ inputs.verify }}" != "true" ]]; then
-            echo "::error::publish=true requires verify -- publication is a step of the verify job"
+            echo "::error::publish=true requires verify -- a row publishes only what it verified"
             exit 1
           fi
           # The ref decides the version the artifact carries, so an inherited
@@ -342,62 +342,12 @@ jobs:
           name: flagcx-wheel-${{ matrix.name }}
           path: packaging/flagcx/dist/*.whl
           if-no-files-found: error
-      - name: Remove the build image
-        if: ${{ always() }}
-        # Same tag scheme the deb line's script uses (flagcx-deb:<key>). `|| true`
-        # so a differently-named tag cannot turn a finished build into a failure.
-        run: docker rmi "flagcx-wheel:${{ matrix.name }}" 2>/dev/null || true
-
-  verify:
-    needs: [set-matrix, build]
-    # A failed build in one row must not cancel verification of the rows that
-    # built; `always()` on the job, and the download below decides per row.
-    if: ${{ !cancelled() && inputs.verify && needs.set-matrix.result == 'success' }}
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
-    runs-on: ${{ fromJSON(matrix.runson) }}
-    steps:
-      - name: Checkout build-infra
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # verify-flagcx-wheel.sh reads the row's label back through
-      # flagcx-config.py, which parses it with `packaging`. Same host deps as
-      # the build job, for the same reason.
-      - name: Install Python deps
-        run: |
-          mirror=$(grep "^mirror:" configs.yaml | sed 's/.*"\(.*\)"/\1/')
-          python3 -c "import yaml, packaging" 2>/dev/null \
-            || python3 -m pip install --user --break-system-packages --index-url "$mirror" pyyaml packaging
-      # A row whose build failed has no artifact, and that is the only signal
-      # this job gets about which rows built. The failure stays on the build job.
-      - name: Download the wheel
-        id: download
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: flagcx-wheel-${{ matrix.name }}
-          path: packaging/flagcx/dist
-      - if: steps.download.outcome == 'failure'
-        run: |
-          echo "::warning::${{ matrix.name }} built no wheel, so there is nothing to verify"
-      - name: Pull the builder image
-        if: steps.download.outcome == 'success'
-        run: |
-          docker pull "${{ matrix.builder_image }}" \
-            || { echo "::error::Failed to pull ${{ matrix.builder_image }}"; exit 1; }
-      # Not gated on `publish`: the point of this step is to refuse an artifact
-      # that does not stand on its own, and that is worth knowing whether or not
-      # anyone intends to publish it. Installing from the FILE (no index) is what
-      # makes it the wheel-line counterpart of flagcx-deb.yml's `full` mode.
-      #
-      # The BUILDER image on purpose: it is the only environment that exists at
-      # this point. The runtime that will carry this wheel pins it, so the runtime
-      # cannot be built until this wheel is published — verifying there would be
-      # the circle. What this stage proves is that the artifact installs, imports
-      # and carries its payload; whether it loads in the delivered set is the
-      # runtime line's `verify-runtime.py`, which is where that question belongs.
+      # Not gated on `publish`: an artifact that cannot stand on its own is worth
+      # knowing about either way. Runs in the builder because the runtime that
+      # carries this wheel pins it, so it cannot exist yet; the delivered set is
+      # `verify-runtime.py`'s question, after that image is built.
       - name: Verify the wheel from the file
-        if: steps.download.outcome == 'success'
+        if: ${{ inputs.verify }}
         env:
           MATRIX_NAME: ${{ matrix.name }}
         run: |
@@ -410,7 +360,7 @@ jobs:
       # no Requires-Dist at all, so a clean run here is nearly vacuous — which is
       # the fact being asserted. The event worth a failure is the day one appears.
       - name: Audit the wheel dependencies
-        if: steps.download.outcome == 'success'
+        if: ${{ inputs.verify }}
         run: |
           set -euo pipefail
           python3 packaging/script/audit-deps.py \
@@ -419,16 +369,13 @@ jobs:
             --watch numpy==1.26.4 \
             packaging/flagcx/dist/*.whl
       - name: Publish to the vendor PyPI
-        if: ${{ inputs.publish && steps.download.outcome == 'success' }}
+        if: ${{ inputs.publish }}
         env:
           MATRIX_NAME: ${{ matrix.name }}
-          # Derived in set-matrix, where the ref is known. For a tag build it is
-          # `<the tag's version>+<this row's label>`, so twenty rows publishing
-          # under twenty names is one dispatch rather than twenty.
+          # Derived in set-matrix, where the ref is known.
           EXPECTED_PIN: ${{ matrix.wheel_pin }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
-          # Resolved in set-matrix: the row's vendor index, or the named repo
-          # when the dispatch asked for one.
+          # The row's vendor index, or the named repo when one was asked for.
           INDEX_URL: ${{ matrix.pypi_index_url }}
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
@@ -438,9 +385,8 @@ jobs:
             exit 1
           fi
           : "${EXPECTED_PIN:?set-matrix derives the pin a publish names}"
-          # The index is one field resolved in set-matrix, never re-derived here:
-          # the publish, record and read-back steps read the same one. The repo
-          # name is its last path segment.
+          # Read off INDEX_URL, never re-spelled: publish, manifest and read-back
+          # all take the index from this one field.
           pypi_repo="${INDEX_URL%/simple}"
           pypi_repo="${pypi_repo##*/}"
           # The Nexus the row's own nodes reach, not the public name: the 910C
@@ -517,7 +463,7 @@ jobs:
       # The catalog version is the pin this workflow already validated
       # (0.14.0+<row label>), and the filename carries it too.
       - name: Record the publish event in the manifest
-        if: ${{ inputs.publish && steps.download.outcome == 'success' }}
+        if: ${{ inputs.publish }}
         run: |
           set -euo pipefail
           : "${WHEEL_PIN:?the publish step recorded no pin}"
@@ -531,7 +477,7 @@ jobs:
           done
 
       - name: Upload the wheel-info manifest
-        if: ${{ inputs.publish && steps.download.outcome == 'success' }}
+        if: ${{ inputs.publish }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: wheel-info-manifest-${{ matrix.name }}
@@ -546,7 +492,7 @@ jobs:
       # verify_runtime.py imports flagcx on every row whose deps pin it, after the
       # runtime image is built.
       - name: Verify the wheel installs from the index
-        if: ${{ inputs.publish && steps.download.outcome == 'success' }}
+        if: ${{ inputs.publish }}
         env:
           MATRIX_NAME: ${{ matrix.name }}
           # The resolved index, not a second spelling of it.
@@ -560,16 +506,21 @@ jobs:
             --pin "${WHEEL_PIN}" \
             --expect-sha256 "${WHEEL_SHA256}" \
             ${{ inputs.bitcode == false && '--no-bitcode' || '' }}
+      # Last, because every check above runs in this image and would pay for the
+      # pull twice if it were removed earlier. `|| true` so a differently-named
+      # tag cannot turn a finished row into a failure.
+      - name: Remove the build image
+        if: ${{ always() }}
+        # Same tag scheme the deb line's script uses (flagcx-deb:<key>).
+        run: docker rmi "flagcx-wheel:${{ matrix.name }}" 2>/dev/null || true
 
   # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # see record-wheel-info.yml. One job for the whole matrix because one
+  # committer per run is what keeps the fan-out from racing on packages.yaml.
   record-wheel-info:
-    needs: verify
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    needs: build
+    # always(): a failed row must not keep the rows that did publish out of the
+    # catalog, and the gate keeps this off a run that published nothing.
     if: ${{ always() && inputs.publish && !cancelled() }}
     permissions:
       contents: write

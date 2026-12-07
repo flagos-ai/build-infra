@@ -178,9 +178,10 @@ measurement. A consumer that wants only the bitcode can locate the package with
 Enablement is a field per row in `backends.yaml` (`wheel.enabled`) — off today on the two 8.5.0
 rows, whose SDK lacks an API the v0.15 adaptor calls — so the two columns here are what has
 actually run, and they answer different questions. **Built + verified** is the wheel installed from
-the file alone into a container of the row's runtime image,
-on the row's own node, by the CI verify job unless the entry says otherwise. **Published** is the
-pin the vendor index serves, which is the only column a user's `pip install` can see.
+the file alone into a container of the row's builder image,
+on the row's own node, by the same CI job that built it unless the entry says otherwise.
+**Published** is the pin the vendor index serves, which is the only column a user's `pip install`
+can see.
 
 Every published pin is a build off the release tag `v0.14.1` — the version string carries no
 `.dev<distance>`, which is what says the build sat on the tag itself.
