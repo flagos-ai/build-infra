@@ -26,6 +26,7 @@ tags:
     reason_zh: |-
       - 新增 `torchada==0.1.117`。
     upstream_prs: []
+    date: '2026-12-07T05:03:30.778Z'
   - reason: >-
       Rebuild to ship the current in-image helper script: the `compiler`
       script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR`
