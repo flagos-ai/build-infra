@@ -62,8 +62,11 @@ backend key：`hygon-dtk26.04` / `hygon-dtk26.10`。芯片在代码里叫 **DCU*
   根因与复现见 `packaging/vllm/docs/handoffs/hygon-triton-3.7.0-dtk2610-defects.md`。
   DTK 26.04 的 3.5.1 无 `hcu` 后端，不命中。
 - FlagCX 侧：hygon 的适配族名是 **`du`** 而不是 `hygon`（决定 `Provides: libflagcx-<vendor>`）；
-  DTK 不导出 `CUDA_PATH`，`DEVICE_HOME`/`CCL_HOME` 必须显式钉；`libnccl.so` 是指向
-  `librccl.so.1.0` 的软链，二进制 NEED 的是 `librccl.so.1`。
+  DTK 不导出 `CUDA_PATH`，`DEVICE_HOME`/`CCL_HOME` 必须显式钉。两个根要分开：
+  `/opt/dtk/cuda/cuda-12` 是 CUDA 兼容子树的 `nvcc`+`lib64`+`nccl.h`，v0.14.x 的 du.mk 用它；
+  `/opt/dtk` 是 HIP 根（`bin/hipcc`、`include/hip`、`include/rccl`、`lib/librccl.so`），v0.15+
+  的 du.mk 用它。torch 扩展的 `-lcuda`/`-lcudart` 只在兼容子树里，所以 `CUDA_PATH` 始终指兼容子树。
+  `libnccl.so` 是指向 `librccl.so.1.0` 的软链，二进制 NEED 的是 `librccl.so.1`。
 
 ## 指针
 

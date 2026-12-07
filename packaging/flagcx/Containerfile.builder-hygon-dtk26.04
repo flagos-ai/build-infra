@@ -15,7 +15,7 @@
 # FlagCX build-toolchain image for the hygon-dtk26.04 wheel: the vendor-SDK twin
 # of Containerfile.builder, self-contained on ubuntu:22.04 so the wheel's glibc
 # floor is 2.35 and it installs on the bundle's physical 22.04 hosts. No
-# clang/LLVM/NCCL/bitcode — du.mk compiles .cu through DTK's own nvcc.
+# clang/LLVM/NCCL/bitcode — du.mk compiles .hip through DTK's own hipcc.
 
 FROM ubuntu:22.04
 
@@ -52,7 +52,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # dtk_llvm (aillvm) is deliberately not installed: it serves hipcc/amdgpu JIT,
-# and the du build compiles .cu through DTK's nvcc.
+# and the du build compiles .hip through DTK's hipcc.
 ARG SDK_PACKAGE=DTK-26.04-Ubuntu22.04-x86_64.tar.gz
 RUN set -eux; \
     curl -fsSL --retry 5 --connect-timeout 15 -o /dtk.tar.gz \
