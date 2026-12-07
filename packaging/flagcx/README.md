@@ -175,9 +175,10 @@ measurement. A consumer that wants only the bitcode can locate the package with
 
 ### State
 
-Enablement is a field per row in `backends.yaml` (`wheel.enabled`), and all twenty-five rows carry
-it — so the two columns here are what has actually run, and they answer different questions. **Built
-+ verified** is the wheel installed from the file alone into a container of the row's runtime image,
+Enablement is a field per row in `backends.yaml` (`wheel.enabled`) — off today on the two 8.5.0
+rows, whose SDK lacks an API the v0.15 adaptor calls — so the two columns here are what has
+actually run, and they answer different questions. **Built + verified** is the wheel installed from
+the file alone into a container of the row's runtime image,
 on the row's own node, by the CI verify job unless the entry says otherwise. **Published** is the
 pin the vendor index serves, which is the only column a user's `pip install` can see.
 
