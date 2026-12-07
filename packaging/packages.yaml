@@ -936,7 +936,7 @@ debs:
   - version: 0.7.0+triton3.6
     apt_repo: flagos-apt-ubuntu24.04
     binary_pkg: python3-flagtree-nvidia
-    pkg_version: 0.7.0-1
+    pkg_version: 0.7.0-2+ubuntu24.04
     desc_zh: 面向通用 GPU 的 FlagTree 编译器 DEB 安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler DEB package for generic GPUs, built against Triton
       3.6.
@@ -1012,7 +1012,7 @@ rpms:
   - version: 0.7.0+triton3.6
     yum_repo: flagos-yum-openeuler24.03
     binary_pkg: python3-flagtree-nvidia
-    pkg_version: 0.7.0-1.oe2403
+    pkg_version: 0.7.0-2.oe2403
     desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
       3.6.
@@ -1023,7 +1023,7 @@ rpms:
   - version: 0.7.0+triton3.6
     yum_repo: flagos-yum-fedora43
     binary_pkg: python3-flagtree-nvidia
-    pkg_version: 0.7.0-1.fc43
+    pkg_version: 0.7.0-2.fc43
     desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
       3.6.

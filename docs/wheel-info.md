@@ -124,11 +124,11 @@
 `BASE = https://resource.flagos.net/repository` 按固定规则拼出单包直链：
 
 - `debs:` 直链模板为 `{BASE}/{apt_repo}/pool/{binary_pkg首字母}/{binary_pkg}/{binary_pkg}_{pkg_version}_{arch}.deb`。
-  例如 `apt_repo=flagos-apt-ubuntu24.04`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-1`、`arch=amd64`，
-  拼得 `https://resource.flagos.net/repository/flagos-apt-ubuntu24.04/pool/p/python3-flagtree-nvidia/python3-flagtree-nvidia_0.7.0-1_amd64.deb`。
+  例如 `apt_repo=flagos-apt-ubuntu24.04`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-2+ubuntu24.04`、`arch=amd64`，
+  拼得 `https://resource.flagos.net/repository/flagos-apt-ubuntu24.04/pool/p/python3-flagtree-nvidia/python3-flagtree-nvidia_0.7.0-2%2Bubuntu24.04_amd64.deb`。
 - `rpms:` 直链模板为 `{BASE}/{yum_repo}/{binary_pkg}-{pkg_version}.{arch}.rpm`（要求 Nexus `yum(hosted)` 仓库 `Repodata Depth = 0`）。
-  例如 `yum_repo=flagos-yum-openeuler24.03`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-1.oe2403`、`arch=x86_64`，
-  拼得 `https://resource.flagos.net/repository/flagos-yum-openeuler24.03/python3-flagtree-nvidia-0.7.0-1.oe2403.x86_64.rpm`。
+  例如 `yum_repo=flagos-yum-openeuler24.03`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-2.oe2403`、`arch=x86_64`，
+  拼得 `https://resource.flagos.net/repository/flagos-yum-openeuler24.03/python3-flagtree-nvidia-0.7.0-2.oe2403.x86_64.rpm`。
 - 文件名版本段处理：若 `pkg_version` 含 Debian Epoch 前缀（如 `1:0.7.0-1`），文件名中的版本段去掉 `1:`；
   若含 `+`，HTTP 请求路径中编码为 `%2B`。
 
