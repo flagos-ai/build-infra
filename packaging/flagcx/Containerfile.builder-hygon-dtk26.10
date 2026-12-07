@@ -66,7 +66,7 @@ RUN set -eux; \
 # The 22.04 DTK 26.10 SDK. The 24.04 tarball is deliberately NOT used: its libs
 # are 24.04-built (GLIBC_2.38) and would push the wheel past the 2.35 floor.
 # dtk_llvm (aillvm) is not installed either: it serves hipcc/amdgpu JIT, and
-# the du build compiles .cu through DTK's own nvcc.
+# the du build compiles .hip through DTK's own hipcc.
 ARG SDK_PACKAGE=DTK-26.10-Ubuntu22.04-x86_64.tar.gz
 RUN set -eux; \
     curl -fsSL --retry 5 --connect-timeout 15 -o /dtk.tar.gz \

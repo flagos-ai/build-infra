@@ -94,9 +94,16 @@
 #                 independent axis, and one field cannot play both roles.
 #   wheel.cuda_path
 #                 CUDA_PATH for the wheel build only; defaults to the row's
-#                 make_env.DEVICE_HOME. Separate because on MACA the vendor
-#                 torch's compiler driver lives outside the device root that
-#                 make_env.DEVICE_HOME hands the `.mk`.
+#                 wheel.make_env.DEVICE_HOME, then make_env.DEVICE_HOME. Separate
+#                 because on MACA the vendor torch's compiler driver lives outside
+#                 the device root that make_env.DEVICE_HOME hands the `.mk`.
+#   wheel.make_env
+#                 make_env for the wheel build only, when the ref that channel
+#                 builds wants a different root than the ref the deb channel
+#                 builds. Stated as a whole block: the two variables name one
+#                 layout, and a mix of the two roots is a build that cannot link.
+#                 hygon uses it — its deb line still builds v0.14.x (nvcc, lib64)
+#                 while the wheel builds current refs (hipcc, lib).
 #   builder.enabled
 #                 true = this row also publishes a build-toolchain image,
 #                 `flagos-dev/flagcx-builder-<key>`. Only rows whose runtime image
@@ -608,17 +615,25 @@ hygon-dtk26.04:
   apt: []
   make_env:
     # du.mk defaults both to ${CUDA_PATH}, which DTK never exports — only the
-    # ROCm/HIP set reaches the environment. They are pinned together because
-    # one root serves both: its `include` and `lib64` are symlinks into
-    # targets/x86_64-linux.
+    # ROCm/HIP set reaches the environment. Pinned together because one root
+    # serves both: its include and lib64 are symlinks into targets/x86_64-linux.
+    # This is the CUDA-compat layout the deb line's v0.14.x refs want (nvcc,
+    # lib64); the wheel's current refs want the HIP root — see wheel.make_env.
     DEVICE_HOME: /opt/dtk/cuda/cuda-12
     CCL_HOME: /opt/dtk/cuda/cuda-12
   # DTK's libnccl.so is a symlink to librccl.so.1.0, so -lnccl leaves
   # librccl.so.1 in NEEDED, never libnccl.so.*.
   vendor_libs: [cuda, cudart, rccl]
+  # Both layouts: the v0.14.x refs compile against the compat subtree, a current
+  # ref's du.mk against the HIP root, and the wheel's -lcuda resolves in the
+  # compat subtree's lib64.
   assert:
     - /opt/dtk/cuda/cuda-12/include/nccl.h
     - /opt/dtk/cuda/cuda-12/include/cuda_runtime.h
+    - /opt/dtk/cuda/cuda-12/lib64/libcuda.so.1
+    - /opt/dtk/include/rccl/rccl.h
+    - /opt/dtk/include/hip/hip_runtime.h
+    - /opt/dtk/bin/hipcc
     - /opt/dtk/lib/librccl.so.1
   # DTK registers nothing with ldconfig and hands out LD_LIBRARY_PATH from a
   # bash-only profile script: an unadorned `sh` resolves none of them.
@@ -629,13 +644,20 @@ hygon-dtk26.04:
   # requirement is GLIBC_2.29 -- librccl 2.17, libamdhip64 2.29 -- so el9's
   # 2.34 already covers it. Checked 2026-10-17 off the tarball itself.
   rpm: {enabled: true, sdk: filestore}
-  # The wheel channel reads DEVICE_HOME a third time, as CUDA_PATH: that is what
-  # the du adaptor's build consults, and it falls back to /usr/local/cuda, which
-  # DTK does not have.
-  wheel: {enabled: true, torch_backend: vendor}
+  # v0.15 moved du.mk's compiler to hipcc and its lib dir from lib64 to lib, so
+  # the wheel's make must read the SDK root. CUDA_PATH stays at the compat
+  # subtree: torch's cpp_extension links -lcuda and -lcudart, which only that
+  # subtree carries.
+  wheel:
+    enabled: true
+    torch_backend: vendor
+    make_env:
+      DEVICE_HOME: /opt/dtk
+      CCL_HOME: /opt/dtk
+    cuda_path: /opt/dtk/cuda/cuda-12
   # Self-contained ubuntu:22.04 builder: the wheel must link at most glibc 2.35
   # for the bundle's physical 22.04 hosts, and the 24.04 runtime cannot produce
-  # that. No clang/bitcode/NCCL — du.mk compiles .cu through DTK's nvcc.
+  # that. No clang/bitcode/NCCL — du.mk compiles .hip through DTK's hipcc.
   builder:
     enabled: true
     containerfile: Containerfile.builder-hygon-dtk26.04
@@ -647,20 +669,32 @@ hygon-dtk26.10:
   arch: amd64
   glibc_floor: "2.39"
   apt: []
-  # Same DU make-env shape as 26.04: du.mk defaults both to ${CUDA_PATH}, which
-  # DTK never exports. The cuda-12 path is the 26.04 layout — the builder's
-  # assert gate names the real path if the 26.10 tarball moved it.
+  # Same shape as 26.04: the CUDA-compat root for whatever deb/rpm ref would be
+  # built, the HIP root for the wheel — stated there in wheel.make_env.
   make_env:
     DEVICE_HOME: /opt/dtk/cuda/cuda-12
     CCL_HOME: /opt/dtk/cuda/cuda-12
   vendor_libs: [cuda, cudart, rccl]
+  # Same list as 26.04: both layouts are in the SDK, and the deb/rpm refs (off
+  # this row) and the wheel's current refs read different halves of it.
   assert:
     - /opt/dtk/cuda/cuda-12/include/nccl.h
     - /opt/dtk/cuda/cuda-12/include/cuda_runtime.h
+    - /opt/dtk/cuda/cuda-12/lib64/libcuda.so.1
+    - /opt/dtk/include/rccl/rccl.h
+    - /opt/dtk/include/hip/hip_runtime.h
+    - /opt/dtk/bin/hipcc
     - /opt/dtk/lib/librccl.so.1
   vendor_lib_dirs: [/opt/dtk/cuda/cuda-12/lib64, /opt/dtk/lib, /opt/hyhal/lib]
   deb: {enabled: false, default_for_vendor: false}
-  wheel: {enabled: true, torch_backend: vendor}
+  # Same split as 26.04.
+  wheel:
+    enabled: true
+    torch_backend: vendor
+    make_env:
+      DEVICE_HOME: /opt/dtk
+      CCL_HOME: /opt/dtk
+    cuda_path: /opt/dtk/cuda/cuda-12
   # Self-contained ubuntu:22.04 builder, same reason as 26.04 (wheel must link
   # ≤ glibc 2.35). Its recipe differs: DTK-26.10's *22.04* tarball (the 24.04
   # one links GLIBC_2.38) and python 3.12 from deadsnakes.

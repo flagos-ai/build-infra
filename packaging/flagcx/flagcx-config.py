@@ -603,14 +603,28 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             # The adaptor family, not the index vendor — _build_config.py keys
             # off this name to pick the make flag and the adaptor sources.
             entry["wheel_adaptor"] = spec["vendor"]
-            entry["wheel_make_env"] = entry["make_env"]
+            # The same make env unless the wheel's ref wants a different root than
+            # the ref the other channels build. Stated as a whole block, not merged
+            # per key: DEVICE_HOME and CCL_HOME name one layout, and half of it
+            # from each root is a build that cannot link.
+            entry["wheel_make_env"] = " ".join(
+                f"{k}={v}"
+                for k, v in sorted(
+                    ((spec.get("wheel") or {}).get("make_env")
+                     or spec.get("make_env") or {}).items()
+                )
+            )
             # The build reads CUDA_PATH/CUDA_HOME, never DEVICE_HOME, so the value
             # is surfaced under the name it actually reads. Same root as the make
             # env on most rows; MACA overrides it because pointing DEVICE_HOME at
-            # its cu-bridge would move metax.mk's compiler and include path too.
-            entry["wheel_cuda_path"] = (spec.get("wheel") or {}).get(
-                "cuda_path"
-            ) or (spec.get("make_env") or {}).get("DEVICE_HOME", "")
+            # its cu-bridge would move metax.mk's compiler and include path too,
+            # and hygon because the root du.mk wants is not the one the torch
+            # extension's -lcuda/-lcudart resolve in.
+            entry["wheel_cuda_path"] = (
+                (spec.get("wheel") or {}).get("cuda_path")
+                or ((spec.get("wheel") or {}).get("make_env") or {}).get("DEVICE_HOME")
+                or (spec.get("make_env") or {}).get("DEVICE_HOME", "")
+            )
             entry["wheel_assert"] = " ".join(spec.get("assert") or [])
             # The row's device bitcode, empty on the rows that carry none —
             # the same pair the builder channel states, read here to compile it.
