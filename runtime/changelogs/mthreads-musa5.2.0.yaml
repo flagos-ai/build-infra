@@ -21,6 +21,11 @@ image: flagos-runtime-mthreads-musa5.2.0
 tags:
 - tag: 2.3.0
   entries:
+  - reason: |-
+      - Adds `torchada==0.1.117`.
+    reason_zh: |-
+      - 新增 `torchada==0.1.117`。
+    upstream_prs: []
   - reason: >-
       Rebuild to ship the current in-image helper script: the `compiler`
       script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR`
