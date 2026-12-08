@@ -403,8 +403,10 @@ no 23 tarball at the URL it declares (ks3 answers 404), so
 `flagos-filestore/flagtree-deps/tsingmicro-llvm23-x64_v0.8.0.tar.gz` is a mirror
 of the vendor LLVM 23 tree the base image already bakes in
 (`flagos-filestore/tsingmicro/llvm-23-ubuntu-x64.tgz`, same sha256, rooted at
-`./`). Both are staged, and the wheel stage reads the key off the ref's own
-`setup_tools/utils/tsingmicro.py` rather than a Containerfile default — 3.5's
+`./`). The mirror keeps the vendor's bytes, so the 23 tree is bzip2 where the
+other staged inputs are gzip: it is extracted without `-z` and `bzip2` is
+installed for it. Both are staged, and the wheel stage reads the key off the
+ref's own `setup_tools/utils/tsingmicro.py` rather than a Containerfile default — 3.5's
 module declares no cache at all, which is what the `LLVM_KEY` fallback is for.
 
 **The staged clang has to reach cmake through PATH.** `FlagTreeOptions.cmake`
