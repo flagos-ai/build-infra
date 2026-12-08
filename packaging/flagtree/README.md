@@ -397,6 +397,16 @@ by directory name, so each tarball is unpacked with `--strip-components=1` onto
 the exact key — the vendor's own roots are `tsingmicro-llvm22/` and `tx8_deps/`,
 but relying on that would break the day either tarball is repacked.
 
+**Two LLVM majors, because the cache key carries it.** The 3.6 line names its
+tree `tsingmicro-llvm22` and 3.7 names `tsingmicro-llvm23`; upstream publishes
+no 23 tarball at the URL it declares (ks3 answers 404), so
+`flagos-filestore/flagtree-deps/tsingmicro-llvm23-x64_v0.8.0.tar.gz` is a mirror
+of the vendor LLVM 23 tree the base image already bakes in
+(`flagos-filestore/tsingmicro/llvm-23-ubuntu-x64.tgz`, same sha256, rooted at
+`./`). Both are staged, and the wheel stage reads the key off the ref's own
+`setup_tools/utils/tsingmicro.py` rather than a Containerfile default — 3.5's
+module declares no cache at all, which is what the `LLVM_KEY` fallback is for.
+
 **The staged clang has to reach cmake through PATH.** `FlagTreeOptions.cmake`
 selects `clang`/`clang++` for this backend by bare name, with no PATH
 manipulation of its own (unlike `mthreads`), so no apt clang is installed at all
