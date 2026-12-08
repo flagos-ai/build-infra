@@ -239,6 +239,14 @@ the GCU tools, both core libraries and both python bindings, by basename.
 and the `Source-Commit` carrier in `setup.cfg`, which is the same
 `.git`-before-`pip wheel` route `metax` takes to a clean date version.
 
+**The release wheel comes from `flagtree-wheel.yml` with `target=enflame`**, which
+builds `0.7.1+enflame3.6` as plain `flagtree` into `flagos-pypi-enflame` — the
+name and version `configs.yaml` pins. `prepare` maps the target to the
+`enflame-tops1.9.29` row for its runner labels and vendor index, and passes no
+`BUILDER_IMAGE`, so this stage cold-builds from bare `ubuntu:22.04`. A
+`tops4.1.6` build needs `TRITON_GCU_DEB` and `FILE_STORE` overridden, which this
+workflow has no input for; it is a local build today.
+
 ## Hygon builder (`hcu`)
 
 The same shape as `enflame` — bare `ubuntu:22.04`, apt toolchain, the backend's
@@ -498,9 +506,10 @@ import alone does not need them, but the kernel launch does.
 **The `cp312` release wheel comes from `flagtree-wheel.yml` with
 `target=mthreads-musa5.3.0`**, which builds `0.7.0+mthreads3.6` as plain
 `flagtree` into `flagos-pypi-mthreads` — the name and version `configs.yaml`
-pins for the 5.3.0 runtime. `prepare` maps the target to the
-`mthreads-musa5.3.0` row for its runner labels and vendor index, and passes no
-`BUILDER_IMAGE`, so this stage cold-builds from bare `ubuntu:22.04`.
+pins for the 5.3.0 runtime. The sibling `target=mthreads` builds the cp310 file
+of the same version into the same index for the 5.2.0 line, off this file. Both
+`prepare`-map to a runtime row for their runner labels and vendor index, and
+pass no `BUILDER_IMAGE`, so each cold-builds from bare `ubuntu:22.04`.
 
 **Verified on the same MTT S5000 node** (2026-11-15), at the version this line
 publishes rather than the release the cp310 row carries. The wheel built from
