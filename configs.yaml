@@ -857,8 +857,7 @@ vendors:
         - torchaudio==2.11.0+cpu
         - torchvision==0.28.0+cpu
         - torch-gcu==2.13.0+3.8.20261020
-        # TODO: Missing in current version
-        # - flash-attn==2.7.2+torch.2.10.0.gcu.3.4.20260506
+        - flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103
         - flagcx==0.14.1+tops1.9.29
       sdk:
         - Enflame driver 1.9.29   # enflame-x86_64-gcc-1.9.29-20260709155614.run
