@@ -79,6 +79,10 @@ efsmi
 
 ### 2.3.0
 
+*2026-12-08 11:34:47*
+
+- Added 'flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103' to the image.
+
 *2026-11-17 16:56:07*
 
 - First delivery: the runtime for Enflame tops1.9.29 (Zixiao C200 / S60),
