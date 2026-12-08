@@ -21,6 +21,12 @@ image: flagos-runtime-enflame-tops1.9.29
 tags:
 - tag: 2.3.0
   entries:
+  - date: ''
+    reason: |-
+      - Added 'flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103' to the image.
+    reason_zh: |-
+      -  向镜像添加 'flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103' 包。
+    upstream_prs: []
   - reason: |-
       - First delivery: the runtime for Enflame tops1.9.29 (Zixiao C200 / S60),
         built on the flagos-base-enflame-tops1.9.29:2.3.0 base. Deps pin
