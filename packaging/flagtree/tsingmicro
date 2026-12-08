@@ -35,9 +35,18 @@ ARG no_proxy=
 # `tsingmicro-llvm22` and `tx8_deps`, and re-downloads a cache whose key it does
 # not recognize, so both directories are staged under exactly those names and
 # the vendor's tarball roots are renamed to match.
+#
+# TWO LLVM TREES, because the cache key carries the major version. tsingmicro.py
+# names the tree it wants `tsingmicro-llvm22` on the 3.6 line and
+# `tsingmicro-llvm23` on 3.7, and re-downloads a key it does not find -- from a
+# ks3 bucket that answers 404 for the 23 tarball. Both are staged so one
+# Containerfile serves either ref; the wheel stage picks the one its ref
+# declares.
 ARG DEPS_BASE=https://resource.flagos.net/repository/flagos-filestore/flagtree-deps
 ARG LLVM_TARBALL=tsingmicro-llvm22-x64_v0.6.1.tar.gz
 ARG LLVM_KEY=tsingmicro-llvm22
+ARG LLVM23_TARBALL=tsingmicro-llvm23-x64_v0.8.0.tar.gz
+ARG LLVM23_KEY=tsingmicro-llvm23
 ARG TX8_TARBALL=tx8_depends_v0.6.1.tar.gz
 ARG TX8_KEY=tx8_deps
 ARG TRITON_DEPS_TARBALL=build-deps-triton_3.6.x-linux-x64.tar.gz
@@ -56,7 +65,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # that already carries the keyring file, and gpg would then prompt for the
 # overwrite on a tty it does not have -- taking curl down with it (23).
 RUN set -eu; \
-    stamp="${LLVM_KEY}|${LLVM_TARBALL}|${TRITON_DEPS_TARBALL}|${TX8_KEY}|${TX8_TARBALL}"; \
+    stamp="${LLVM_KEY}|${LLVM_TARBALL}|${LLVM23_KEY}|${LLVM23_TARBALL}|${TRITON_DEPS_TARBALL}|${TX8_KEY}|${TX8_TARBALL}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
        && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
@@ -79,21 +88,26 @@ RUN set -eu; \
     && python3.12 -m pip install --no-cache-dir --upgrade pip wheel setuptools \
     && mkdir -p /root/.flagtree/tsingmicro /root/.triton \
     && cd /tmp \
-    && for f in "${LLVM_TARBALL}" "${TX8_TARBALL}" "${TRITON_DEPS_TARBALL}"; do \
+    && for f in "${LLVM_TARBALL}" "${LLVM23_TARBALL}" "${TX8_TARBALL}" "${TRITON_DEPS_TARBALL}"; do \
          for i in 1 2 3 4 5; do \
            wget -q --tries=3 --timeout=60 "${DEPS_BASE}/${f}" -O "${f}" && break; \
            echo ">>> download ${f} attempt $i failed, retrying in 10s..."; sleep 10; \
          done; \
        done \
-    && mkdir -p "/root/.flagtree/tsingmicro/${LLVM_KEY}" "/root/.flagtree/tsingmicro/${TX8_KEY}" \
+    && mkdir -p "/root/.flagtree/tsingmicro/${LLVM_KEY}" \
+                "/root/.flagtree/tsingmicro/${LLVM23_KEY}" \
+                "/root/.flagtree/tsingmicro/${TX8_KEY}" \
     && tar -xzf "${LLVM_TARBALL}" -C "/root/.flagtree/tsingmicro/${LLVM_KEY}" --strip-components=1 \
+    && tar -xzf "${LLVM23_TARBALL}" -C "/root/.flagtree/tsingmicro/${LLVM23_KEY}" --strip-components=1 \
     && tar -xzf "${TX8_TARBALL}" -C "/root/.flagtree/tsingmicro/${TX8_KEY}" --strip-components=1 \
     && tar -xzf "${TRITON_DEPS_TARBALL}" -C /root/.triton --strip-components=1 \
     && rm -f /tmp/*.tar.gz \
-    && test -x "/root/.flagtree/tsingmicro/${LLVM_KEY}/bin/clang" \
-    && test -f "/root/.flagtree/tsingmicro/${LLVM_KEY}/bin/FileCheck" \
-    && test -f "/root/.flagtree/tsingmicro/${LLVM_KEY}/lib/cmake/mlir/MLIRConfig.cmake" \
-    && test -f "/root/.flagtree/tsingmicro/${LLVM_KEY}/lib/cmake/lld/LLDConfig.cmake" \
+    && for k in "${LLVM_KEY}" "${LLVM23_KEY}"; do \
+         test -x "/root/.flagtree/tsingmicro/${k}/bin/clang" || exit 1; \
+         test -f "/root/.flagtree/tsingmicro/${k}/bin/FileCheck" || exit 1; \
+         test -f "/root/.flagtree/tsingmicro/${k}/lib/cmake/mlir/MLIRConfig.cmake" || exit 1; \
+         test -f "/root/.flagtree/tsingmicro/${k}/lib/cmake/lld/LLDConfig.cmake" || exit 1; \
+       done \
     && test -f "/root/.flagtree/tsingmicro/${TX8_KEY}/rcs1fw-rtt/rcsfw_include_interface.cmake" \
     && test -d "/root/.flagtree/tsingmicro/${TX8_KEY}/profiling_tool/lib" \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
@@ -102,10 +116,11 @@ RUN set -eu; \
     && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # --strip-components=1 on the LLVM and the tx8 deps is what renames them onto
-# FlagTree's cache keys: both tarballs are rooted at a directory of the vendor's
-# choosing (`tsingmicro-llvm22/`, `tx8_deps/`), and the cache directory name is
-# what `check_file` matches. The triton toolkits tarball is rooted at `.triton/`
-# for the same reason, and unstripped it lands one level below what FlagTree reads.
+# FlagTree's cache keys: each tarball is rooted at a directory of somebody else's
+# choosing (`tsingmicro-llvm22/`, `tx8_deps/`, and `./` for the 23 tree), and the
+# cache directory name is what `check_file` matches. The triton toolkits tarball
+# is rooted at `.triton/` for the same reason, and unstripped it lands one level
+# below what FlagTree reads.
 
 # LLVM_SYSPATH and TX8_DEPS_ROOT are deliberately NOT set: tsingmicro.py's two
 # cache entries each short-circuit on one of them (pre_hook=check_env(...)), so
@@ -140,8 +155,10 @@ ARG FLAGTREE_WHEEL_VERSION=${FLAGTREE_VERSION}
 ARG FLAGTREE_WHEEL_NAME=flagtree
 ARG FLAGTREE_PYPI_KEY=
 
-# The two staged trees, reaching this stage by name so cmake's bare-`clang`
-# selection resolves to the same compiler the crt and profiler link with.
+# The two cache directory names the builder stage unpacks onto. The wheel stage
+# does not use LLVM_KEY: it reads the name off the ref's own
+# setup_tools/utils/tsingmicro.py, because 3.6 and 3.7 name different majors and
+# a default here would silently pick the other tree.
 ARG LLVM_KEY=tsingmicro-llvm22
 ARG TX8_KEY=tx8_deps
 
@@ -176,7 +193,12 @@ RUN git config --global http.version HTTP/1.1 \
     && python3.12 -m pip install --no-cache-dir -r python/requirements.txt \
     && export FLAGTREE_BACKEND=tsingmicro \
     && export TRITON_APPEND_CMAKE_ARGS="-DCMAKE_BUILD_TYPE=Release" \
-    && export PATH="/root/.flagtree/tsingmicro/${LLVM_KEY}/bin:${PATH}" \
+    && llvm_key="$(sed -n 's/.*file="\(tsingmicro-llvm[0-9]*\)".*/\1/p' \
+                      python/setup_tools/utils/tsingmicro.py | head -1)" \
+    && llvm_key="${llvm_key:-${LLVM_KEY}}" \
+    && test -d "/root/.flagtree/tsingmicro/${llvm_key}/bin" \
+    && echo ">>> LLVM tree ${llvm_key} (what this ref's setup_tools declares)" \
+    && export PATH="/root/.flagtree/tsingmicro/${llvm_key}/bin:${PATH}" \
     && export FLAGTREE_WHEEL_VERSION="${FLAGTREE_WHEEL_VERSION}" \
     && export FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
     && export FLAGTREE_PYPI_KEY="${FLAGTREE_PYPI_KEY}" \

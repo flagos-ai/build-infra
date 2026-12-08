@@ -286,13 +286,19 @@ backends:
           - /root/.triton/json/include/nlohmann/json.hpp
           # The compiler FlagTree selects for this backend by bare name, so it has
           # to be on PATH; CMakeLists also copies this FileCheck into the wheel.
+          # Both trees: the cache key carries the LLVM major version, so the
+          # stage holds one per ref this file serves (see the Containerfile).
           - /root/.flagtree/tsingmicro/tsingmicro-llvm22/bin/clang
           - /root/.flagtree/tsingmicro/tsingmicro-llvm22/bin/FileCheck
+          - /root/.flagtree/tsingmicro/tsingmicro-llvm23/bin/clang
+          - /root/.flagtree/tsingmicro/tsingmicro-llvm23/bin/FileCheck
         dirs:
           # The two find_package() contracts: MLIR via the default MLIR_DIR, and
           # LLD, which third_party/amd asks for against ${LLVM_LIBRARY_DIR}/cmake/lld.
           - /root/.flagtree/tsingmicro/tsingmicro-llvm22/lib/cmake/mlir
           - /root/.flagtree/tsingmicro/tsingmicro-llvm22/lib/cmake/lld
+          - /root/.flagtree/tsingmicro/tsingmicro-llvm23/lib/cmake/mlir
+          - /root/.flagtree/tsingmicro/tsingmicro-llvm23/lib/cmake/lld
           # third_party/tsingmicro/CMakeLists include()s this file, and the crt
           # builds its RISC-V runtime with the Xuantie toolchain under it.
           - /root/.flagtree/tsingmicro/tx8_deps/rcs1fw-rtt
