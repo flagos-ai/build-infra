@@ -42,6 +42,10 @@ ARG no_proxy=
 # ks3 bucket that answers 404 for the 23 tarball. Both are staged so one
 # Containerfile serves either ref; the wheel stage picks the one its ref
 # declares.
+#
+# No `-z` on the 23 tree: the filestore copy is bzip2 (the vendor shipped it that
+# way, and the mirror keeps its bytes), so tar has to sniff the format rather
+# than be told gzip.
 ARG DEPS_BASE=https://resource.flagos.net/repository/flagos-filestore/flagtree-deps
 ARG LLVM_TARBALL=tsingmicro-llvm22-x64_v0.6.1.tar.gz
 ARG LLVM_KEY=tsingmicro-llvm22
@@ -74,7 +78,7 @@ RUN set -eu; \
     apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates gnupg git wget curl binutils \
         build-essential cmake ninja-build \
-        zlib1g zlib1g-dev libxml2 libxml2-dev nlohmann-json3-dev \
+        zlib1g zlib1g-dev libxml2 libxml2-dev nlohmann-json3-dev bzip2 \
     && curl -fsSL \
          "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776" \
          | gpg --yes --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg \
@@ -98,7 +102,7 @@ RUN set -eu; \
                 "/root/.flagtree/tsingmicro/${LLVM23_KEY}" \
                 "/root/.flagtree/tsingmicro/${TX8_KEY}" \
     && tar -xzf "${LLVM_TARBALL}" -C "/root/.flagtree/tsingmicro/${LLVM_KEY}" --strip-components=1 \
-    && tar -xzf "${LLVM23_TARBALL}" -C "/root/.flagtree/tsingmicro/${LLVM23_KEY}" --strip-components=1 \
+    && tar -xf "${LLVM23_TARBALL}" -C "/root/.flagtree/tsingmicro/${LLVM23_KEY}" --strip-components=1 \
     && tar -xzf "${TX8_TARBALL}" -C "/root/.flagtree/tsingmicro/${TX8_KEY}" --strip-components=1 \
     && tar -xzf "${TRITON_DEPS_TARBALL}" -C /root/.triton --strip-components=1 \
     && rm -f /tmp/*.tar.gz \
