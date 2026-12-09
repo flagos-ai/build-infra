@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T10:41:07.936Z'
   - reason: >-
       flagcx moves to this line's own build, 0.14.1+cuda13.0.3: it is compiled
       in this row's builder against the 2204 NCCL suite this CUDA minor ships,
