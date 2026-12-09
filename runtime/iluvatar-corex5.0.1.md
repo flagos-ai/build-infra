@@ -70,6 +70,10 @@ ixsmi
 
 ### 2.3.0
 
+*2026-12-09 12:10:16*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-12 14:54:16*
 
 - Installs the newly published `flagcx==0.14.1+corex5.0.1`, so FlagTree
