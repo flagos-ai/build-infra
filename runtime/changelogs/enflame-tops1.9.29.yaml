@@ -21,6 +21,12 @@ image: flagos-runtime-enflame-tops1.9.29
 tags:
 - tag: 2.3.0
   entries:
+  - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
   - date: '2026-12-08T11:34:47.655Z'
     reason: |-
       - Added 'flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103' to the image.

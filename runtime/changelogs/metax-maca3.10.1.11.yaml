@@ -22,6 +22,12 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Rebuilt on the metax-maca3.10.1.11 base that now carries libjpeg-turbo8
         and libpng16-16t64 (#1944). The MetaX torchvision wheel links those
         system sonames rather than vendored copies, so without them

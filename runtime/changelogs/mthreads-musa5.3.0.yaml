@@ -22,6 +22,12 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Adds `torchada==0.1.117`.
     reason_zh: |-
       - 新增 `torchada==0.1.117`。
