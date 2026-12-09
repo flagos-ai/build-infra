@@ -104,6 +104,10 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-09 10:40:01*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+
 *2026-12-06 10:56:28*
 
 - 基于当前 base 镜像重建：该 base 的 `vendor.sh` 在 `set -u` 下不再中止，
