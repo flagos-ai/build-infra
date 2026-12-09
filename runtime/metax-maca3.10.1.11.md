@@ -82,6 +82,10 @@ mx-smi
 
 ### 2.3.0
 
+*2026-12-09 11:31:57*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-22 12:29:35*
 
 - Rebuilt on the metax-maca3.10.1.11 base that now carries libjpeg-turbo8
