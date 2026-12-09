@@ -23,8 +23,10 @@ tags:
   entries:
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
+      - Moves to `torch-gcu==2.13.0+4.1.20261119`.
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
+      - 换为 `torch-gcu==2.13.0+4.1.20261119`。
     upstream_prs: []
     date: ''
   - reason: |-
