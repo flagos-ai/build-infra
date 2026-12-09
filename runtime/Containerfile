@@ -127,6 +127,24 @@ RUN uv venv /flagos --python ${PYTHON_VERSION} --relocatable --seed
 ENV VIRTUAL_ENV=/flagos \
     PATH="/flagos/bin:${PATH}"
 
+# ── Expose python3-config on PATH ──────────────────────────────
+# uv's managed CPython ships python3-config, but `uv venv` links only the
+# interpreter into the venv's bin, so a build that shells out to
+# `python3-config --extension-suffix` (Megatron's compile_helpers does) dies
+# with FileNotFoundError. A symlink is not enough: the script derives its
+# include dir from $0's own directory, and with $0 = /flagos/bin/... that is
+# /flagos/include, which holds no Python.h — `--relocatable` makes the venv
+# prefix /flagos, so the resolved path is wrong, not merely unlinked. exec
+# makes $0 the managed path, so the include dir the script prints is the one
+# the headers actually live in. Absolute paths are safe here: this stage's
+# /root/.local/share/uv is COPYed to the runtime stage at the same path.
+RUN _base="$(python3 -c 'import sys; print(sys.base_prefix)')" \
+    && _ver="${PYTHON_VERSION}" \
+    && for _n in python3-config "python3.${_ver#*.}-config"; do \
+         printf '#!/bin/sh\nexec %s/bin/%s "$@"\n' "${_base}" "${_n}" > "/flagos/bin/${_n}"; \
+         chmod +x "/flagos/bin/${_n}"; \
+       done
+
 # ── Upgrade pip in the venv ──────────────────────────────────────
 RUN pip install --no-cache-dir --upgrade pip
 

@@ -20,6 +20,12 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Installs the newly published `flagcx==0.14.1+corex5.0.1`, so FlagTree
         links the package's `libflagcx.so` instead of the copy `triton/_C`
         bundles. Nothing else about the image changes.

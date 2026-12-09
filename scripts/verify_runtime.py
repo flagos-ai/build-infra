@@ -83,6 +83,29 @@ CHECK_FLAGCX
 
 CHECK_TBE
 
+# 7. python3-config — CPython extensions built by a downstream project's
+#    setup.py (Megatron's compile_helpers) shell out to it, so a venv that
+#    cannot answer is a build-time failure for the user, not a nicety. It
+#    must also print an include dir that actually holds Python.h: a symlink
+#    into the relocatable venv reports /flagos/include, which does not.
+import subprocess
+try:
+    suffix = subprocess.check_output(
+        ['python3-config', '--extension-suffix'], text=True, stderr=subprocess.STDOUT
+    ).strip()
+    includes = subprocess.check_output(
+        ['python3-config', '--includes'], text=True, stderr=subprocess.STDOUT
+    ).split()
+    import os
+    dirs = [f[2:] for f in includes if f.startswith('-I')]
+    missing = [d for d in dirs if not os.path.isfile(os.path.join(d, 'Python.h'))]
+    if missing:
+        tests.append('python3-config FAIL: Python.h not under ' + ' '.join(missing))
+    else:
+        tests.append('python3-config OK ' + suffix)
+except Exception as e:
+    tests.append('python3-config FAIL: ' + str(e))
+
 for t in tests:
     print(t)
 if any('FAIL' in t for t in tests):
@@ -212,7 +235,7 @@ def main() -> None:
             print(f"  ❌ {name}: verification FAILED (exit {r.returncode})")
             failed.append(name)
         else:
-            print(f"  ✅ {name}: ALL {4 + int(pins_flagcx) + int(runs_tbe)} checks passed")
+            print(f"  ✅ {name}: ALL {5 + int(pins_flagcx) + int(runs_tbe)} checks passed")
 
     if failed:
         print(f"\n{len(failed)} FAILED: {' '.join(failed)}")

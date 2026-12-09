@@ -22,6 +22,12 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Rebuilt on the current base image, which keeps `vendor.sh` working
         under `set -u`: the `PYTHONPATH` guard reads the variable as
         `${PYTHONPATH:-}`, so a shell started with `-u` no longer aborts with

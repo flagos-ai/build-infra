@@ -21,6 +21,12 @@ image: flagos-runtime-thead-ppu2.1.0
 tags:
 - tag: 2.3.0
   entries:
+  - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
   - reason: >-
       The image carries this backend's daily-line distribution name, so
       `-e FLAGTREE_VERSION=latest` resolves on it: the container starts on the

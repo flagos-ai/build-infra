@@ -21,6 +21,12 @@ image: flagos-runtime-kunlunxin-xre5.37.1
 tags:
 - tag: 2.3.0
   entries:
+  - reason: |-
+      - Adds `python3-config` to `/flagos/bin`.
+    reason_zh: |-
+      - 在 `/flagos/bin` 中提供 `python3-config`。
+    upstream_prs: []
+    date: ''
   - reason: >-
       Prepends the torch_xmlir directory to this backend's LD_LIBRARY_PATH.
       torch_xmlir ships its own libbkcl.so, but the SDK's copy of that soname
