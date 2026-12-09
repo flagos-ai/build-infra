@@ -88,6 +88,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-12-09 11:13:33*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-29 10:43:55*
 
 Prepends the torch_xmlir directory to this backend's LD_LIBRARY_PATH. torch_xmlir ships its own libbkcl.so, but the SDK's copy of that soname wins on the loader path and lacks bkcl_all_to_all_v_hybrid_params, so importing torch_xmlir fails. Nothing else about the image changes.

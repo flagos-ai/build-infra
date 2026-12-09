@@ -110,6 +110,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-12-09 11:13:33*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+
 *2026-11-29 10:43:55*
 
 为该后端的 LD_LIBRARY_PATH 前置 torch_xmlir 目录。torch_xmlir 自带一份 libbkcl.so，但加载路径上先命中的是 SDK 的同名副本，它缺少 bkcl_all_to_all_v_hybrid_params，导致 import torch_xmlir 失败。镜像其余 内容不变。
