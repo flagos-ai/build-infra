@@ -126,6 +126,10 @@ permissions:
 # uploads there from build-native, and a pure-python wheel would otherwise
 # sit beside its native 0.3.0. There is no schedule: uploads are manual.
 #
+# pypi_repo applies to build-native too: a shared lane (the release cycle's
+# candidate index) carries every flavor at one version, so every wheel there
+# is labelled (scripts/vllm_plugin.py). A vendor index behaves as before.
+#
 # The wheel is also kept as a run artifact on every build, publish or not:
 # the cleanup step deletes the work dir, so a manual build (upload=false —
 # the default) would otherwise leave nothing retrievable for the E2E run it
@@ -159,7 +163,7 @@ on:
         type: boolean
         default: false
       pypi_repo:
-        description: 'Nexus PyPI repo (default: every vendor index under backend=all, else flagos-pypi-<vendor>)'
+        description: 'Nexus PyPI repo (default: every vendor index under backend=all, else flagos-pypi-<vendor>; build-native uploads here too)'
         type: string
         default: ''
 
@@ -190,6 +194,9 @@ jobs:
       image_tag: ${{ steps.resolve.outputs.image_tag }}
       extra_pypi: ${{ steps.resolve.outputs.extra_pypi }}
       repos: ${{ steps.resolve.outputs.repos }}
+      # A shared lane carries every flavor at one version, so its wheels are
+      # labelled (scripts/vllm_plugin.py).
+      shared_lane: ${{ steps.resolve.outputs.shared_lane }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install PyYAML
@@ -267,15 +274,24 @@ jobs:
           # double-encodes, and runs-on becomes one label reading
           # ["self-hosted", "h20"] — which no runner has. fromjson unpacks it.
           runson=$(jq -c '.runson | fromjson' <<<"${row}")
+          # A shared lane carries every flavor at one version, so a bare == pin
+          # would resolve to whichever .so sorts last (measured: cp312 picked
+          # +xre5.37.1, cp310 +dtk26.4). Label the wheels there.
+          shared_lane=""
+          if [[ -n "${PYPI_REPO}" && "${PYPI_REPO}" =~ ^flagos-pypi-[0-9]+$ ]]; then
+            shared_lane="${PYPI_REPO}"
+          fi
           echo ">>> build image: $(jq -r .image_tag <<<"${row}")"
           echo ">>> runners: ${runson}"
           echo ">>> upload targets: ${repos}"
+          echo ">>> shared lane: ${shared_lane:-<none>}"
           {
             echo "backend=${build_backend}"
             echo "runson=${runson}"
             echo "image_tag=$(jq -r .image_tag <<<"${row}")"
             echo "extra_pypi=$(jq -r .extra_pypi <<<"${row}")"
             echo "repos=${repos}"
+            echo "shared_lane=${shared_lane}"
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -289,6 +305,7 @@ jobs:
       BASE_IMAGE: ${{ needs.resolve.outputs.image_tag }}
       EXTRA_PYPI: ${{ needs.resolve.outputs.extra_pypi }}
       PYPI_REPOS: ${{ needs.resolve.outputs.repos }}
+      SHARED_LANE: ${{ needs.resolve.outputs.shared_lane }}
       PLUGIN_REF: ${{ inputs.plugin_ref }}
       PLUGIN_PR: ${{ inputs.plugin_pr }}
       PLUGIN_REPO: ${{ inputs.plugin_repo }}
@@ -397,6 +414,12 @@ jobs:
             fi
             version="${base}+g${sha:0:7}.d$(date -u +%Y%m%d)"
             echo ">>> version form: temp — ${version}"
+          fi
+          # The pure wheel's lane label: +py3 on a shared lane, none on a
+          # vendor index (scripts/vllm_plugin.py).
+          if [ -n "${SHARED_LANE}" ]; then
+            version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "" "${version}" --lane "${SHARED_LANE}")")
+            echo ">>> shared lane ${SHARED_LANE}: ${version}"
           fi
           {
             echo "PLUGIN_SHA=${sha}"
@@ -676,6 +699,8 @@ jobs:
       BASE_IMAGE: ${{ matrix.image_tag }}
       EXTRA_PYPI: ${{ matrix.extra_pypi }}
       FLAGOS_PYPI: ${{ matrix.flagos_pypi }}
+      # pypi_repo replaces this native row's vendor index with the named lane.
+      PYPI_REPO: ${{ inputs.pypi_repo }}
       PLUGIN_REF: ${{ inputs.plugin_ref }}
       PLUGIN_PR: ${{ inputs.plugin_pr }}
       PLUGIN_REPO: ${{ inputs.plugin_repo }}
@@ -787,8 +812,11 @@ jobs:
           # cuda13.3 both land on flagos-pypi-nvidia). Same resolver as the app
           # build's pin (scripts/vllm_plugin.py), so the label the wheel carries
           # and the label the app derives cannot drift.
+          #
+          # A shared lane labels nvidia too: there the label, not the vendor
+          # index, is what tells the flavors apart.
           # Absolute path: CWD is the plugin clone (${WORK}/src), not build-infra.
-          version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "${{ matrix.name }}" "${version}")")
+          version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "${{ matrix.name }}" "${version}" --lane "${PYPI_REPO}")")
           echo ">>> native label: ${version}"
           {
             echo "PLUGIN_SHA=${sha}"
@@ -1112,10 +1140,12 @@ jobs:
             echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
             exit 1
           fi
-          # The repo name is the flagos_pypi URL's /repository/<name>/simple
-          # segment — uploads to this backend's own index only (native wheels
-          # are never fanned out).
-          repo=$(printf '%s' "${FLAGOS_PYPI}" | sed 's#.*/repository/##; s#/simple$##')
+          # pypi_repo renames the lane; otherwise this backend's own index.
+          if [ -n "${PYPI_REPO}" ]; then
+            repo="${PYPI_REPO}"
+          else
+            repo=$(printf '%s' "${FLAGOS_PYPI}" | sed 's#.*/repository/##; s#/simple$##')
+          fi
           echo ">>> uploading $(ls "${WORK}"/out/*.whl | xargs -n1 basename) to ${repo}"
           proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
           proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
@@ -1143,7 +1173,11 @@ jobs:
         if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
-          repo=$(printf '%s' "${FLAGOS_PYPI}" | sed 's#.*/repository/##; s#/simple$##')
+          if [ -n "${PYPI_REPO}" ]; then
+            repo="${PYPI_REPO}"
+          else
+            repo=$(printf '%s' "${FLAGOS_PYPI}" | sed 's#.*/repository/##; s#/simple$##')
+          fi
           mkdir -p .wheel-info
           for w in "${WORK}"/out/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "vllm-plugin-fl" "" "${repo}" "$(basename "$w")" \
