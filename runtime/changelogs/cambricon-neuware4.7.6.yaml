@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T12:05:37.704Z'
   - reason: |-
       - First delivery: the Neuware 4.7.6 runtime, built on
         `flagos-base-cambricon-neuware4.7.6` with python 3.12 and the torch

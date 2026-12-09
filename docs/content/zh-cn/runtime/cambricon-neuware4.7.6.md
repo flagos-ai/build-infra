@@ -77,6 +77,10 @@ cnmon
 
 ### 2.3.0
 
+*2026-12-09 12:05:37*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+
 *2026-11-19 08:58:22*
 
 - 首次交付：Neuware 4.7.6 runtime，基于 `flagos-base-cambricon-neuware4.7.6` 构建，python 3.12 与 torch 2.13.0 栈 —— torch 2.13.0+cpu、torch-mlu 1.34.1+torch2.13.0、torch-mlu-ops 1.13.0+torch2.13.0、torchvision 0.28.0+cpu 与 torchaudio 2.11.0+cpu —— 另加 cncv 2.12.1。

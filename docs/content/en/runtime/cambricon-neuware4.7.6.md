@@ -77,6 +77,10 @@ cnmon
 
 ### 2.3.0
 
+*2026-12-09 12:05:37*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-19 08:58:22*
 
 - First delivery: the Neuware 4.7.6 runtime, built on
