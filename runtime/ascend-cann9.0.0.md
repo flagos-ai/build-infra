@@ -80,6 +80,10 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-09 10:41:49*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-12-06 09:37:24*
 
 - Rebuilt on the current base image, which keeps `vendor.sh` working
