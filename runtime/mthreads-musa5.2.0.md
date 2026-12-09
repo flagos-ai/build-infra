@@ -73,6 +73,10 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-09 10:42:56*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-12-07 05:03:30*
 
 - Adds `torchada==0.1.117`.
