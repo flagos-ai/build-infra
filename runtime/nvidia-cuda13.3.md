@@ -77,6 +77,10 @@ nvidia-smi
 
 ### 2.3.0
 
+*2026-12-09 10:47:31*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-10 10:44:29*
 
 Rebuild to ship the current in-image helper script: the `compiler` script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR` instead of re-downloading the wheel every time (#1709). Nothing else about the image changes.

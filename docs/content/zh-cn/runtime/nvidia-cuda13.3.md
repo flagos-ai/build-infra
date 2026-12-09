@@ -99,6 +99,10 @@ nvidia-smi
 
 ### 2.3.0
 
+*2026-12-09 10:47:31*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+
 *2026-11-10 10:44:29*
 
 重建以带上当前版本镜像内的辅助脚本：`compiler` 脚本的 pip 安装现在会使用挂载在 `PIP_CACHE_DIR` 的 pip
