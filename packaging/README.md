@@ -57,6 +57,10 @@ CI 在 `.github/workflows/flagcx-{deb,wheel,builder}.yml`。
 （FlagAttention/FlagSparse/FlagBLAS/FlagAudio/FlagFFT/FlagGems-vllm）的
 vendor 无关 wheel 发布线，入口是 `packaging/flaglibs/README.md`，CI 在
 `.github/workflows/flaglibs-wheel.yml`。
+`packaging/packages.yaml` 是全部 wheel 的包目录，并给出每个包的源码包下载
+信息；flagos.io 资源下载页的 pkg 页由它生成。本分支上的内容是 2.2 线的发布
+快照，由人工维护——记录机制（`scripts/gen_wheel_info.py`）只存在于 `main`，
+本分支的 wheel workflow 没有发布 manifest 步骤，因此这里不接入自动记录。
 
 ## 引用维护清单
 
