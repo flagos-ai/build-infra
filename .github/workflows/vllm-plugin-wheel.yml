@@ -126,12 +126,9 @@ permissions:
 # uploads there from build-native, and a pure-python wheel would otherwise
 # sit beside its native 0.3.0. There is no schedule: uploads are manual.
 #
-# pypi_repo applies to build-native too: it replaces the vendor index there
-# as well, so a native wheel can publish to a shared lane (the release
-# cycle's candidate index) instead of its vendor index. A shared lane carries
-# every flavor at one version, so there the local label is mandatory for
-# every wheel — pure +py3, each native row its own label, nvidia included
-# (scripts/vllm_plugin.py). A vendor index behaves as before.
+# pypi_repo applies to build-native too: a shared lane (the release cycle's
+# candidate index) carries every flavor at one version, so every wheel there
+# is labelled (scripts/vllm_plugin.py). A vendor index behaves as before.
 #
 # The wheel is also kept as a run artifact on every build, publish or not:
 # the cleanup step deletes the work dir, so a manual build (upload=false —
@@ -166,7 +163,7 @@ on:
         type: boolean
         default: false
       pypi_repo:
-        description: 'Nexus PyPI repo (default: every vendor index under backend=all, else flagos-pypi-<vendor>; build-native likewise uploads here instead of its vendor index)'
+        description: 'Nexus PyPI repo (default: every vendor index under backend=all, else flagos-pypi-<vendor>; build-native uploads here too)'
         type: string
         default: ''
 
@@ -197,10 +194,8 @@ jobs:
       image_tag: ${{ steps.resolve.outputs.image_tag }}
       extra_pypi: ${{ steps.resolve.outputs.extra_pypi }}
       repos: ${{ steps.resolve.outputs.repos }}
-      # The one lane the pure wheel uploads to, when pypi_repo names it. A
-      # shared lane (the release cycle's candidate index) carries EVERY flavor
-      # at one version, so a bare == pin would resolve to whichever .so sorts
-      # last — the wheel is labelled there (scripts/vllm_plugin.py).
+      # A shared lane carries every flavor at one version, so its wheels are
+      # labelled (scripts/vllm_plugin.py).
       shared_lane: ${{ steps.resolve.outputs.shared_lane }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -280,11 +275,8 @@ jobs:
           # ["self-hosted", "h20"] — which no runner has. fromjson unpacks it.
           runson=$(jq -c '.runson | fromjson' <<<"${row}")
           # A shared lane carries every flavor at one version, so a bare == pin
-          # there would resolve to whichever .so sorts last (measured: cp312
-          # picked +xre5.37.1, cp310 +dtk26.4). The wheel is labelled on such
-          # a lane — the pure wheel +py3, each native row its own label
-          # (scripts/vllm_plugin.py). A vendor fan-out stays unlabelled: one
-          # flavor per index has nothing to disambiguate.
+          # would resolve to whichever .so sorts last (measured: cp312 picked
+          # +xre5.37.1, cp310 +dtk26.4). Label the wheels there.
           shared_lane=""
           if [[ -n "${PYPI_REPO}" && "${PYPI_REPO}" =~ ^flagos-pypi-[0-9]+$ ]]; then
             shared_lane="${PYPI_REPO}"
@@ -424,8 +416,7 @@ jobs:
             echo ">>> version form: temp — ${version}"
           fi
           # The pure wheel's lane label: +py3 on a shared lane, none on a
-          # vendor index (see the docstring in scripts/vllm_plugin.py). The
-          # backend argument is "" — the pure wheel belongs to no backend.
+          # vendor index (scripts/vllm_plugin.py).
           if [ -n "${SHARED_LANE}" ]; then
             version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "" "${version}" --lane "${SHARED_LANE}")")
             echo ">>> shared lane ${SHARED_LANE}: ${version}"
@@ -708,11 +699,7 @@ jobs:
       BASE_IMAGE: ${{ matrix.image_tag }}
       EXTRA_PYPI: ${{ matrix.extra_pypi }}
       FLAGOS_PYPI: ${{ matrix.flagos_pypi }}
-      # A pypi_repo names the one lane this native wheel uploads to instead of
-      # its vendor index (the release cycle's candidate lane). The pin is
-      # labelled for that lane either way — see the docstring in
-      # scripts/vllm_plugin.py — so a vendor upload stays unlabelled per row
-      # as before.
+      # pypi_repo replaces this native row's vendor index with the named lane.
       PYPI_REPO: ${{ inputs.pypi_repo }}
       PLUGIN_REF: ${{ inputs.plugin_ref }}
       PLUGIN_PR: ${{ inputs.plugin_pr }}
@@ -826,10 +813,8 @@ jobs:
           # build's pin (scripts/vllm_plugin.py), so the label the wheel carries
           # and the label the app derives cannot drift.
           #
-          # A pypi_repo naming a shared lane (the release cycle's candidate
-          # index) makes the label mandatory for nvidia too: that lane carries
-          # every flavor at one version, so there the label is what tells them
-          # apart, not the vendor index.
+          # A shared lane labels nvidia too: there the label, not the vendor
+          # index, is what tells the flavors apart.
           # Absolute path: CWD is the plugin clone (${WORK}/src), not build-infra.
           version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "${{ matrix.name }}" "${version}" --lane "${PYPI_REPO}")")
           echo ">>> native label: ${version}"
@@ -1155,10 +1140,7 @@ jobs:
             echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
             exit 1
           fi
-          # The repo name is either the flagos_pypi URL's /repository/<name>/simple
-          # segment (this backend's own index) or, when pypi_repo names one
-          # lane, that lane — a shared lane replaces the target, so a native
-          # wheel publishes there instead of to its vendor index.
+          # pypi_repo renames the lane; otherwise this backend's own index.
           if [ -n "${PYPI_REPO}" ]; then
             repo="${PYPI_REPO}"
           else

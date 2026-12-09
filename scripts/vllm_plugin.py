@@ -18,27 +18,18 @@
 
 A backend listed in packaging/vllm/plugin-build.yaml installs the native wheel
 its own runtime image built (`0.3.0+maca3.8.1.3`); every other backend installs
-the pure-python one (`0.3.0`). The label is what keeps the install honest: on
-one index a bare `==0.3.0` resolves to whichever local build is newest, which
-may be another backend's `.so`. nvidia is the exception — a single native
-backend on its index (cuda12.8 retired), so its wheel carries no label.
+the pure-python one (`0.3.0`).
 
-LABELS FOLLOW THE LANE. A per-vendor index carries one flavor per version, so
-only the native wheel needs a label there. A shared lane — the release cycle's
-candidate index (`flagos-pypi-230`), where every backend and the pure wheel
-publish at one version — carries all of them, and a bare `==0.3.0` then
-resolves to whichever flavor sorts last (measured: cp312 picked `+xre5.37.1`,
-cp310 `+dtk26.4`). So on a shared lane every wheel is labelled: the pure wheel
-`+py3` (backend ""), a native wheel `+<the backend's own label>` — nvidia's
-included, since the label is no longer the vendor index's job. A vendor lane
-behaves exactly as before.
+Labels follow the lane. A vendor index carries one flavor per version, so only
+the native wheel is labelled there (nvidia is the exception: a single native
+row, nothing to disambiguate). A shared lane (`flagos-pypi-<digits>`, the
+release cycle's candidate index) carries every flavor at one version, and a
+bare `==0.3.0` then resolves to whichever flavor sorts last — another
+backend's `.so`. There every wheel is labelled: pure `+py3`, native
+`+<label>`, nvidia included.
 
-The pin and the image tag are deliberately different: the pin carries the
-label, the tag carries the public version only — the repository segment already
-names the backend, and a label in the suffix breaks the two consumers that
-parse it (the verify driver's pin recovery, the record step's plugin-commit
-drift gate). Shared by the wheel build, the app build, the docs pages and the
-verify driver, so the two forms cannot drift.
+The pin and the image tag differ: the pin carries the label, the tag carries
+the public version only (`public()`).
 
     python scripts/vllm_plugin.py label  metax-maca3.8.1.3
     python scripts/vllm_plugin.py pin    metax-maca3.8.1.3 0.3.0
@@ -55,8 +46,7 @@ import yaml
 PLUGIN_BUILD = (Path(__file__).resolve().parent.parent
                 / "packaging" / "vllm" / "plugin-build.yaml")
 
-# A lane that carries every flavor at one version: the release cycle's candidate
-# index. Digit-only, so it is never a vendor index.
+# Digit-only, so it is never a vendor index.
 _SHARED_LANE_RE = re.compile(r"flagos-pypi-\d+$")
 
 
@@ -72,12 +62,7 @@ def _is_native(backend: str) -> bool:
 
 
 def _fold(backend: str) -> str:
-    """The bare backend name as a PEP 440 local label (dtk26.04 -> dtk26.4).
-
-    The vendor prefix is dropped — on a vendor lane the index already names the
-    vendor. Hand-rolled because the docs pipeline installs pyyaml and nothing
-    else.
-    """
+    """The bare backend name as a PEP 440 local label (dtk26.04 -> dtk26.4)."""
     segs = backend.split("-", 1)[-1].lower().replace("-", ".").split(".")
     return ".".join(str(int(s)) if s.isdigit() else s for s in segs if s)
 
@@ -85,15 +70,11 @@ def _fold(backend: str) -> str:
 def label(backend: str, lane: str = "") -> str:
     """The local label this backend's wheel carries on `lane`.
 
-    ``backend`` is "" for the pure-python wheel. On a vendor lane: "" for a
-    pure wheel and for nvidia, the folded backend name otherwise. On a shared
-    lane: "py3" for the pure wheel, the folded backend name for every native
-    row (nvidia included).
+    ``backend`` is "" for the pure-python wheel.
     """
     if _is_shared_lane(lane):
         return _fold(backend) if _is_native(backend) else "py3"
-    # nvidia retired cuda12.8: a single native backend on flagos-pypi-nvidia,
-    # nothing to disambiguate, so its wheel carries no label there.
+    # nvidia has a single native row on its own index — nothing to disambiguate.
     if not _is_native(backend) or backend.startswith("nvidia-"):
         return ""
     return _fold(backend)
@@ -113,7 +94,7 @@ def pin(backend: str, version: str, lane: str = "") -> str:
     if not lab or version.endswith((f"+{lab}", f".{lab}")):
         return version
     # A temp version already carries a `+g<sha>.d<date>` label (a second `+` is
-    # invalid), so the label extends it with a `.`; the tag form gets a `+`.
+    # invalid), so it extends with a `.`; the tag form gets a `+`.
     return f"{version}{'.' if '+' in version else '+'}{lab}"
 
 
