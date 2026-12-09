@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T11:13:33.891Z'
   - reason: >-
       Prepends the torch_xmlir directory to this backend's LD_LIBRARY_PATH.
       torch_xmlir ships its own libbkcl.so, but the SDK's copy of that soname
