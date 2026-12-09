@@ -63,6 +63,10 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-12-09 13:55:15*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-30 09:24:25*
 
 - flagcx 0.14.1+ppu2.2.1 joins the runtime deps, as every other backend
