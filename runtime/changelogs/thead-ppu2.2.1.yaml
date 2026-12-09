@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T13:55:15.983Z'
   - date: '2026-11-30T09:24:25.157Z'
     reason: |-
       - flagcx 0.14.1+ppu2.2.1 joins the runtime deps, as every other backend
