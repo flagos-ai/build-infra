@@ -1,0 +1,447 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: FlagTree RC Daily Wheel
+
+# The release-cycle lane's daily: the same per-backend rebuild as
+# flagtree-wheel-daily.yml, but built from the cycle's release branch and
+# published to the candidate index (`flagos-pypi-230` for 2.3.0) under the plain
+# `flagtree` name, labelled per backend.
+#
+# Why it is a second line rather than a daily row: the daily follows `main` and
+# publishes one project per backend to flagos-pypi-daily, which is what
+# `-e FLAGTREE_VERSION=latest` installs. This line exists so the cycle's testers
+# pick up upstream's fixes on the release branch without waiting for them to
+# reach main, and it must not touch the daily's names, index or refs.
+#
+# The version is `<version_base>.post<UTC date>`: a post-release of the RC the
+# cycle is pinned to, so it sorts above that RC and below the next one
+# (`0.8.0rc1 < 0.8.0rc1.post20261209 < 0.8.0rc2`). The local label is the
+# backend's triton line (`+amd3.6`, `+tsingmicro3.7`), which is what keeps the
+# flavors apart on a shared lane -- the candidate index carries every backend's
+# wheel at one version, so pip's last-sorting-label rule needs them distinct.
+# The label follows the ref: a row moved to the 3.7 branch is labelled 3.7 even
+# though its Containerfile default still names the vendor's 3.6 release.
+#
+# The ref is the cycle's release branch (`release/v0.8.0-triton3.6`, or
+# -triton3.7 for a backend whose vendor triton is 3.7), declared per row in
+# packaging/flagtree/backends.yaml's `rc:` block. `main` is never a default
+# here: this line exists to track the branch, and a row left on main would
+# duplicate the daily under a second name.
+#
+# Like the daily: the cron publishes the day and skips a day already on the
+# index; a manual dispatch never skips and replaces the file (Nexus redeploy is
+# on). The version is known without a build, so the skip happens in the plan job.
+
+on:
+  workflow_dispatch:
+    inputs:
+      flagtree_version:
+        description: 'FlagTree ref to build (blank = each row default)'
+        type: string
+        default: ''
+      upload:
+        description: 'upload the wheels to the candidate index'
+        type: boolean
+        default: false
+      builder_image:
+        description: 'per-backend builder image override, space-separated backend=ref (blank = the published one; backend=ubuntu:22.04 builds that row cold)'
+        type: string
+        default: ''
+      backends:
+        description: 'space-separated backend keys to build (blank = every enabled row). The schedule ignores this and always builds every row.'
+        type: string
+        default: ''
+  schedule:
+    # Daily at 02:07 UTC, after the daily line at 01:37.
+    - cron: '7 2 * * *'
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  NEXUS_BASE: https://resource.flagos.net/repository
+
+jobs:
+  authorize:
+    # Only accounts listed in .github/builders.txt may trigger this workflow
+    # manually. checkout lets the local composite action resolve from the
+    # workspace; check-trigger-author short-circuits on a schedule, so the
+    # cron path is not gated.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
+  plan:
+    needs: authorize
+    # On ubuntu-latest, not a build runner: this job only reads github and the
+    # index, and it is what decides whether any build runner is occupied at all.
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      pypi_repo: ${{ steps.plan.outputs.pypi_repo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install PyYAML
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+
+      - name: Plan the rows
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_OVERRIDE: ${{ inputs.flagtree_version }}
+          BUILDER_IMAGE_OVERRIDE: ${{ inputs.builder_image }}
+          SELECTED: ${{ inputs.backends }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' > matrix.json
+          import json, os, re, sys, urllib.request, yaml
+          from datetime import datetime, timezone
+
+          # The published builder stage is derived the way every other image ref
+          # is: registry host and prefix from build-config.yml, tag from
+          # configs.yaml. A backend's own override wins; the literal
+          # `ubuntu:22.04` builds that row cold, which is what an unpublished
+          # builder falls back to.
+          host = yaml.safe_load(open(".github/build-config.yml"))["registry"]["host"]
+          prefix = yaml.safe_load(open(".github/build-config.yml"))["registry"]["prefixes"]["builder"]
+          stack = yaml.safe_load(open("configs.yaml"))["version"]
+
+          # The candidate lane is the cycle's index, so it follows configs.yaml's
+          # version: 2.3.0 -> flagos-pypi-230. Naming it by hand would leave the
+          # workflow publishing a new cycle's wheels into the previous lane.
+          major, minor, _ = stack.split(".")
+          repo = f"flagos-pypi-{major}{minor}0"
+          nexus = os.environ["NEXUS_BASE"]
+          print(f">>> lane: {repo}", file=sys.stderr)
+          # The build job reads the lane from this output rather than deriving it
+          # a second time; written here because this is where it is decided.
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"pypi_repo={repo}\n")
+
+          overrides = {}
+          for pair in (os.environ.get("BUILDER_IMAGE_OVERRIDE") or "").split():
+              name, _, ref = pair.partition("=")
+              if not ref:
+                  print(f"builder_image: '{pair}' is not backend=ref", file=sys.stderr)
+                  sys.exit(1)
+              overrides[name] = ref
+
+          backends = yaml.safe_load(open("packaging/flagtree/backends.yaml"))["backends"]
+          # Runner labels come from build-config.yml by key, never from
+          # backends.yaml: a copy here would outlive a node's relabelling and
+          # queue the row on a label nothing carries.
+          sys.path.insert(0, "scripts")
+          from runner_info import DEFAULT_KEY, labels_for
+          runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
+
+          def runners_for(key):
+              labels = labels_for(runners, key)
+              if not labels and key == DEFAULT_KEY:
+                  labels = ["ubuntu-latest"]
+              if not labels:
+                  print(f"runners_from: '{key}' is not in "
+                        f".github/build-config.yml runners", file=sys.stderr)
+                  sys.exit(1)
+              # JSON string: a bare `runs-on: matrix.runson` queues forever.
+              return json.dumps(labels)
+
+          date = datetime.now(timezone.utc).strftime("%Y%m%d")
+          on_schedule = os.environ["EVENT_NAME"] == "schedule"
+
+          # A manual dispatch may name the rows it wants; the schedule takes no
+          # selection at all.
+          want = [] if on_schedule else (os.environ.get("SELECTED") or "").split()
+
+          rows = []
+          for name, cfg in backends.items():
+              if want and name not in want:
+                  continue
+              d = cfg.get("rc")
+              if not (d and d.get("enabled")):
+                  continue
+              # An ascend row's build machine is its runtime image, not a builder
+              # stage; the builder-image derivation below has no ref to resolve
+              # for it. No ascend row is on this line today, and a wrong image ref
+              # is a silent misbuild rather than an error, so refuse instead.
+              if (cfg.get("builder") or {}).get("base_image") == "runtime":
+                  print(f"rc: {name} builds on its runtime image, which this line "
+                        f"does not resolve", file=sys.stderr)
+                  sys.exit(1)
+
+              ref = os.environ.get("REF_OVERRIDE") or d["ref"]
+              label = d.get("label") or ""
+              # The interpreter tag is a property of the backend, declared once
+              # under `daily.wheel_tag`. A row on this line without one would
+              # otherwise fail as a KeyError deep in the loop.
+              wheel_tag = (cfg.get("daily") or {}).get("wheel_tag")
+              if not wheel_tag:
+                  print(f"rc: {name} has no daily.wheel_tag to borrow", file=sys.stderr)
+                  sys.exit(1)
+              # A row moved to another triton line by a dispatch override must not
+              # keep the label its own ref declared: the label is what keeps two
+              # builds of the same backend apart on the shared lane.
+              if os.environ.get("REF_OVERRIDE") and label:
+                  m = re.search(r"triton(\d+\.\d+)", ref) or re.search(r"(\d+\.\d+)$", label)
+                  if m:
+                      label = re.sub(r"\d+(?:\.\d+)*$", "", label) + m.group(1)
+              version = f"{d['version_base']}.post{date}"
+              if label:
+                  version += f"+{label}"
+              wheel = f"flagtree-{version}"
+              filename = f"{wheel}-{wheel_tag}.whl"
+
+              # The cron stops before occupying a runner for a wheel that is
+              # already there; a manual dispatch is the escape hatch for a fix
+              # merged after the cron, and replaces the file instead.
+              skip = False
+              if on_schedule:
+                  url = f"{nexus}/{repo}/simple/flagtree/"
+                  try:
+                      with urllib.request.urlopen(url, timeout=60) as r:
+                          skip = filename.encode() in r.read()
+                  except Exception as e:
+                      print(f">>> {name}: index not readable ({e}) -- building", file=sys.stderr)
+              # Progress to stderr, never stdout: this script is redirected into
+              # matrix.json, and one line of prose ahead of the JSON makes jq
+              # fail and take the row's output with it.
+              if skip:
+                  print(f">>> {name}: {filename} already published -- row skipped", file=sys.stderr)
+                  continue
+
+              builder = overrides.get(name) or f"{host}/{prefix}/{cfg['builder_image']}:{stack}"
+              print(f">>> {name}: {filename} from {ref} on {builder}", file=sys.stderr)
+              rows.append({
+                  "name": name,
+                  "containerfile": cfg["containerfile"],
+                  "builder_image": builder,
+                  "runson": runners_for(cfg["runners_from"]),
+                  "disk_min_gb": cfg["disk_min_gb"],
+                  "dist_name": "flagtree",
+                  "version": version,
+                  "wheel": wheel,
+                  "wheel_tag": wheel_tag,
+                  "ref": ref,
+              })
+
+          unknown_builder = set(overrides) - set(backends)
+          if unknown_builder:
+              print(f"builder_image names unknown backend(s): {' '.join(sorted(unknown_builder))}", file=sys.stderr)
+              sys.exit(1)
+          # A typo in a selection must fail loudly rather than plan nothing: an
+          # empty matrix skips the build job and still concludes the run green.
+          unknown = [w for w in want if w not in backends]
+          if unknown:
+              print(f"unknown backend(s): {' '.join(unknown)}", file=sys.stderr)
+              sys.exit(1)
+          print(json.dumps({"include": rows}))
+          PY
+          cat matrix.json
+          # Assign before writing: `echo "matrix=$(jq ...)"` discards jq's exit
+          # status, so a failed plan would leave a green run with an empty
+          # matrix -- and the build job is gated on emptiness, so it is skipped
+          # rather than failed.
+          matrix="$(jq -c . matrix.json)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [authorize, plan]
+    # Every row may have been skipped as already published.
+    if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    strategy:
+      # One backend's failure must not cancel the others. No serialization: each
+      # row runs on its own backend's nodes, so a concurrent rebuild of every
+      # backend does not queue behind one machine.
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ fromJSON(matrix.runson) }}
+    env:
+      TARGET: ${{ matrix.containerfile }}
+      IMAGE: flagtree-rc-${{ matrix.name }}:${{ github.run_id }}
+    steps:
+      - name: Checkout build-infra
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check disk space
+        run: |
+          set -euo pipefail
+          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
+          FREE_GB=$((FREE_KB / 1024 / 1024))
+          echo "Free disk space: ${FREE_GB}G (this row wants ${{ matrix.disk_min_gb }}G)"
+          if [ "$FREE_GB" -lt "${{ matrix.disk_min_gb }}" ]; then
+            echo "ERROR: insufficient disk space (${FREE_GB}G < ${{ matrix.disk_min_gb }}G). Docker needs cleanup."
+            df -h .
+            exit 1
+          fi
+
+      - name: Harbor login
+        # Only to pull the builder stage. A bare docker-hub ref (`ubuntu:22.04`,
+        # what the cold path uses) carries no registry host to log in to.
+        env:
+          BUILDER_IMAGE: ${{ matrix.builder_image }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PW: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          case "$BUILDER_IMAGE" in
+            */*) host="${BUILDER_IMAGE%%/*}" ;;
+            *)   echo ">>> ${BUILDER_IMAGE} needs no registry login"; exit 0 ;;
+          esac
+          for i in 1 2 3; do
+            if printf '%s' "$HARBOR_PW" | docker login "$host" -u "$HARBOR_USER" --password-stdin; then
+              exit 0
+            fi
+            echo "Harbor login attempt $i failed, retrying..."
+            sleep 30
+          done
+          echo "::error::Harbor login failed after 3 attempts"
+          exit 1
+
+      - name: Check the builder image against its Containerfile
+        # The builder stage returns early once its readiness marker matches, so
+        # whatever the published image staged is what this wheel is built
+        # against. An image older than its Containerfile therefore builds a
+        # different wheel than the cold path does, silently, while the cache key
+        # still matches. Compare the recorded inputs before building on top.
+        run: |
+          set -euo pipefail
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            python3 -m pip install --quiet --user pyyaml 2>/dev/null || true
+          fi
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            echo "::notice::PyYAML unavailable on this runner — builder image check skipped"
+            exit 0
+          fi
+          python3 scripts/check_flagtree_contract.py \
+            --rows "${{ matrix.name }}" --builder-images --skip-upstream --quiet
+
+      - name: Build the FlagTree wheel image
+        working-directory: packaging/flagtree
+        env:
+          FLAGTREE_REF: ${{ matrix.ref }}
+          FLAGTREE_WHEEL_VERSION: ${{ matrix.version }}
+          FLAGTREE_WHEEL_NAME: ${{ matrix.dist_name }}
+          BUILDER_IMAGE: ${{ matrix.builder_image }}
+        run: |
+          set -euo pipefail
+          # The ascend builders name their ref ARG FLAGTREE_REF, not
+          # FLAGTREE_VERSION: their base is the runtime image, whose zz-flagos.sh
+          # reads FLAGTREE_VERSION as a pip version request in every shell, so a
+          # ref there would be installed as a package. The other backends keep
+          # FLAGTREE_VERSION; passing the wrong name is a silent no-op, hence the
+          # branch.
+          ref_arg=FLAGTREE_VERSION
+          case "$TARGET" in ascend-cann*) ref_arg=FLAGTREE_REF ;; esac
+          build_args=(
+            --build-arg "${ref_arg}=${FLAGTREE_REF}"
+            --build-arg "FLAGTREE_WHEEL_VERSION=${FLAGTREE_WHEEL_VERSION}"
+            --build-arg "FLAGTREE_WHEEL_NAME=${FLAGTREE_WHEEL_NAME}"
+            --build-arg "BUILDER_IMAGE=${BUILDER_IMAGE}"
+          )
+          # The runner's proxy, relayed verbatim: all three, never a value
+          # invented here, and never gated on one of the others being set. The
+          # Containerfile declares them as ARGs, which is what keeps them to the
+          # build -- an ARG is not persisted in the image config. no_proxy matters
+          # as much as the other two: a value invented here is what sends an
+          # internal fetch through the tunnel.
+          http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
+          https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
+          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
+          [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
+          [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
+          [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
+          # --no-cache: the clone layer is keyed on the ref NAME, not its content,
+          # so a cached default ref would rebuild an old commit under today's
+          # version -- and this line's whole point is to pick up what moved on
+          # the branch since yesterday.
+          docker build --no-cache "${build_args[@]}" -t "$IMAGE" -f "$TARGET" .
+
+      - name: Extract the wheel
+        working-directory: packaging/flagtree
+        run: |
+          set -euo pipefail
+          rm -rf wheels && mkdir -p wheels
+          cid=$(docker create "$IMAGE")
+          docker cp "$cid:/wheels/." wheels/
+          docker rm "$cid" >/dev/null
+          ls -la wheels/*.whl
+
+      - name: Gate the version
+        working-directory: packaging/flagtree
+        env:
+          EXPECTED: ${{ matrix.wheel }}
+          EXPECTED_VERSION: ${{ matrix.version }}
+          WHEEL_TAG: ${{ matrix.wheel_tag }}
+          DIST: ${{ matrix.dist_name }}
+        run: |
+          set -euo pipefail
+          # FlagTree owns the version rule; this asserts it still produces what
+          # this workflow asked for, so a change upstream fails the build instead
+          # of publishing an unexpected version.
+          whl="$(ls wheels/*.whl)"
+          echo ">>> $whl"
+          case "$(basename "$whl")" in
+            "${EXPECTED}-${WHEEL_TAG}.whl") ;;
+            *) echo "ERROR: expected ${EXPECTED}-${WHEEL_TAG}.whl, got $whl" >&2; exit 1 ;;
+          esac
+          python3 - "$whl" "$DIST" "$EXPECTED_VERSION" <<'PY'
+          import sys
+          import zipfile
+
+          whl, dist, expected = sys.argv[1], sys.argv[2], sys.argv[3]
+          with zipfile.ZipFile(whl) as zf:
+              meta = next(n for n in zf.namelist() if n.endswith(".dist-info/METADATA"))
+              lines = zf.read(meta).decode().splitlines()
+          fields = dict(line.split(": ", 1) for line in lines if ": " in line)
+          version = fields.get("Version", "")
+          print(">>> Name:", fields.get("Name"), "Version:", version)
+          assert fields.get("Name") == dist, fields
+          # The version is composed by the plan job from the RC base, the date
+          # and this backend's label; agreeing with it is the whole assertion.
+          assert version == expected, (version, expected)
+          source_commits = [l for l in lines if l.startswith("Project-URL: Source-Commit, ")]
+          print(">>>", *source_commits)
+          assert len(source_commits) == 1, source_commits
+          assert source_commits[0].startswith(
+              "Project-URL: Source-Commit, https://github.com/flagos-ai/flagtree/commit/"
+          ), source_commits
+          PY
+
+      # Publishing as-is: the build gates already vetted the wheel. No
+      # skip-if-exists anywhere near it -- Nexus redeploy is what lets a manual
+      # run put a fix in front of testers under the day's own version.
+      - name: Upload to the candidate index
+        if: ${{ github.event_name == 'schedule' || inputs.upload }}
+        working-directory: packaging/flagtree
+        env:
+          NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+        run: |
+          set -euo pipefail
+          # `-v wheels` is the job's packaging/flagtree/wheels, the same directory
+          # GITHUB_WORKSPACE would not name inside the container.
+          WHEEL_UPLOAD_REPO="${{ needs.plan.outputs.pypi_repo }}" \
+          WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
+          WHEEL_UPLOAD_MOUNT="wheels:/wheels:ro" \
+          bash ../../packaging/upload/upload-wheels.sh
+
+      - name: Clean up the build image
+        if: ${{ always() }}
+        run: docker rmi "$IMAGE" 2>/dev/null || true

@@ -72,9 +72,11 @@ previous tree with no name to compare at all.
 
 The ref compared against is the one the row will actually build: its `daily.ref`
 when it has an enabled daily row, otherwise the Containerfile's own
-`FLAGTREE_VERSION` / `FLAGTREE_REF` default (a release tag). Rows with no
-enabled daily are skipped unless named: the daily never touches their stage, so
-a mismatch there is not drift that run would fix.
+`FLAGTREE_VERSION` / `FLAGTREE_REF` default (a release tag). A row with an
+enabled `rc` row is checked against that line's ref too: the same builder stage
+has to satisfy both, and a cache key the release branch names while main does not
+is a download the runner's proxy cannot make. Rows with no enabled daily and no
+enabled rc row are skipped unless named.
 
 Usage:
   python3 scripts/check_flagtree_contract.py
@@ -388,13 +390,15 @@ def classify(declared: dict, staged: set[str]) -> tuple[str, str]:
     return "MISSING", name
 
 
-def check_row(row: str, cfg: dict, upstream_dir: Path | None, offline: bool) -> list[tuple]:
-    """Every finding for one backends.yaml row."""
+def check_row(row: str, cfg: dict, upstream_dir: Path | None, offline: bool,
+              ref: str | None = None) -> list[tuple]:
+    """Every finding for one backends.yaml row, against `ref` or the row's own."""
     containerfile = ROOT / "packaging" / "flagtree" / cfg["containerfile"]
     daily = cfg.get("daily") or {}
     backend, literal_ref = _backend_of(containerfile)
-    ref = daily.get("ref") if daily.get("enabled") else literal_ref
-    ref = ref or daily.get("ref") or "main"
+    if ref is None:
+        ref = daily.get("ref") if daily.get("enabled") else literal_ref
+        ref = ref or daily.get("ref") or "main"
 
     findings = []
 
@@ -604,7 +608,9 @@ def main() -> int:
     backends = yaml.safe_load(
         (ROOT / "packaging" / "flagtree" / "backends.yaml").read_text(encoding="utf-8")
     )["backends"]
-    rows = args.rows or [r for r, cfg in backends.items() if (cfg.get("daily") or {}).get("enabled")]
+    rows = args.rows or [r for r, cfg in backends.items()
+                         if (cfg.get("daily") or {}).get("enabled")
+                         or (cfg.get("rc") or {}).get("enabled")]
     unknown = [r for r in rows if r not in backends]
     if unknown:
         raise SystemExit(f"unknown backend(s): {' '.join(unknown)}")
@@ -616,7 +622,16 @@ def main() -> int:
     for row in rows:
         findings.extend(check_runners_ref(row, backends[row], runners))
         if not args.skip_upstream:
-            findings.extend(check_row(row, backends[row], args.upstream_dir, args.offline))
+            # A row can be on both wheel lines, on different refs; the builder
+            # stage it builds on is one image, so it has to satisfy each.
+            cfg = backends[row]
+            refs = []
+            for line in ("daily", "rc"):
+                block = cfg.get(line) or {}
+                if block.get("enabled") and block.get("ref") and block["ref"] not in refs:
+                    refs.append(block["ref"])
+            for ref in refs or [None]:
+                findings.extend(check_row(row, cfg, args.upstream_dir, args.offline, ref))
         if args.builder_images:
             findings.extend(check_builder_image(row, backends[row]))
 

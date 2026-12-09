@@ -186,8 +186,10 @@ row's `ARG ..._TARBALL`, and republish its builder stage with
 `flagtree-builder.yml`. The check names the row and both spellings; its
 `LLVM-HASH` verdict covers the `nvidia` / `amd` / `ppu` shape, where a
 `LLVM_SYSPATH` row's staged hash has to be the one `cmake/llvm-hash.txt` names.
-It compares the `daily.enabled` rows by default, since those are the stages the
-daily rebuilds; a row without a daily is named with `--rows`.
+It compares the `daily.enabled` and `rc.enabled` rows by default, since those are
+the stages the two lines rebuild — a row on both is compared against each ref,
+because one builder image has to satisfy both; a row on neither is named with
+`--rows`.
 
 The same run also resolves each row's `runners_from` key against
 `.github/build-config.yml runners` (the `RUNNERS` verdict). Both flagtree lines
@@ -1362,6 +1364,47 @@ install the top-level `triton/` and `flagtree/` packages, and none declares
 `Obsoletes`/`Provides`, so pip treats them as unrelated projects and installing
 one over the other clobbers files rather than replacing. Uninstall the old name
 first.
+
+## RC line daily
+
+`.github/workflows/flagtree-rc-daily.yml` is the release cycle's own daily: the
+same per-backend rebuild, but from the cycle's **release branch** and published to
+the cycle's **candidate index** under the plain `flagtree` name. It exists so
+testers pick up upstream's fixes on the branch as they land, instead of waiting
+for them to reach `main` — the daily above tracks `main` and is a different
+line with different names, index and refs. Neither reads the other.
+
+The rows are the `rc:` blocks in `backends.yaml` (`enabled`, `version_base`,
+`ref`, `label`). Turning the line off when the cycle ships is a matter of
+clearing them.
+
+```
+flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
+         ^^^^^^^^ ^^^^^^^^^^ ^^^^^
+         this RC  .post date  backend label
+```
+
+- **`.post<UTC date>` on the cycle's RC.** A post-release of the RC sorts above
+  that RC and below the next one (`0.8.0rc1 < 0.8.0rc1.post20261209 < 0.8.0rc2`),
+  which is what makes "newest test build of this RC" a version comparison. It is
+  not `.dev`: a `.dev` of the RC would sort *below* the RC it follows.
+- **The backend is the local label**, because this lane carries every backend at
+  one version under one name. A bare `pip install flagtree==<version>` would
+  otherwise resolve to whichever flavor sorts last; the interpreter tag
+  (`cp310` vs `cp312`) narrows it further. nvidia has one wheel on this lane and
+  no label. Consumers pin the whole thing:
+  `flagtree==0.8.0rc1.post20261209+amd3.6`.
+- **The label names the ref's triton line, not the Containerfile's.** A row moved
+  to `release/v0.8.0-triton3.7` is labelled `3.7` even though its Containerfile
+  default still names the vendor's 3.6 release; the label is recomputed when a
+  dispatch overrides the ref.
+- **The index comes from `configs.yaml`'s `version:`** (`2.3.0` →
+  `flagos-pypi-230`), so a new cycle never publishes into the previous lane. The
+  recorder skips these builds deliberately — see `docs/wheel-info.md`.
+- **The same builder stage as the daily**, and the contract check now compares
+  rows against both their `daily.ref` and their `rc.ref`: one image has to
+  satisfy both lines.
+
 
 ### `print(flagtree.__version__)`
 
