@@ -24,7 +24,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T12:10:16.515Z'
   - reason: |-
       - Installs the newly published `flagcx==0.14.1+corex5.0.1`, so FlagTree
         links the package's `libflagcx.so` instead of the copy `triton/_C`
