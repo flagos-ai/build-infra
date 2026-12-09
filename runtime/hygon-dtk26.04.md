@@ -75,6 +75,10 @@ hy-smi
 
 ### 2.3.0
 
+*2026-12-09 10:45:55*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-12-06 09:39:18*
 
 - Rebuilt on the current base image, which keeps `vendor.sh` working
