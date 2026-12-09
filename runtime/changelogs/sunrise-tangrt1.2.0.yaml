@@ -23,10 +23,10 @@ tags:
   entries:
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
-      - Moves to `triton==3.6.0.5+git6e1c8509`.
+      - Upgrade Triton to `triton==3.6.0.5+git6e1c8509`.
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
-      - 换为 `triton==3.6.0.5+git6e1c8509`。
+      - 升级 Triton 到 `triton==3.6.0.5+git6e1c8509`。
     upstream_prs: []
     date: ''
   - reason: >-
