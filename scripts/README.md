@@ -36,7 +36,7 @@
 | `sign-rpms.sh` / `test_sign_rpms.py` | 发布线上传前在隔离密钥环中用 `RPM_GPG_PRIVATE_KEY` 对 `.rpm` 执行 `rpmsign` 签名并校验，及三发行版容器 `gpgcheck=1` 自测 | ✅ |
 | `install-git-hooks.sh` | 安装 git hooks（status matrix pre-commit 用） | — |
 | `version.py` | `image_version()` — 从 configs.yaml 取 flat tag | — |
-| `vllm_plugin.py` | vllm-plugin-FL 的 native label / pin / tag 三态互转（唯一推导处；`pin` 幂等） | — |
+| `vllm_plugin.py` | vllm-plugin-FL 的 native label / pin / tag 三态互转（唯一推导处；`pin` 幂等；`--lane` 指定共享车道的 label 规则） | — |
 | `docs/gen_data.py` | docs 管线第 1 步：解析 configs.yaml + Containerfile + build-config.yml → `docs/data/images.yaml` | ✅ |
 | `docs/gen_descriptions.py` | docs 管线第 2 步：images.yaml → Hugo 页 + 仓内 readme（含 `--check` 漂移比对） | ✅ |
 | `docs/extract_versions.py` | gendoc：在镜像内抽取系统包版本 → TSV | ✅ |
