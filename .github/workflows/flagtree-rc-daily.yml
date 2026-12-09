@@ -1,0 +1,245 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: FlagTree RC Daily Wheel
+
+# The release cycle's own daily: built from the RC line's release branch and
+# published as plain `flagtree` to the candidate index. Independent of
+# flagtree-wheel-daily.yml, which tracks main and publishes flagtree-<backend>
+# to flagos-pypi-daily. Planning lives in scripts/flagtree_plan.py.
+
+on:
+  workflow_dispatch:
+    inputs:
+      flagtree_version:
+        description: 'FlagTree ref to build (blank = each row default)'
+        type: string
+        default: ''
+      upload:
+        description: 'upload the wheels to the candidate index'
+        type: boolean
+        default: false
+      builder_image:
+        description: 'per-backend builder image override, space-separated backend=ref (blank = the published one)'
+        type: string
+        default: ''
+      backends:
+        description: 'space-separated backend keys to build (blank = every enabled row)'
+        type: string
+        default: ''
+  schedule:
+    # After the daily line.
+    - cron: '7 2 * * *'
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  NEXUS_BASE: https://resource.flagos.net/repository
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
+  plan:
+    needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      pypi_repo: ${{ steps.plan.outputs.pypi_repo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PyYAML
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+
+      - name: Plan the rows
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_OVERRIDE: ${{ inputs.flagtree_version }}
+          BUILDER_IMAGE_OVERRIDE: ${{ inputs.builder_image }}
+          SELECTED: ${{ inputs.backends }}
+        run: |
+          set -euo pipefail
+          argv=(--line rc --event "$EVENT_NAME")
+          if [ -n "$REF_OVERRIDE" ]; then argv+=(--ref "$REF_OVERRIDE"); fi
+          for pair in $BUILDER_IMAGE_OVERRIDE; do argv+=(--builder-image "$pair"); done
+          if [ "$EVENT_NAME" != schedule ]; then argv+=(--rows $SELECTED); fi
+          python3 scripts/flagtree_plan.py "${argv[@]}" > matrix.json
+          # Assigned first: `echo "matrix=$(...)"` would discard a jq failure and
+          # leave a green run with an empty matrix.
+          matrix="$(jq -c . matrix.json)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "pypi_repo=$(python3 scripts/flagtree_plan.py --line rc --emit repo)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [authorize, plan]
+    # Every row may have been skipped as already published.
+    if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ fromJSON(matrix.runson) }}
+    env:
+      TARGET: ${{ matrix.containerfile }}
+      IMAGE: flagtree-rc-${{ matrix.name }}:${{ github.run_id }}
+    steps:
+      - name: Checkout build-infra
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check disk space
+        run: |
+          set -euo pipefail
+          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
+          FREE_GB=$((FREE_KB / 1024 / 1024))
+          echo "Free disk space: ${FREE_GB}G (this row wants ${{ matrix.disk_min_gb }}G)"
+          if [ "$FREE_GB" -lt "${{ matrix.disk_min_gb }}" ]; then
+            echo "ERROR: insufficient disk space (${FREE_GB}G < ${{ matrix.disk_min_gb }}G). Docker needs cleanup."
+            df -h .
+            exit 1
+          fi
+
+      - name: Harbor login
+        # Only needed to pull the builder stage.
+        env:
+          BUILDER_IMAGE: ${{ matrix.builder_image }}
+          HARBOR_USER: ${{ secrets.HARBOR_USER }}
+          HARBOR_PW: ${{ secrets.HARBOR_PASSWORD }}
+        run: |
+          set -euo pipefail
+          case "$BUILDER_IMAGE" in
+            */*) host="${BUILDER_IMAGE%%/*}" ;;
+            *)   echo ">>> ${BUILDER_IMAGE} needs no registry login"; exit 0 ;;
+          esac
+          for i in 1 2 3; do
+            if printf '%s' "$HARBOR_PW" | docker login "$host" -u "$HARBOR_USER" --password-stdin; then
+              exit 0
+            fi
+            echo "Harbor login attempt $i failed, retrying..."
+            sleep 30
+          done
+          echo "::error::Harbor login failed after 3 attempts"
+          exit 1
+
+      - name: Check the builder image against its Containerfile
+        # The builder stage exits early on its readiness marker, so a published
+        # image older than its Containerfile builds a different wheel silently.
+        run: |
+          set -euo pipefail
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            python3 -m pip install --quiet --user pyyaml 2>/dev/null || true
+          fi
+          if ! python3 -c "import yaml" 2>/dev/null; then
+            echo "::notice::PyYAML unavailable on this runner — builder image check skipped"
+            exit 0
+          fi
+          python3 scripts/check_flagtree_contract.py \
+            --rows "${{ matrix.name }}" --builder-images --skip-upstream --quiet
+
+      - name: Build the FlagTree wheel image
+        working-directory: packaging/flagtree
+        env:
+          FLAGTREE_REF: ${{ matrix.ref }}
+          FLAGTREE_WHEEL_VERSION: ${{ matrix.version }}
+          FLAGTREE_WHEEL_NAME: ${{ matrix.dist_name }}
+          BUILDER_IMAGE: ${{ matrix.builder_image }}
+        run: |
+          set -euo pipefail
+          build_args=(
+            --build-arg "FLAGTREE_VERSION=${FLAGTREE_REF}"
+            --build-arg "FLAGTREE_WHEEL_VERSION=${FLAGTREE_WHEEL_VERSION}"
+            --build-arg "FLAGTREE_WHEEL_NAME=${FLAGTREE_WHEEL_NAME}"
+            --build-arg "BUILDER_IMAGE=${BUILDER_IMAGE}"
+          )
+          http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
+          https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
+          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
+          [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
+          [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
+          [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
+          # The clone layer is keyed on the ref name, not its content.
+          docker build --no-cache "${build_args[@]}" -t "$IMAGE" -f "$TARGET" .
+
+      - name: Extract the wheel
+        working-directory: packaging/flagtree
+        run: |
+          set -euo pipefail
+          rm -rf wheels && mkdir -p wheels
+          cid=$(docker create "$IMAGE")
+          docker cp "$cid:/wheels/." wheels/
+          docker rm "$cid" >/dev/null
+          ls -la wheels/*.whl
+
+      - name: Gate the version
+        working-directory: packaging/flagtree
+        env:
+          EXPECTED: ${{ matrix.wheel }}
+          EXPECTED_VERSION: ${{ matrix.version }}
+          WHEEL_TAG: ${{ matrix.wheel_tag }}
+          DIST: ${{ matrix.dist_name }}
+        run: |
+          set -euo pipefail
+          whl="$(ls wheels/*.whl)"
+          echo ">>> $whl"
+          case "$(basename "$whl")" in
+            "${EXPECTED}-${WHEEL_TAG}.whl") ;;
+            *) echo "ERROR: expected ${EXPECTED}-${WHEEL_TAG}.whl, got $whl" >&2; exit 1 ;;
+          esac
+          python3 - "$whl" "$DIST" "$EXPECTED_VERSION" <<'PY'
+          import sys
+          import zipfile
+
+          whl, dist, expected = sys.argv[1], sys.argv[2], sys.argv[3]
+          with zipfile.ZipFile(whl) as zf:
+              meta = next(n for n in zf.namelist() if n.endswith(".dist-info/METADATA"))
+              lines = zf.read(meta).decode().splitlines()
+          fields = dict(line.split(": ", 1) for line in lines if ": " in line)
+          version = fields.get("Version", "")
+          print(">>> Name:", fields.get("Name"), "Version:", version)
+          assert fields.get("Name") == dist, fields
+          assert version == expected, (version, expected)
+          commits = [l for l in lines if l.startswith("Project-URL: Source-Commit, ")]
+          print(">>>", *commits)
+          assert len(commits) == 1, commits
+          assert commits[0].startswith(
+              "Project-URL: Source-Commit, https://github.com/flagos-ai/flagtree/commit/"
+          ), commits
+          PY
+
+      # Nexus redeploy is on, so a manual run replaces the day's file.
+      - name: Upload to the candidate index
+        if: ${{ github.event_name == 'schedule' || inputs.upload }}
+        working-directory: packaging/flagtree
+        env:
+          NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+        run: |
+          set -euo pipefail
+          WHEEL_UPLOAD_REPO="${{ needs.plan.outputs.pypi_repo }}" \
+          WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
+          WHEEL_UPLOAD_MOUNT="wheels:/wheels:ro" \
+          bash ../../packaging/upload/upload-wheels.sh
+
+      - name: Clean up the build image
+        if: ${{ always() }}
+        run: docker rmi "$IMAGE" 2>/dev/null || true

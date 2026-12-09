@@ -13,7 +13,8 @@
 # limitations under the License.
 
 # FlagTree build-line facts, one entry per backend that has a Containerfile beside
-# this file. flagtree-builder.yml and flagtree-wheel-daily.yml both read it.
+# this file. flagtree-builder.yml, flagtree-wheel-daily.yml and
+# flagtree-rc-daily.yml all read it.
 #
 # Not a second configs.yaml: the image tag, the stack version and the vendor PyPI
 # index stay in configs.yaml / build-config.yml and are derived at run time.
@@ -55,6 +56,16 @@
 #   daily.wheel_tag the interpreter + platform tag the wheel wears; a container
 #                   change that moves the interpreter fails the run rather than
 #                   publishing an uninstallable wheel.
+#   rc              the release cycle's own daily line (flagtree-rc-daily.yml):
+#                   same wheel, built from the cycle's release branch and published
+#                   to the candidate index under the plain `flagtree` name. No
+#                   block = not on the line.
+#     enabled       whether the cycle's cron builds this row.
+#     version_base  the RC the line is pinned to: `<version_base>.post<UTC date>`.
+#     ref           the cycle's release branch; never `main`.
+#     label         the PEP 440 local label that separates the flavors on the
+#                   shared lane (`+amd3.6`). Named for the ref's triton line, not
+#                   the Containerfile's. Omitted where the lane carries one wheel.
 
 backends:
   nvidia:
@@ -70,6 +81,10 @@ backends:
       version_base: "0.7.1"
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
 
   # FlagTree's other default backend. Same stage shape as nvidia's (bare
   # ubuntu:22.04, deadsnakes 3.12, LLVM through LLVM_SYSPATH, the shared triton
@@ -95,6 +110,11 @@ backends:
       version_base: "0.7.1"
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: amd3.6
 
   iluvatar:
     containerfile: iluvatar
@@ -113,6 +133,11 @@ backends:
       version_base: "0.7.1"
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: iluvatar3.6
 
   metax:
     containerfile: metax
@@ -130,6 +155,11 @@ backends:
       version_base: "0.7.1"
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: metax3.6
 
   sunrise:
     containerfile: sunrise
@@ -148,6 +178,11 @@ backends:
       # cp310: this backend builds with the 22.04 system interpreter, not a
       # deadsnakes 3.12 -- see the Containerfile's builder stage.
       wheel_tag: cp310-cp310-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: sunrise3.6
 
   # The first row that uses `verify` instead of a `verify_stage`: its stage is
   # the same shape as metax's (apt toolchain, deadsnakes 3.12, prebuilt inputs
@@ -177,6 +212,11 @@ backends:
       version_base: "0.7.1"
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: enflame3.6
 
   # Like enflame: the same shape as metax's stage (apt toolchain, the backend's
   # prebuilt LLVM trees and the shared triton deps into FlagTree's cache), with
@@ -225,6 +265,11 @@ backends:
       ref: main
       # cp310: the 22.04 system interpreter, same as sunrise.
       wheel_tag: cp310-cp310-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: hcu3.6
 
   # The 26.10 twin of hcu: same staged LLVM tree + triton deps, same
   # FLAGTREE_BACKEND, but the interpreter is a deadsnakes 3.12 (torch 2.13.0 is
@@ -268,6 +313,11 @@ backends:
       ref: main
       # cp312: the 26.10 line's interpreter (deps python 3.12).
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: hcu3.6
 
   # Like hcu-dtk2610: the same shape as metax's stage (apt toolchain, the
   # backend's prebuilt LLVM plus the vendor's tx8 headers, and the shared triton
@@ -313,6 +363,11 @@ backends:
       ref: main
       # cp312: the deadsnakes interpreter the TSM 5.6.3.1112 runtime pins.
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.7
+      label: tsingmicro3.7
 
   # Like tsingmicro: the same shape as metax's stage (apt toolchain, the
   # backend's prebuilt LLVM and the shared triton deps into FlagTree's cache),
@@ -352,6 +407,11 @@ backends:
       ref: main
       # cp310: the 22.04 system interpreter, same as sunrise, hcu and tsingmicro.
       wheel_tag: cp310-cp310-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: mthreads3.6
 
   # The musa5.3.0 twin of mthreads: same staged LLVM and triton deps, but a
   # deadsnakes 3.12 (torch 2.13.0 is cp312-only, and the cp310 file is refused by
@@ -383,6 +443,11 @@ backends:
       ref: main
       # cp312: the 5.3.0 line's interpreter (deps python 3.12).
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: mthreads3.6
 
   kunlunxin:
     containerfile: kunlunxin
@@ -436,6 +501,11 @@ backends:
       # cp312: the runtime's interpreter (configs.yaml pins python 3.12), so the
       # wheel has to be cp312 to install there. deadsnakes, like tsingmicro.
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: xpu3.6
 
   ppu:
     containerfile: ppu
@@ -482,6 +552,11 @@ backends:
       # vendor-named branch for it, and no ppu tag on the 0.7.1 line yet.
       ref: main
       wheel_tag: cp312-cp312-linux_x86_64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      ref: release/v0.8.0-triton3.6
+      label: ppu3.6
 
   ascend-cann9.0.0:
     containerfile: ascend-cann9.0.0

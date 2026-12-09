@@ -186,8 +186,10 @@ row's `ARG ..._TARBALL`, and republish its builder stage with
 `flagtree-builder.yml`. The check names the row and both spellings; its
 `LLVM-HASH` verdict covers the `nvidia` / `amd` / `ppu` shape, where a
 `LLVM_SYSPATH` row's staged hash has to be the one `cmake/llvm-hash.txt` names.
-It compares the `daily.enabled` rows by default, since those are the stages the
-daily rebuilds; a row without a daily is named with `--rows`.
+It compares the `daily.enabled` and `rc.enabled` rows by default, since those are
+the stages the two lines rebuild — a row on both is compared against each ref,
+because one builder image has to satisfy both; a row on neither is named with
+`--rows`.
 
 The same run also resolves each row's `runners_from` key against
 `.github/build-config.yml runners` (the `RUNNERS` verdict). Both flagtree lines
@@ -1362,6 +1364,34 @@ install the top-level `triton/` and `flagtree/` packages, and none declares
 `Obsoletes`/`Provides`, so pip treats them as unrelated projects and installing
 one over the other clobbers files rather than replacing. Uninstall the old name
 first.
+
+## RC line daily
+
+`.github/workflows/flagtree-rc-daily.yml` builds the same wheels from the cycle's
+release branch instead of `main`, and publishes them as plain `flagtree` to the
+candidate index (`flagos-pypi-230`) so testers get upstream's branch fixes as they
+land. Rows are the `rc:` blocks in `backends.yaml`.
+
+```
+flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
+         ^^^^^^^^ ^^^^^^^^^^ ^^^^^
+         this RC  .post date  backend label
+```
+
+- `.post<date>` sorts above the RC it follows and below the next
+  (`0.8.0rc1 < 0.8.0rc1.post20261209 < 0.8.0rc2`); a `.dev` would sort below it.
+- The backend is the local label because the lane carries every flavor at one
+  version under one name; nvidia is the only wheel without one. Consumers pin
+  the whole version.
+- The label names the ref's triton line (`+tsingmicro3.7`), not the
+  Containerfile's default, and is recomputed when a dispatch overrides the ref.
+- The index follows `configs.yaml`'s `version:`, so a new cycle never publishes
+  into the previous lane. These builds stay out of `packages.yaml`
+  (`docs/wheel-info.md`).
+- Same builder stage as the daily, so `check_flagtree_contract.py` compares a
+  row against both its `daily.ref` and its `rc.ref`.
+
+Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.
 
 ### `print(flagtree.__version__)`
 
