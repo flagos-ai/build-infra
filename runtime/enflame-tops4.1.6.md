@@ -80,6 +80,11 @@ efsmi
 
 ### 2.3.0
 
+*2026-12-09 14:18:48*
+
+- Adds `python3-config` to `/flagos/bin`.
+- Upgrades torch-gcu to `torch-gcu==2.13.0+4.1.20261119`.
+
 *2026-11-18 06:41:31*
 
 - First delivery: the runtime for Enflame tops4.1.6 (L600), built on the

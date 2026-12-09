@@ -28,7 +28,7 @@ tags:
       - 在 `/flagos/bin` 中提供 `python3-config`。
       - 升级 torch-gcu 到 `torch-gcu==2.13.0+4.1.20261119`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T14:18:48.133Z'
   - reason: |-
       - First delivery: the runtime for Enflame tops4.1.6 (L600), built on the
         flagos-base-enflame-tops4.1.6:2.3.0 base. Deps pin
