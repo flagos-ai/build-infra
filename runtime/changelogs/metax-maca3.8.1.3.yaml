@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-09T11:31:47.938Z'
   - reason: |-
       - Rebuilt on the metax-maca3.8.1.3 base that now carries libjpeg-turbo8
         and libpng16-16t64 (#1944). The MetaX torchvision wheel links those
