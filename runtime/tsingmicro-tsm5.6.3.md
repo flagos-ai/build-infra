@@ -78,6 +78,10 @@ tsm_smi
 
 ### 2.3.0
 
+*2026-12-09 10:56:29*
+
+- Adds `python3-config` to `/flagos/bin`.
+
 *2026-11-28 04:17:56*
 
 - Rebuilt on the TSM 5.6.3.1112 base: python 3.12 (was 3.10), torch

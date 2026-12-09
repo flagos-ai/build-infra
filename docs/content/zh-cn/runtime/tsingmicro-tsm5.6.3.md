@@ -100,6 +100,10 @@ tsm_smi
 
 ### 2.3.0
 
+*2026-12-09 10:56:29*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+
 *2026-11-28 04:17:56*
 
 - 基于 TSM 5.6.3.1112 base 重建：python 3.12（原 3.10）、torch 2.13.0（原 2.11.0）、flagcx 0.14.1+tsm5.6.3。backend key 改为 tsingmicro-tsm5.6.3；260610164501 那条线不再重建。
