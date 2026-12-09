@@ -1367,16 +1367,10 @@ first.
 
 ## RC line daily
 
-`.github/workflows/flagtree-rc-daily.yml` is the release cycle's own daily: the
-same per-backend rebuild, but from the cycle's **release branch** and published to
-the cycle's **candidate index** under the plain `flagtree` name. It exists so
-testers pick up upstream's fixes on the branch as they land, instead of waiting
-for them to reach `main` — the daily above tracks `main` and is a different
-line with different names, index and refs. Neither reads the other.
-
-The rows are the `rc:` blocks in `backends.yaml` (`enabled`, `version_base`,
-`ref`, `label`). Turning the line off when the cycle ships is a matter of
-clearing them.
+`.github/workflows/flagtree-rc-daily.yml` builds the same wheels from the cycle's
+release branch instead of `main`, and publishes them as plain `flagtree` to the
+candidate index (`flagos-pypi-230`) so testers get upstream's branch fixes as they
+land. Rows are the `rc:` blocks in `backends.yaml`.
 
 ```
 flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
@@ -1384,27 +1378,20 @@ flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
          this RC  .post date  backend label
 ```
 
-- **`.post<UTC date>` on the cycle's RC.** A post-release of the RC sorts above
-  that RC and below the next one (`0.8.0rc1 < 0.8.0rc1.post20261209 < 0.8.0rc2`),
-  which is what makes "newest test build of this RC" a version comparison. It is
-  not `.dev`: a `.dev` of the RC would sort *below* the RC it follows.
-- **The backend is the local label**, because this lane carries every backend at
-  one version under one name. A bare `pip install flagtree==<version>` would
-  otherwise resolve to whichever flavor sorts last; the interpreter tag
-  (`cp310` vs `cp312`) narrows it further. nvidia has one wheel on this lane and
-  no label. Consumers pin the whole thing:
-  `flagtree==0.8.0rc1.post20261209+amd3.6`.
-- **The label names the ref's triton line, not the Containerfile's.** A row moved
-  to `release/v0.8.0-triton3.7` is labelled `3.7` even though its Containerfile
-  default still names the vendor's 3.6 release; the label is recomputed when a
-  dispatch overrides the ref.
-- **The index comes from `configs.yaml`'s `version:`** (`2.3.0` →
-  `flagos-pypi-230`), so a new cycle never publishes into the previous lane. The
-  recorder skips these builds deliberately — see `docs/wheel-info.md`.
-- **The same builder stage as the daily**, and the contract check now compares
-  rows against both their `daily.ref` and their `rc.ref`: one image has to
-  satisfy both lines.
+- `.post<date>` sorts above the RC it follows and below the next
+  (`0.8.0rc1 < 0.8.0rc1.post20261209 < 0.8.0rc2`); a `.dev` would sort below it.
+- The backend is the local label because the lane carries every flavor at one
+  version under one name; nvidia is the only wheel without one. Consumers pin
+  the whole version.
+- The label names the ref's triton line (`+tsingmicro3.7`), not the
+  Containerfile's default, and is recomputed when a dispatch overrides the ref.
+- The index follows `configs.yaml`'s `version:`, so a new cycle never publishes
+  into the previous lane. These builds stay out of `packages.yaml`
+  (`docs/wheel-info.md`).
+- Same builder stage as the daily, so `check_flagtree_contract.py` compares a
+  row against both its `daily.ref` and its `rc.ref`.
 
+Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.
 
 ### `print(flagtree.__version__)`
 

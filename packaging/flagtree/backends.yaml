@@ -56,25 +56,16 @@
 #   daily.wheel_tag the interpreter + platform tag the wheel wears; a container
 #                   change that moves the interpreter fails the run rather than
 #                   publishing an uninstallable wheel.
-#   rc              the release cycle's test line (flagtree-rc-daily.yml): the same
-#                   wheel, built from the cycle's release branch and published to
-#                   the candidate index under the plain `flagtree` name. Not a
-#                   variant of `daily` -- different ref, index and version shape,
-#                   and neither line reads the other. No block = not on the line.
-#     enabled       whether the cycle's cron builds this row. The switch that
-#                   ends the line's work when the cycle ships.
-#     version_base  the RC the cycle is pinned to. The wheel is
-#                   `<version_base>.post<UTC date>`, so it sorts above that RC and
-#                   below the next one. Bump it when the cycle moves to a new RC.
-#     ref           the cycle's release branch. Never `main`: tracking the branch
-#                   is the whole point of this line.
-#     label         the PEP 440 local label that tells the flavor apart on the
-#                   shared lane (`+amd3.6`). Omitted where the backend has a
-#                   single wheel there. It names the ref's triton line, not the
-#                   Containerfile's vendor default: a row moved to the 3.7 branch
-#                   is labelled 3.7.
-#                   The interpreter tag is the backend's, not the line's, so it is
-#                   declared once under `daily.wheel_tag` and read from there.
+#   rc              the release cycle's own daily line (flagtree-rc-daily.yml):
+#                   same wheel, built from the cycle's release branch and published
+#                   to the candidate index under the plain `flagtree` name. No
+#                   block = not on the line.
+#     enabled       whether the cycle's cron builds this row.
+#     version_base  the RC the line is pinned to: `<version_base>.post<UTC date>`.
+#     ref           the cycle's release branch; never `main`.
+#     label         the PEP 440 local label that separates the flavors on the
+#                   shared lane (`+amd3.6`). Named for the ref's triton line, not
+#                   the Containerfile's. Omitted where the lane carries one wheel.
 
 backends:
   nvidia:
