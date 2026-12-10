@@ -535,16 +535,28 @@ The same shape as `mthreads` — bare `ubuntu:22.04`, apt toolchain, the backend
 prebuilt inputs into FlagTree's offline cache, the 22.04 system python 3.10 and
 therefore a `cp310` wheel — with these differences.
 
-**Ten prebuilt inputs, and the cache is matched by directory name.** `xpu.py`
-fetches each into `~/.flagtree/xpu/<name>` and renames the extracted root to that
-name, so staging is extract plus `mv`, not a plain untar. Three of those names
-carry the version they hold (`xtdk-llvm19_20261013`,
-`xpu-sdnn-objects_v0.3.6.9.1`, `xpu-python-impl-so_v0.3.6.9.2`), and a fourth,
-the printf runtime, shares its tarball root with the LLVM 19 toolchain while
-landing as `xtdk-llvm19-printf` — the cache name and the tarball root are
-different things and only the former is what FlagTree looks up. The triton
-toolkits tarball is the one exception: it is rooted at `.triton/` and gets
-`--strip-components=1`.
+**Twelve prebuilt inputs — ten plus both revisions of the two bundles — and the
+cache is matched by directory name.** `xpu.py` fetches each into
+`~/.flagtree/xpu/<name>` and renames the extracted root to that name, so staging
+is extract plus `mv`, not a plain untar. Several of those names carry the version
+they hold (`xtdk-llvm19_20261013`, `xpu-sdnn-objects_v0.3.6.9.*`,
+`xpu-python-impl-so_v0.3.6.9.*`), and the printf runtime shares its tarball root
+with the LLVM 19 toolchain while landing as `xtdk-llvm19-printf` — the cache
+name and the tarball root are different things and only the former is what
+FlagTree looks up. The triton toolkits tarball is the one exception: it is rooted
+at `.triton/` and gets `--strip-components=1`.
+
+**The SDNN object bundle and the Python implementation ship in two revisions.**
+One builder image serves three refs, and they do not agree on the bundle: `main`
+declares `xpu-sdnn-objects_v0.3.6.9.2` / `xpu-python-impl-so_v0.3.6.9.5` since
+FlagTree #1797, while the `0.7.1+xpu3.6` tag (the Containerfile's default ref)
+and `release/v0.8.0-triton3.6` still declare `9.1` / `9.2`. The cache key is the
+name with the version in it, so the two sets do not collide: both are staged and
+each ref finds its own — no selector is needed, unlike `sunrise`, whose plugin
+lands on one fixed path and therefore has to pick a set per rebuild. Both
+revisions' tarballs are rooted at the same directory (`xpu-sdnn-objects/`,
+`xpu-python-impl-so/`), so each is extracted and renamed before the next lands,
+and both cache names are asserted at the end of the stage.
 
 **The frontend is an environment variable, so the variable has to stay unset.**
 Both LLVM cache entries short-circuit on `LLVM_SYSPATH`
