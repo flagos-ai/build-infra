@@ -920,6 +920,41 @@ vendors:
         - Gculare-perftest 4.1.6  # gculare-perftest_4.1.6-1_amd64.deb
         - Triton GCU 1.0.20261116.cc.4.1.6  # triton-gcu_1.0.20261116.cc.4.1.6-1_amd64.deb
 
+  evas:
+    e200-0.2.6.65:
+      hardware: ["EVAS E200"]
+      driver: "2.0.4"
+      python: "3.10"
+      # The vendor's copy of upstream triton, unmodified — no LPU backend in it.
+      # Device code goes through torch_lpu; triton is only the T path the stack
+      # expects to find. No FlagTree for this vendor yet.
+      triton: triton==3.6.0
+      env:
+        base:
+          # The vendor SDK env, as the image bakes it: set_env_hgss.sh's
+          # capture plus the ENVs the base sets so a non-login `sh -c` sees it.
+          RISCV_HGSS: /opt/evas/base_env/hgss
+          VISA_PATH: /opt/evas/application/visa
+          LD_LIBRARY_PATH: /opt/evas/base_env/hgss/lib
+          PATH: /opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:$PATH
+          # libzop.so.0 wants more optional static TLS than glibc 2.39 reserves.
+          GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x40000
+      deps:
+        - torch==2.11.0+cpu
+        - torch_lpu==2.11.0+tag.cxx11.abi
+        - torch_xla==2.7.0+gitea6692f
+        - torch_c_dlpack_ext==0.1.4+lpu
+        - apache-tvm-ffi==0.1.7+lpu
+        - epu==0.7.0+7da0a73c
+        - flash-evo==2.6.64
+        - numpy==1.26.4
+        # torch_lpu imports packaging (lpu/streams.py) without declaring it;
+        # flag_gems pulls one in transitively, but the import must not depend
+        # on that.
+        - packaging
+      sdk:
+        - EVAS Epoch SDK 0.2.6.65  # epoch-evas_e200_sdk_ubuntu2204_x86_0.2.6.65_sp8_release.tar.gz
+
   hygon:
     dtk26.04:
       extras: hygon

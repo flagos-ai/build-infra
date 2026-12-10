@@ -108,6 +108,9 @@ runners:
     enflame-tops4.1.6:
       labels: [self-hosted, tops416]
       alias: enflame96
+    evas-e200-0.2.6.65:
+      labels: [self-hosted, evas]
+      alias: evas
     hygon-dtk26.04:
       labels: [self-hosted, hygon]
       alias: hygon25
@@ -242,6 +245,11 @@ run:
       raw: "--privileged -v /dev:/dev"
     sunrise:
       raw: "--privileged -v /dev:/dev -e TANG_VISIBLE_DEVICES=all"
+    evas:
+      # Four cards plus the control node; the vendor's CDI route needs docker
+      # >= 25 and the build nodes run 20.10.8. Index is per card, so the list
+      # must name each one.
+      raw: "--device /dev/ev0 --device /dev/ev1 --device /dev/ev2 --device /dev/ev3 --device /dev/ev_ctrl"
     thead:
       raw: "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev"
 
@@ -273,5 +281,6 @@ verify:
     enflame: "efsmi"
     amd: "rocm-smi"
     sunrise: "pt_smi"
+    evas: "ev-smi"
     thead: "ppu-smi"
     tsingmicro: "tsm_smi"

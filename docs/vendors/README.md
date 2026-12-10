@@ -9,6 +9,7 @@
 [ascend](ascend.md) ·
 [cambricon](cambricon.md) ·
 [enflame](enflame.md) ·
+[evas](evas.md) ·
 [hygon](hygon.md) ·
 [iluvatar](iluvatar.md) ·
 [kunlunxin](kunlunxin.md) ·
