@@ -41,8 +41,16 @@ ARG LLVM19_PRINTF_TARBALL=xtdk-llvm19-ubuntu2004_x86_64_printf_v20260403.tar.gz
 ARG DEVICE_LIBS_TARBALL=xpu-device-libs-ubuntu-x64_v0.3.6.1.1.tar.gz
 ARG RUNTIME_SO_TARBALL=xpu-runtime-so_v0.3.6.2.0.tar.gz
 ARG XRE_TARBALL=xre-Linux-x86_64_v0.3.0.tar.gz
-ARG SDNN_TARBALL=xpu-sdnn-objects_v0.3.6.9.1.tar.gz
-ARG PYTHON_IMPL_TARBALL=xpu-python-impl-so_v0.3.6.9.2.tar.gz
+# Two revisions of each, because one builder image serves three refs and
+# upstream's `xpu.py` names the bundle by version: `main` moved to the newer
+# pair in FlagTree #1797, while the 0.7.1 tag and release/v0.8.0-triton3.6 still
+# declare the older one. The cache names differ between revisions, so unlike
+# sunrise's plugin there is no collision -- both sets are staged and each ref
+# finds its own.
+ARG SDNN_TARBALL=xpu-sdnn-objects_v0.3.6.9.2.tar.gz
+ARG PYTHON_IMPL_TARBALL=xpu-python-impl-so_v0.3.6.9.5.tar.gz
+ARG SDNN_TARBALL_LEGACY=xpu-sdnn-objects_v0.3.6.9.1.tar.gz
+ARG PYTHON_IMPL_TARBALL_LEGACY=xpu-python-impl-so_v0.3.6.9.2.tar.gz
 ARG TRITON_DEPS_TARBALL=build-deps-triton_3.6.x-linux-x64.tar.gz
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -57,7 +65,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # prompt for the overwrite on a tty it does not have -- taking curl down with
 # it (23).
 RUN set -eu; \
-    stamp="${DEVICE_LIBS_TARBALL}|${LLVM19_PRINTF_TARBALL}|${LLVM19_TARBALL}|${LLVM_PUB_TARBALL}|${LLVM_TRUST_TARBALL}|${PYTHON_IMPL_TARBALL}|${RUNTIME_SO_TARBALL}|${SDNN_TARBALL}|${TRITON_DEPS_TARBALL}|${XRE_TARBALL}"; \
+    stamp="${DEVICE_LIBS_TARBALL}|${LLVM19_PRINTF_TARBALL}|${LLVM19_TARBALL}|${LLVM_PUB_TARBALL}|${LLVM_TRUST_TARBALL}|${PYTHON_IMPL_TARBALL}|${PYTHON_IMPL_TARBALL_LEGACY}|${RUNTIME_SO_TARBALL}|${SDNN_TARBALL}|${SDNN_TARBALL_LEGACY}|${TRITON_DEPS_TARBALL}|${XRE_TARBALL}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
        && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
         echo ">>> build environment already staged in the base image"; \
@@ -82,7 +90,9 @@ RUN set -eu; \
     && cd /tmp \
     && for f in "${LLVM_TRUST_TARBALL}" "${LLVM_PUB_TARBALL}" "${LLVM19_TARBALL}" \
                 "${LLVM19_PRINTF_TARBALL}" "${DEVICE_LIBS_TARBALL}" "${RUNTIME_SO_TARBALL}" \
-                "${XRE_TARBALL}" "${SDNN_TARBALL}" "${PYTHON_IMPL_TARBALL}" "${TRITON_DEPS_TARBALL}"; do \
+                "${XRE_TARBALL}" "${SDNN_TARBALL}" "${SDNN_TARBALL_LEGACY}" \
+                "${PYTHON_IMPL_TARBALL}" "${PYTHON_IMPL_TARBALL_LEGACY}" \
+                "${TRITON_DEPS_TARBALL}"; do \
          for i in 1 2 3 4 5; do \
            wget -q --tries=3 --timeout=60 "${DEPS_BASE}/${f}" -O "${f}" && break; \
            echo ">>> download ${f} attempt $i failed, retrying in 10s..."; sleep 10; \
@@ -100,8 +110,12 @@ RUN set -eu; \
     && tar -xzf "${RUNTIME_SO_TARBALL}" -C /root/.flagtree/xpu \
     && tar -xzf "${XRE_TARBALL}" -C /root/.flagtree/xpu \
     && tar -xzf "${SDNN_TARBALL}" -C /root/.flagtree/xpu \
+    && mv /root/.flagtree/xpu/xpu-sdnn-objects /root/.flagtree/xpu/xpu-sdnn-objects_v0.3.6.9.2 \
+    && tar -xzf "${SDNN_TARBALL_LEGACY}" -C /root/.flagtree/xpu \
     && mv /root/.flagtree/xpu/xpu-sdnn-objects /root/.flagtree/xpu/xpu-sdnn-objects_v0.3.6.9.1 \
     && tar -xzf "${PYTHON_IMPL_TARBALL}" -C /root/.flagtree/xpu \
+    && mv /root/.flagtree/xpu/xpu-python-impl-so /root/.flagtree/xpu/xpu-python-impl-so_v0.3.6.9.5 \
+    && tar -xzf "${PYTHON_IMPL_TARBALL_LEGACY}" -C /root/.flagtree/xpu \
     && mv /root/.flagtree/xpu/xpu-python-impl-so /root/.flagtree/xpu/xpu-python-impl-so_v0.3.6.9.2 \
     && tar -xzf "${TRITON_DEPS_TARBALL}" -C /root/.triton --strip-components=1 \
     && rm -f /tmp/*.tar.gz \
@@ -117,19 +131,25 @@ RUN set -eu; \
     && test -f /root/.flagtree/xpu/xpu-device-libs/libxpujitc.so \
     && test -f /root/.flagtree/xpu/xpu-runtime-so/libxpurt.so.12.9.1.kunlun \
     && test -f /root/.flagtree/xpu/xre-Linux-x86_64/version.txt \
+    && test -f /root/.flagtree/xpu/xpu-sdnn-objects_v0.3.6.9.2/lib/Dialect/TritonSDNN/Transforms/DSACopy.cpp.o \
     && test -f /root/.flagtree/xpu/xpu-sdnn-objects_v0.3.6.9.1/lib/Dialect/TritonSDNN/Transforms/DSACopy.cpp.o \
+    && test -f /root/.flagtree/xpu/xpu-python-impl-so_v0.3.6.9.5/python/triton/backends/intrinsic_tables.abi3.so \
     && test -f /root/.flagtree/xpu/xpu-python-impl-so_v0.3.6.9.2/python/triton/backends/intrinsic_tables.abi3.so \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
 # Every extraction lands under the name xpu.py's cache uses, which is not always
-# the tarball's root: `xpu.py` names three of these caches with the version they
-# carry (`xtdk-llvm19_20261013`, `xpu-sdnn-objects_v0.3.6.9.1`,
-# `xpu-python-impl-so_v0.3.6.9.2`), and the two LLVM 19 packages share the root
+# the tarball's root: `xpu.py` names several of these caches with the version
+# they carry (`xtdk-llvm19_20261013`, `xpu-sdnn-objects_v0.3.6.9.*`,
+# `xpu-python-impl-so_v0.3.6.9.*`), and the two LLVM 19 packages share the root
 # `xtdk-llvm19-ubuntu2004_x86_64` while landing as two different caches. Only the
 # triton toolkits tarball is rooted at `.triton/`, so it is the one that gets a
 # strip -- stripping the LLVM 19 pair would flatten `xpu/kernel/xtdk.h`, which a
 # `tle.raw` payload includes by that path.
+#
+# The two bundle revisions also share a tarball root across revisions
+# (`xpu-sdnn-objects`, `xpu-python-impl-so`), so each is extracted and renamed
+# before the next one lands -- that is why the new pair comes first.
 
 # LLVM_SYSPATH and TRITON_USE_XTDK_FRONTEND are deliberately NOT set. Both LLVM
 # cache entries short-circuit on LLVM_SYSPATH (`pre_hook=check_env`), and it is
@@ -153,9 +173,9 @@ ARG no_proxy=
 # run overrides it.
 #
 # 0.7.1+xpu3.6, not 0.7.1a1: the alpha declares xpu-sdnn-objects_v0.3.6.9.0,
-# which is not the version staged below and is not on the filestore either, so
-# its build stops at setup's download from the vendor's bucket. 0.7.1 declares
-# 0.3.6.9.1, the one staged here.
+# which is not a version staged below and is not on the filestore either, so its
+# build stops at setup's download from the vendor's bucket. 0.7.1 declares
+# 0.3.6.9.1 / 0.3.6.9.2, the pair staged as the legacy set below.
 ARG FLAGTREE_VERSION=0.7.1+xpu3.6
 
 # Wheel version, defaulting to the ref so one arg drives both. FlagTree appends a
