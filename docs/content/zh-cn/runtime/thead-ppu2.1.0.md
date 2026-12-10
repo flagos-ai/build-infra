@@ -45,7 +45,7 @@ title: "thead-ppu2.1.0"
 - `torch==2.10.0+v0.1.0.ppu2.1.1`
 - `torchaudio==2.10.0+v0.1.0.ppu2.1.1`
 - `torchvision==0.25.0+v0.1.0.ppu2.1.1`
-- <span class="muted"><code class="plain">triton==3.5.0+v0.2.0.ppu2.1.1</code></span>
+- <span class="muted"><code class="plain">triton==3.6.0+v0.2.0.ppu2.1.1</code></span>
 
 ### 切换编译器
 
@@ -53,7 +53,7 @@ title: "thead-ppu2.1.0"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+<后端>3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+ppu3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 

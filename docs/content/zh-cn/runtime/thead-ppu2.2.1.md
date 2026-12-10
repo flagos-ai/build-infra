@@ -22,7 +22,6 @@ title: "thead-ppu2.2.1"
 
 ## 前置条件
 
-- **适用平台:** Aliyun PAI-DSW
 - **架构:** x86_64
 - **芯片型号:** T-Head ZW810E
 - **宿主机驱动:** 1.3.2
@@ -40,7 +39,8 @@ title: "thead-ppu2.2.1"
 ### 主要 Python 软件包
 
 - `flag_gems==5.4.0`
-- `flagtree==0.7.0+ppu3.6`
+- `flagcx==0.14.1+ppu2.2.1`
+- `flagtree==0.7.1+ppu3.6`
 - `numpy==1.26.4`
 - `torch==2.13.0+v0.2.0.ppu2.2.1`
 - `torchaudio==2.11.0+v0.1.0.ppu2.2.0`
@@ -53,7 +53,7 @@ title: "thead-ppu2.2.1"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+ppu3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.1+ppu3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 

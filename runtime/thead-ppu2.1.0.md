@@ -23,7 +23,7 @@
 - `torch==2.10.0+v0.1.0.ppu2.1.1`
 - `torchaudio==2.10.0+v0.1.0.ppu2.1.1`
 - `torchvision==0.25.0+v0.1.0.ppu2.1.1`
-- `triton==3.5.0+v0.2.0.ppu2.1.1` *(alternative)*
+- `triton==3.6.0+v0.2.0.ppu2.1.1` *(alternative)*
 
 ### Switch compiler
 
@@ -31,7 +31,7 @@ This image includes both FlagTree (default) and Triton. To switch, run `compiler
 
 ### Choosing a FlagTree version
 
-To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+<backend>3.6` form to pin one build.
+To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+ppu3.6` form to pin one build.
 
 ### Choosing a FlagGems version
 

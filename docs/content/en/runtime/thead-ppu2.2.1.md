@@ -22,7 +22,6 @@ title: "thead-ppu2.2.1"
 
 ## Prerequisites
 
-- **Applicable platform:** Aliyun PAI-DSW
 - **Architecture:** x86_64
 - **Chip models:** T-Head ZW810E
 - **Host driver:** 1.3.2
@@ -40,7 +39,8 @@ title: "thead-ppu2.2.1"
 ### Major Python packages
 
 - `flag_gems==5.4.0`
-- `flagtree==0.7.0+ppu3.6`
+- `flagcx==0.14.1+ppu2.2.1`
+- `flagtree==0.7.1+ppu3.6`
 - `numpy==1.26.4`
 - `torch==2.13.0+v0.2.0.ppu2.2.1`
 - `torchaudio==2.11.0+v0.1.0.ppu2.2.0`
@@ -53,7 +53,7 @@ This image includes both FlagTree (default) and Triton. To switch, run `compiler
 
 ### Choosing a FlagTree version
 
-To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+ppu3.6` form to pin one build.
+To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.1+ppu3.6` form to pin one build.
 
 ### Choosing a FlagGems version
 
