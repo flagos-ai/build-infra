@@ -22,12 +22,9 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
-      - Triton, the fallback compiler, moves to `triton==3.6.0+v0.2.0.ppu2.1.1`
-        — the version FlagTree 0.7.0+ppu3.6 bundles, so the two compilers this
-        image switches between are now the same Triton release.
+      - Bump Triton to `triton==3.6.0+v0.2.0.ppu2.1.1`.
     reason_zh: |-
-      - 回退编译器 Triton 升到 `triton==3.6.0+v0.2.0.ppu2.1.1`，与 FlagTree
-        0.7.0+ppu3.6 自带的一致，镜像可切换的两个编译器现在是同一 Triton 版本。
+      - 编译器 Triton 升到 `triton==3.6.0+v0.2.0.ppu2.1.1`
     upstream_prs: []
     date: ''
   - reason: |-
