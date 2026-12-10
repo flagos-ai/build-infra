@@ -39,6 +39,9 @@
 # Each vendor maps directly to its backends (backend name → backend spec).
 # The backend name (e.g. "cuda12.8") matches base/{vendor}-{backend}.
 #
+# A backend removed from here leaves its row, Containerfile and changelog in
+# attic/ rather than deleting them — see attic/README.md.
+#
 # Backend spec fields:
 #   "enabled:"         — false freezes the backend: it leaves every build matrix
 #                        (base, runtime and the app images on it) while its spec,
