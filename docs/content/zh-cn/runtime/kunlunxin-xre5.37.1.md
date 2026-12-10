@@ -76,7 +76,7 @@ title: "kunlunxin-xre5.37.1"
 
 ## 环境变量
 
-- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:/usr/local/mpich-3.3.2/lib:/usr/local/xpu/so:/usr/local/xpu/lib:/usr/local/xcudart/lib:/usr/local/xccl_Linux_x86_64/so`
+- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH`
 
 ## 启动
 

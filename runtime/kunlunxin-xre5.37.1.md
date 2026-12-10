@@ -54,7 +54,7 @@ Pass `-e FLAGGEMS_VERSION=<version>` to `docker run` to install that FlagGems re
 
 ## Environment
 
-- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:/usr/local/mpich-3.3.2/lib:/usr/local/xpu/so:/usr/local/xpu/lib:/usr/local/xcudart/lib:/usr/local/xccl_Linux_x86_64/so`
+- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH`
 
 ## Launch
 

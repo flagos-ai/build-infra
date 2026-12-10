@@ -22,8 +22,12 @@
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+cann8.5.0.910c`
 - `flagtree==0.6.0+ascend3.2`
+- `ml-dtypes==0.4.1`
 - `numpy==1.26.4`
+- `opentelemetry-exporter-otlp-proto-grpc==1.45.2`
+- `opentelemetry-exporter-otlp-proto-http==1.45.2`
 - `psutil==6.0.0`
+- `scipy==1.17.1`
 - `torch-npu==2.9.0`
 - `torch==2.9.0+cpu`
 - `torchaudio==2.9.0`
@@ -36,7 +40,7 @@ This image includes both FlagTree (default) and Triton. To switch, run `compiler
 
 ### Choosing a FlagTree version
 
-To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+<backend>3.6` form to pin one build.
+To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.6.0+ascend3.2` form to pin one build.
 
 ### Choosing a FlagGems version
 

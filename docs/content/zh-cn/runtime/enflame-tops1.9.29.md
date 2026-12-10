@@ -41,7 +41,8 @@ title: "enflame-tops1.9.29"
 
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+tops1.9.29`
-- `flagtree==0.7.0+enflame3.6`
+- `flagtree==0.7.1+enflame3.6`
+- `flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103`
 - `numpy==1.26.4`
 - `pyefml==1.9.29`
 - `torch-gcu==2.13.0+3.8.20261020`
@@ -56,7 +57,7 @@ title: "enflame-tops1.9.29"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+enflame3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.1+enflame3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 
@@ -66,7 +67,6 @@ title: "enflame-tops1.9.29"
 
 - `TORCH_GCU_ENABLE_INT64_AND_UINT64=1`
 - `ENABLE_I64_CHECK=0`
-- `ENFLAME_PT_OP_DEBUG_CONFIG=fallback_cpu=all_ops`
 
 ## 启动
 

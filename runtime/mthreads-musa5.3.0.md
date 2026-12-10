@@ -24,6 +24,7 @@
 - `numpy==1.26.4`
 - `torch==2.13.0.post1+musa20261110`
 - `torch_musa==2.13.0.post1+musa20261110`
+- `torchada==0.1.117`
 - `torchaudio==2.11.0.post2+musa20261110`
 - `torchvision==0.28.0.post1+musa5.3.0`
 - `triton-musa==3.6.0+musa5.3.0` *(alternative)*
