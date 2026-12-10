@@ -1,0 +1,405 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Archived `vendors` blocks: backends that shipped in 2.2.0 and were retired
+# from ../configs.yaml afterwards. Nothing reads this file — the real
+# configuration lives one level up. Kept because a retired backend's settings
+# are the record of what it was built and shipped with; restoring one (an
+# add-backend that re-uses the key) starts from here rather than from memory.
+#
+# Each block is the row verbatim as it last stood in configs.yaml, with the
+# commit that still carried it and the PR that removed it:
+#   cambricon-neuware4.4.3: 612b2c8d1f (#1930)
+#   enflame-tops1.9.10: f76497a093 (#1852)
+#   enflame-tops1.10.6: f76497a093 (#1852)
+#   iluvatar-corex4.4.0: c1585b0625 (#1747)
+#   metax-maca3.7.2.1: 0157e47187 (#1894)
+#   mthreads-musa4.3.6: 19945cb47f (#1902)
+#   thead-ppu2.0.0: de68fa1923 (#1675)
+#   tsingmicro-tsm260610: fdf70e763c (#2015)
+
+vendors:
+  cambricon:
+    neuware4.4.3:
+      extras: cambricon
+      hardware: ["Cambricon MLU590"]
+      driver: "6.2.15"
+      python: "3.10"
+      triton: triton==3.2.0+mlu1.7.2
+      env:
+        base:
+          NEUWARE_HOME: /usr/local/neuware
+          PATH: /usr/local/neuware/bin:$PATH
+          LD_LIBRARY_PATH: /usr/local/neuware/lib64
+        app:
+          sglang:
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+            SGLANG_WATCHDOG_TIMEOUT: "900"
+            SGLANG_WARMUP_TIMEOUT: "1800"
+      deps:
+        - cambricon_dali==0.13.0
+        - torch==2.7.1+cpu
+        - torch-mlu==1.29.2+torch2.7.1
+        - torch-mlu-ops==1.8.0+torch2.7.1
+        - torchaudio==2.7.1+cpu
+        - torchvision==0.22.1+cpu
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+neuware4.4.3
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18:
+          - compressed-tensors==0.17.0+flagos
+      sdk:
+        - cnmon 6.2.15         # cnmon-6.2.15-x86_64.zip
+        - cntoolkit 4.4.3      # cntoolkit_4.4.3-1.ubuntu22.04_amd64.deb
+        - cncl 1.29.4          # cncl_1.29.4-1.ubuntu22.04_amd64.deb
+        - cnclep 1.1.1.        # cnclep_1.1.1-1.ubuntu22.04_amd64.deb
+        - cnnl 2.1.829         # cnnl_2.1.829-20251127_150207-v2.1.12-0.rc0-3-g54aaee8.ubuntu22.04_amd64.deb
+        - cnnlextra 2.2.7      # cnnlextra_2.2.7-1.ubuntu22.04_amd64.deb
+        - mluops 1.8.1         # mluops_1.8.1-1.ubuntu22.04_amd64.deb
+
+  enflame:
+    tops1.9.10:
+      extras: enflame
+      hardware: ["Enflame Zixiao C200 (S60)"]
+      driver: "1.9.10"
+      python: "3.12"
+      cmake_backend: GCU
+      triton: triton==3.6.0
+      triton_post_install:
+        - triton-gcu==3.6.0+1.0.20260521.cc.1.9.10
+      flagtree: flagtree==0.7.0+enflame3.6
+      flagtree_daily: flagtree-enflame
+      env:
+        runtime:
+          TORCH_GCU_ENABLE_INT64_AND_UINT64: "1"
+          ENABLE_I64_CHECK: "0"
+          ENFLAME_PT_OP_DEBUG_CONFIG: "fallback_cpu=all_ops"
+        app:
+          sglang:
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+            SGLANG_WARMUP_TIMEOUT: "3600"
+      deps:
+        - numpy==1.26.4
+        - pyefml==1.9.10
+        - torch==2.10.0+cpu
+        - torchaudio==2.10.0+cpu
+        - torchvision==0.25.0+cpu
+        - torch-gcu==2.10.0+3.7.20260408
+        - flash-attn==2.7.2+torch.2.10.0.gcu.3.4.20260506
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+tops1.9.10
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18:
+          - compressed-tensors==0.18.0
+      sdk:
+        - Enflame driver 1.9.10   # enflame-x86_64-gcc-1.9.10-20260520104313.run
+        - TOPS Runtime 1.9.10     # topsruntime_1.9.10-1_amd64.deb
+        - TOPS CC 1.9.10          # topscc_1.9.10-1_amd64.deb
+        - TOPS PTI 1.9.10         # topspti_1.9.10-1_amd64.deb
+        - TOPSTX 1.9.10           # topstx_1.9.10-1_amd64.deb
+        - TOPS ATen 3.7.20260514  # topsaten_3.7.20260514-1_amd64.deb
+        - EFML 1.9.10             # efml_1.9.10-1_amd64.deb
+        - ECCL 3.6.3.11           # eccl_3.6.3.11-1_amd64.deb
+        - Triton GCU 3.6.0+1.0.20260521.cc.1.9.10  # triton-gcu_3.6.0+1.0.20260521.cc.1.9.10-1_amd64.deb
+        - Gculare-perftest 1.9.10 # gculare-perftest_1.9.10-1_amd64.deb
+
+    tops1.10.6:
+      extras: enflame
+      hardware: ["Enflame Zixiao C200 (S60)"]
+      driver: "1.10.6"
+      python: "3.12"
+      cmake_backend: GCU
+      triton: triton==3.6.0
+      triton_post_install:
+        - triton-gcu==3.6.0+1.0.20260722
+      flagtree: flagtree==0.7.0+enflame3.6
+      flagtree_daily: flagtree-enflame
+      env:
+        runtime:
+          TORCH_GCU_ENABLE_INT64_AND_UINT64: "1"
+          ENABLE_I64_CHECK: "0"
+          TORCHGCU_INDUCTOR_ENABLE: "1"
+          ENFLAME_PT_OP_DEBUG_CONFIG: "fallback_cpu=all_ops"
+        app:
+          sglang:
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+            # sglang's internal warmup budget (600s default) is exceeded on GCU
+            # cold start by the flag_gems/triton_gcu compile storm.
+            SGLANG_WARMUP_TIMEOUT: "3600"
+      deps:
+        - pyefml==1.10.6
+        - torch==2.11.0+cpu
+        - torchaudio==2.11.0+cpu
+        - torchvision==0.26.0+cpu
+        - torch-gcu==2.11.0+3.8.20260713
+        - torchcodec==3.8.20260624+torch.2.11.0
+        - flash-attn==2.7.2+torch.2.11.0.gcu.3.8.20260706
+        - tops-extension==3.6.20260529+torch.2.11.0
+        - topstx==1.10.6
+        - enflame-modelopt==3.6.20260615+torch.2.11.0
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+tops1.10.6
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18: []
+      sdk:
+        - Enflame driver 1.10.6   # enflame-x86_64-gcc-1.10.6-20260720190108.run
+        - TOPS Runtime 1.10.6     # topsruntime_1.10.6-1_amd64.deb
+        - TOPS CODEC 1.10.6       # topscodec_1.10.6-1_amd64.deb
+        - TOPS CC 1.10.6          # topscc_1.10.6-1_amd64.deb
+        - TOPSTX 1.10.6           # topstx_1.10.6-1_amd64.deb
+        - TOPS PTI 1.10.6         # topspti_1.10.6-1_amd64.deb
+        - TOPS File 1.10.6        # topsfile_1.10.6-1_amd64.deb
+        - TOPS Prof 1.10.6        # topsprof_1.10.6-1_amd64.deb
+        - TOPS Sanitizer 1.10.6   # tops-sanitizer_1.10.6-1_amd64.deb
+        - TOPS ATen 3.7.20260602  # topsaten_3.7.20260602-1_amd64.deb
+        - EFML 1.10.6             # efml_1.10.6-1_amd64.deb
+        - ECCL 3.6.3.11           # eccl_3.6.3.11-1_amd64.deb
+        - ECCL Tests 3.6.3.11     # eccl-tests_3.6.3.11-1_amd64.deb
+        - Triton GCU 3.6.0+1.0.20260821.cc.1.10.6  # triton-gcu_3.6.0+1.0.20260821.cc.1.10.6-1_amd64.deb
+        - Gculare-perftest 1.10.6 # gculare-perftest_1.10.6-1_amd64.deb
+
+  iluvatar:
+    corex4.4.0:
+      extras: iluvatar-corex440
+      hardware: ["Iluvatar BI-V150"]
+      driver: "4.4.0"
+      python: "3.12"
+      cmake_backend: IX
+      triton: triton==3.1.0+corex.4.4.0
+      flagtree: flagtree==0.6.1+iluvatar3.6
+      flagtree_daily: flagtree-iluvatar
+      env:
+        base:
+          COREX_ROOT: /usr/local/corex
+          PATH: /usr/local/corex/bin:$PATH
+          LD_LIBRARY_PATH: /usr/local/corex/lib
+        runtime:
+          # flag_gems 5.4.0's FlagTune cost model probes flagtree's exception
+          # contract. The 0.6.x flagtree here ships a partial flagtune (no
+          # runtime/errors.py), so its errors are outside the fallback set and
+          # abort the operator instead of degrading. Verified on-node.
+          USE_FLAGTUNE_COST_MODEL: "0"
+        app:
+          sglang:
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+      deps:
+        - torch==2.7.1+corex.4.4.0
+        - torchaudio==2.7.1+corex.4.4.0
+        - torchvision==0.22.1+corex.4.4.0
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+corex4.4.0
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18:
+          # Serve hard-dep: sglang 0.5.18 imports compressed_tensors unconditionally
+          - compressed-tensors==0.17.0+flagos
+          # flagtree's iluvatar overlay reaches a test-support module on a
+          # production path: triton/spec/iluvatar/triton/testing.py::nvsmi does
+          # `from triton._internal_testing import is_corex`, and that module
+          # imports pytest at module level. Reported upstream
+          # (https://github.com/flagos-ai/FlagTree/issues/1142); drop this once
+          # it stops reaching for a test module at runtime.
+          - pytest
+          # Import-face flashinfer stub (sglang-plugin-FL addon/flashinfer-shim).
+          - flashinfer-shim==0.1.0
+          # This SDK pins torch 2.7.1, and sglang 0.5.18 imports two torch
+          # surfaces that exist only from 2.8: the renamed
+          # torch.cuda.memory allocator entry points, and
+          # torch.distributed._symmetric_memory. The shim supplies both at
+          # interpreter start — the scheduler worker imports them before any
+          # sglang plugin loads, so a plugin-side patch cannot reach them.
+          - torch-compat-shim==0.1.0
+      sdk:
+        - Corex Runtime 4.4.0      # corex-installer-linux64-4.4.0_x86_64_10.2.run
+        - CUDA Header files 260604 # cuda-header-260604.zip
+        - CMake (Iluvatar) 3.31.8  # cmake-3.31.8+corex.4.4.0-linux-x86_64.sh
+
+  metax:
+    maca3.7.2.1:
+      extras: metax
+      hardware: ["MetaX C550"]
+      driver: "3.8.30"
+      python: "3.12"
+      triton: triton==3.0.0+metax3.7.2.0
+      # 0.7.0 carries FlagTree #1052's triton_key re-export (verified in the
+      # 0.7.0+metax3.6 wheel: triton.compiler.compiler re-exports triton_key),
+      # so the F path no longer needs to be held at 0.6.1.
+      flagtree: flagtree==0.7.0+metax3.6
+      flagtree_daily: flagtree-metax
+      env:
+        base:
+          PATH: /opt/maca/mxgpu_llvm/bin:/opt/maca/bin:${PATH}
+          MACA_PATH: /opt/maca
+          LD_LIBRARY_PATH: /opt/maca/lib:/opt/maca/mxgpu_llvm/lib
+        runtime:
+          # flag_gems 5.4.0rc2.post3's FlagTune cost model probes flagtree's
+          # exception contract. The 0.6.x flagtree here ships a partial flagtune
+          # (no runtime/errors.py), so its errors are outside the fallback set and
+          # abort the operator instead of degrading. Verified on-node.
+          USE_FLAGTUNE_COST_MODEL: "0"
+        app:
+          sglang:
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+      deps:
+        - torch==2.8.0+metax3.7.2.0
+        - torchaudio==2.4.1+metax3.7.2.0
+        - torchvision==0.15.1+metax3.7.2.0
+        - flash_attn==2.6.3+metax3.7.2.0torch2.8
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+maca3.7.2.1
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18:
+          # Serve hard-dep: the quantization import chain reaches compressed_tensors.
+          - compressed-tensors==0.17.0+flagos
+          - flashinfer==0.2.6+metax3.7.2.0torch2.8
+      sdk:
+        - MetaX Driver 3.7.2.30   # metax-driver-3.7.2.30-deb-x86_64.run
+        - MACA SDK 3.7.2.0        # maca-sdk-3.7.2.0-deb-x86_64.tar.xz
+
+  mthreads:
+    musa4.3.6:
+      extras: mthreads-musa436
+      hardware: ["MThreads MTT S5000"]
+      driver: "5.2.0-server"
+      python: "3.10"
+      cmake_backend: MUSA
+      triton: triton==3.6.0+git89458660
+      flagtree: flagtree==0.7.0+mthreads3.6
+      flagtree_daily: flagtree-mthreads
+      env:
+        base:
+          MUSA_HOME: /usr/local/musa
+          PATH: /usr/local/musa/bin:${PATH}
+          LD_LIBRARY_PATH: /usr/local/musa/lib
+      deps:
+        - torch==2.9.0+musa.4.3.6
+        - torch_musa==2.9.0
+        - torchaudio==2.9.0+eaa9e4e
+        - torchvision==0.22.1+6b25dcc
+        - mkl==2024.0.0
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+musa4.3.6
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
+        vllm0.20.2: []
+        vllm0.24.0: []
+        sglang0.5.18:
+          - compressed-tensors==0.17.0+flagos
+      sdk:
+        - MUSA Toolkits RC4.3.6     # musa_toolkits_rc4.3.6.tar.gz
+        - MCCL RC2.1.6              # mccl_rc2.1.6.PH1.tar.gz
+        - muDNN RC3.1.6             # mudnn_rc3.1.6.PH1.tar.gz
+
+  # No base image yet. Has to run on PAI using Aliyun images
+  thead:
+    ppu2.0.0:
+      extras: thead
+      hardware: ["T-Head ZW810E"]
+      python: "3.12"
+      triton: triton==3.5.0+ppu2.0.0.oe
+      deps:
+        - torch==2.9.0+ppu2.0.0.oe
+        - numpy==1.26.4
+
+  tsingmicro:
+    tsm260610:
+      extras: tsingmicro
+      hardware: ["Tsingmicro TX8110"]
+      driver: "260610164501.01"
+      python: "3.10"
+      triton: triton==3.6.0.post2026072919+git8f5b0609
+      flagtree: flagtree==0.7.0+tsingmicro3.6
+      flagtree_daily: flagtree-tsingmicro
+      system_dpkg:
+        # libfmt8 is a system-level dependency for torch_txda (links
+        # libfmt.so.8). Ubuntu 24.04 ships libfmt9, so we install the
+        # 22.04 .deb via dpkg. It is NOT an SDK component.
+        - libfmt8
+      env:
+        base:
+          KUIPER_PATH: /usr/local/kuiper
+          TX8_DEPS_ROOT: /usr/local/tx8_deps
+          LLVM_SYSPATH: /usr/local/llvm
+          PATH: /usr/local/kuiper/bin:${PATH}
+          LLVM_BINARY_DIR: /usr/local/llvm/bin
+          PYTHONPATH: /usr/local/llvm/python_packages/mlir_core
+          LD_LIBRARY_PATH: /usr/local/tx8_deps/lib:/usr/local/kuiper/lib:/usr/local/kuiper/tsm8-profiler/lib
+          USE_TORCH_XLA: "0"
+          TORCH_COMPILE_DISABLE: "1"
+        runtime:
+          USE_TORCH_XLA: "0"
+          TORCH_COMPILE_DISABLE: "1"
+      deps:
+        - torch==2.11.0+cpu
+        - torchvision==0.26.0+cpu
+        - torchaudio==2.11.0+cpu
+        - torch_txda==0.1.0+20260728.f6fbdb71
+        - txops==0.1.0+20260716.e94d9509
+        - numpy==1.26.4
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.0+tsm260610
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
+        vllm0.20.2: []
+        vllm0.24.0: []
+      sdk:
+        - TSM Runtime 260610164501           # Tsm_runtime_260610164501_x86_64_installer.run
+        - TSM Validation Suite 260610164501  # Tsm_validation_suite_260610164501_x86_64_installer.run
+        - TSM CCL 260610164501               # Tsm_ccl_260610164501_x86_64_installer.run
+        - TSM Profiler 260610164501          # Tsm_profiler_260610164501_x86_64_installer.run
+        - TX8 Compiler Dependencies 20260507 # tx8_depends_dev_20260507_104051.tar.gz
+        - LLVM a66376b0                      # llvm-a66376b0-ubuntu-x64.tgz
