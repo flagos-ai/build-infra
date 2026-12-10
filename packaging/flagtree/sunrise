@@ -16,6 +16,7 @@
 # the vendor's wheel is built on 24.04 and drags GLIBC_2.38 + GLIBCXX_3.4.32 into
 # libtriton.so, which a 22.04 client cannot load. Build:
 #   docker build -t flagtree-sunrise:0.7.0 -f sunrise .
+#   docker build --build-arg DEP_KEYS=legacy -t flagtree-sunrise:0.7.0 -f sunrise .   # 0.7.0 tag
 # Extract: id=$(docker create flagtree-sunrise:0.7.0); docker cp $id:/wheels ./wheels
 
 # TWO STAGES, ONE FILE. `--target builder` is the build machine (apt toolchain,
@@ -36,13 +37,27 @@ ARG no_proxy=
 # proxy with 500. The names are upstream's -- FlagTree declares them in
 # python/setup_tools/utils/sunrise.py and re-downloads what it does not recognize
 # -- and the plugin .so is md5-gated below.
+#
+# TWO SETS, because the plugin lands on one fixed path (`sunriseTritonPlugin.so`)
+# and cannot be both. `current` is what `main` and the 0.8.0 rc line declare;
+# `legacy` is what the 0.7.0 release tag still declares. DEP_KEYS picks one set
+# for the whole stage, so the default (and the published builder image) keeps
+# serving main while a release rebuild of that tag asks for `legacy` explicitly.
 ARG DEPS_BASE=https://resource.flagos.net/repository/flagos-filestore/flagtree-deps
+ARG DEP_KEYS=current
+# current: main / release/v0.8.0-triton3.6
 ARG LLVM_TARBALL=llvm-ff67ef55-triton-v3.6.x.tar.gz
 ARG PLUGIN_TARBALL=sunriseTritonPlugin_v0.7.0.1.tar.gz
 ARG TRITON_DEPS_TARBALL=build-deps-triton_3.6.x-linux-x64.tar.gz
 # Upstream moved the LLVM's cache key in #1625; the tarball root is the old one,
 # so the extraction is renamed onto the key FlagTree looks up.
 ARG LLVM_CACHE=sunrise_llvm-ff67ef55-triton-v3.6.x
+ARG PLUGIN_MD5=f5fd647209782e7b1a5505e80286e011
+# legacy: 0.7.0+sunrise3.6, whose sunrise.py predates the rename above
+ARG LLVM_TARBALL_LEGACY=llvm-71bd243f-triton-v3.6.x.tar.gz
+ARG PLUGIN_TARBALL_LEGACY=sunriseTritonPlugin_v0.6.0.4.tar.gz
+ARG LLVM_CACHE_LEGACY=sunrise_llvm22_dev_release
+ARG PLUGIN_MD5_LEGACY=4c77b8c0a71ddc377bbcfb1024114fc1
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -51,6 +66,14 @@ ENV DEBIAN_FRONTEND=noninteractive
 # unversioned symlinks setup.py and -fuse-ld=lld look for -- the bare `lld` driver
 # only prints usage and exits 1 on --version, so ld.lld is the one worth checking.
 RUN set -eu; \
+    if [ "${DEP_KEYS}" = legacy ]; then \
+      LLVM_TARBALL="${LLVM_TARBALL_LEGACY}"; \
+      PLUGIN_TARBALL="${PLUGIN_TARBALL_LEGACY}"; \
+      LLVM_CACHE="${LLVM_CACHE_LEGACY}"; \
+      PLUGIN_MD5="${PLUGIN_MD5_LEGACY}"; \
+    elif [ "${DEP_KEYS}" != current ]; then \
+      echo "ERROR: DEP_KEYS must be current or legacy, got '${DEP_KEYS}'" >&2; exit 1; \
+    fi; \
     stamp="${LLVM_CACHE}|${LLVM_TARBALL}|${PLUGIN_TARBALL}|${TRITON_DEPS_TARBALL}"; \
     if [ -f /opt/flagtree-build-env.ready ] \
        && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
@@ -83,6 +106,7 @@ RUN set -eu; \
            echo ">>> download ${f} attempt $i failed, retrying in 10s..."; sleep 10; \
          done; \
        done \
+    && rm -rf /root/.flagtree/sunrise/* \
     && mkdir -p /tmp/llvm \
     && tar -xzf "${LLVM_TARBALL}"   -C /tmp/llvm \
     && mv /tmp/llvm/* "/root/.flagtree/sunrise/${LLVM_CACHE}" \
@@ -91,7 +115,7 @@ RUN set -eu; \
     && rm -rf /tmp/*.tar.gz /tmp/llvm \
     && test -d "/root/.flagtree/sunrise/${LLVM_CACHE}/stpu/bitcode" \
     && test -f /root/.flagtree/sunrise/sunriseTritonPlugin.so \
-    && echo "f5fd647209782e7b1a5505e80286e011  /root/.flagtree/sunrise/sunriseTritonPlugin.so" | md5sum -c - \
+    && echo "${PLUGIN_MD5}  /root/.flagtree/sunrise/sunriseTritonPlugin.so" | md5sum -c - \
     && test -f /root/.triton/json/include/nlohmann/json.hpp \
     && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
@@ -197,7 +221,7 @@ RUN printf '%s\n' \
       'if got != want:' \
       '    print("FAIL: libtriton.so pybind11 internals " + str(got) + ", the prebuilt plugin is " + str(want))' \
       '    sys.exit(1)' \
-      'print("OK: libtriton.so and sunriseTritonPlugin_v0.7.0.1 share pybind11 internals " + str(got))' \
+      'print("OK: libtriton.so and the prebuilt plugin share pybind11 internals " + str(got))' \
       '' \
       'extra = os.path.join(d, "triton", "language", "extra")' \
       'missing = [n for n in ("ptpu", "tang") if not os.path.isdir(os.path.join(extra, n))]' \
