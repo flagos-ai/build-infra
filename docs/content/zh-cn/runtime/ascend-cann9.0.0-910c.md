@@ -39,11 +39,18 @@ title: "ascend-cann9.0.0-910c"
 
 ### 主要 Python 软件包
 
+- `attrs==24.2.0`
 - `cann-shmem==1.6.0`
+- `decorator==5.3.1`
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+cann9.0.0.910c`
 - `flagtree==0.7.0+ascend3.5`
+- `ml-dtypes==0.4.1`
 - `numpy==1.26.4`
+- `opentelemetry-exporter-otlp-proto-grpc==1.45.2`
+- `opentelemetry-exporter-otlp-proto-http==1.45.2`
+- `psutil==6.0.0`
+- `scipy==1.17.1`
 - `torch-npu==2.10.0`
 - `torch==2.10.0+cpu`
 - `torchaudio==2.10.0+cpu`
@@ -56,7 +63,7 @@ title: "ascend-cann9.0.0-910c"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+<后端>3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+ascend3.5` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 

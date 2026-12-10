@@ -19,7 +19,8 @@
 
 - `flag_gems==5.4.0`
 - `flagcx==0.14.1+tops1.9.29`
-- `flagtree==0.7.0+enflame3.6`
+- `flagtree==0.7.1+enflame3.6`
+- `flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103`
 - `numpy==1.26.4`
 - `pyefml==1.9.29`
 - `torch-gcu==2.13.0+3.8.20261020`
@@ -34,7 +35,7 @@ This image includes both FlagTree (default) and Triton. To switch, run `compiler
 
 ### Choosing a FlagTree version
 
-To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.0+enflame3.6` form to pin one build.
+To use a FlagTree version other than the one above, pass `-e FLAGTREE_VERSION=<version>` to `docker run`, or run `compiler flagtree <version>` in a running container: the wheel is installed into `/opt/flagtree` before the application starts, so no rebuild is needed. Write the full `0.7.1+enflame3.6` form to pin one build.
 
 ### Choosing a FlagGems version
 
@@ -44,7 +45,6 @@ Pass `-e FLAGGEMS_VERSION=<version>` to `docker run` to install that FlagGems re
 
 - `TORCH_GCU_ENABLE_INT64_AND_UINT64=1`
 - `ENABLE_I64_CHECK=0`
-- `ENFLAME_PT_OP_DEBUG_CONFIG=fallback_cpu=all_ops`
 
 ## Launch
 

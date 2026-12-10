@@ -23,7 +23,7 @@
 - `numpy==1.26.4`
 - `pyefml==4.1.6`
 - `topstx==4.1.6`
-- `torch-gcu==2.13.0+4.1.20261110`
+- `torch-gcu==2.13.0+4.1.20261119`
 - `torch==2.13.0+cpu`
 - `torchaudio==2.11.0+cpu`
 - `torchvision==0.28.0+cpu`

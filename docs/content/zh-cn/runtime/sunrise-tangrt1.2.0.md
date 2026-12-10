@@ -46,7 +46,7 @@ title: "sunrise-tangrt1.2.0"
 - `torch==2.11.0+cpu`
 - `torchaudio==2.11.0+cpu`
 - `torchvision==0.26.0+cpu`
-- <span class="muted"><code class="plain">triton==3.6.0.1+git0a5cfb35</code></span>
+- <span class="muted"><code class="plain">triton==3.6.0.5+git6e1c8509</code></span>
 
 ### 切换编译器
 
@@ -54,7 +54,7 @@ title: "sunrise-tangrt1.2.0"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+<后端>3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+sunrise3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 
