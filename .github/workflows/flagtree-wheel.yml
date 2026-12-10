@@ -67,6 +67,10 @@ on:
         description: 'wheel version override (blank = Containerfile default = <base>.<UTC date>)'
         type: string
         default: ''
+      dep_keys:
+        description: 'staged-input set for a backend that carries two (sunrise: current | legacy for its 0.7.0 tag; blank = current)'
+        type: string
+        default: ''
       upload:
         description: 'upload the wheel to the vendor PyPI'
         type: boolean
@@ -192,6 +196,7 @@ jobs:
         env:
           FLAGTREE_VERSION: ${{ inputs.flagtree_version }}
           FLAGTREE_WHEEL_VERSION: ${{ inputs.flagtree_wheel_version }}
+          DEP_KEYS: ${{ inputs.dep_keys }}
           COLD_BASE: ${{ needs.prepare.outputs.base_image }}
           EXTRA_PYPI: ${{ needs.prepare.outputs.extra_pypi }}
         run: |
@@ -211,6 +216,11 @@ jobs:
           fi
           if [ -n "${FLAGTREE_WHEEL_VERSION:-}" ]; then
             build_args+=(--build-arg "FLAGTREE_WHEEL_VERSION=${FLAGTREE_WHEEL_VERSION}")
+          fi
+          if [ -n "${DEP_KEYS:-}" ]; then
+            # Only sunrise carries two staged sets today; an unset value keeps
+            # each Containerfile's own default.
+            build_args+=(--build-arg "DEP_KEYS=${DEP_KEYS}")
           fi
           if [ -n "${COLD_BASE:-}" ]; then
             # The ascend pair's build machine IS the backend's runtime image, so

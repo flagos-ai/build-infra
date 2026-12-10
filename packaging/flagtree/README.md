@@ -934,9 +934,18 @@ the triton toolkits into `~/.triton`. Upstream moved the LLVM's key in #1625
 (`sunrise_llvm22_dev_release` → `sunrise_llvm-ff67ef55-triton-v3.6.x`) while the
 tarball root kept the old name, so the stage renames it on extraction. The
 plugin `.so` is md5-gated to `f5fd6472`, the digest upstream itself declares; the
-LLVM tarball is not, for the reason `iluvatar`'s is not. **The stage serves
-`main` only**: the tag this file defaults to still asks for the old keys, and a
-release-line rebuild of it now falls through to ks3.
+LLVM tarball is not, for the reason `iluvatar`'s is not.
+
+**Two key sets, because the release tag never moved.** `main` and the 0.8.0 rc
+line declare the keys above; the `0.7.0+sunrise3.6` tag, which `configs.yaml`
+still pins, predates #1625 and declares the old ones
+(`sunrise_llvm22_dev_release` + `llvm-71bd243f-triton-v3.6.x.tar.gz`,
+`sunriseTritonPlugin_v0.6.0.4.tar.gz` md5 `4c77b8c0`). Both plugins land on the
+same `sunriseTritonPlugin.so` path, so no single builder image serves both: the
+stage carries both sets as ARGs and `DEP_KEYS=legacy` selects the tag's, while
+the default `current` (and the published builder image) keeps serving `main`.
+A `legacy` build over the published image re-runs the stage — the readiness
+marker holds the four values, which differ between the sets.
 
 **The LLVM tree is a full clang install.** `sunrise_llvm-ff67ef55-triton-v3.6.x`
 carries `bin/clang` **and** `lib/cmake/mlir`, and its `stpu/bitcode/*.bc` is what the
@@ -948,12 +957,13 @@ of them builds a different wheel rather than failing.
 `sunriseTritonPlugin_v0.7.0.1.so` embeds pybind11 internals **v12**, and
 upstream's `sunrise.py` maps v12 to exactly `pybind11==3.1.0` — its
 `check_pybind11_abi()` compares the patch release, not just the internals
-version, for the same reason `xpu.py` does. That table is on `main`; the ref this
-file builds (`0.7.0+sunrise3.6`) predates the hook — its `sunrise.py` has only
-`register_cache` — so the value reaches this build from upstream's rule while the
-enforcement is ours: the gate reads the internals out of both the prebuilt plugin
-and the freshly built `libtriton.so` and fails if they differ. Same v12 as
-`iluvatar`, opposite of `metax`, whose plugin is v11.
+version, for the same reason `xpu.py` does. That table is on `main`, and the
+`legacy` plugin (`v0.6.0.4`) matches it too — both are v12 — so the pin holds for
+either key set. Against `0.7.0+sunrise3.6`, whose `sunrise.py` has only
+`register_cache` and no table, the value reaches this build from upstream's rule
+while the enforcement is ours: the gate reads the internals out of both the
+prebuilt plugin and the freshly built `libtriton.so` and fails if they differ.
+Same v12 as `iluvatar`, opposite of `metax`, whose plugin is v11.
 
 **The wheel ships the `tang` alias.** Upstream renamed `triton.language.extra.tang`
 to `ptpu`; `flag_gems <=5.3.4` still imports the old spelling, so the build
@@ -1215,6 +1225,9 @@ Useful build args (see the Containerfile for the full list):
   a registry ref. Pointing it at the published builder stage makes stage 1 a no-op
   — see the builder sections above. This is also the arg `flagtree-wheel.yml`'s
   `base_image` input reaches the build as.
+- `DEP_KEYS` — `sunrise` only: `current` (default) stages the keys `main` and the
+  rc line declare, `legacy` the ones the `0.7.0+sunrise3.6` tag still asks for.
+  Reachable from `flagtree-wheel.yml`'s `dep_keys` input.
 
 `nvidia-cuda`, `metax`, `enflame`, `tsingmicro` and `mthreads` build in `Release`
 mode (`TRITON_APPEND_CMAKE_ARGS`), which strips `libtriton.so` (840 → ~150 MB)
