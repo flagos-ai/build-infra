@@ -43,9 +43,12 @@ URL」的规矩转存到索引：
 | 包 | 版本 |
 |---|---|
 | torch | `2.10.0+v0.1.0.ppu2.1.1` |
-| triton | `3.5.0+v0.2.0.ppu2.1.1` |
+| triton | `3.6.0+v0.2.0.ppu2.1.1` |
 | torchvision | `0.25.0+v0.1.0.ppu2.1.1` |
 | torchaudio | `2.10.0+v0.1.0.ppu2.1.1` |
+
+triton 早先转存的是 `3.5.0+v0.2.0.ppu2.1.1`，与 FlagTree 0.7.0+ppu3.6 自带的
+3.6.0 不同版本；2026-12-10 换成 3.6.0，两者对齐。
 
 torchvision / torchaudio 从厂商的 `pypi_generic` 目录取真 wheel（`pypi_index`
 上的 5 KB `setup.py` 只是按平台回拉真 wheel 的存根）。两者带编译扩展，
