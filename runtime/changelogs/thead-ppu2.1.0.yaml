@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 编译器 Triton 升到 `triton==3.6.0+v0.2.0.ppu2.1.1`
     upstream_prs: []
-    date: ''
+    date: '2026-12-10T06:26:55.215Z'
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
