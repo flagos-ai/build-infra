@@ -34,6 +34,10 @@ app 层 `app/<app>/changelogs/<image>.yaml`。字段含义见文件头注释：
 entry**。工作流的 changelog 路径与 gate 都按这个名字找文件，漏改一处即 push
 前被拒。
 
+**后端从 `configs.yaml` 下线后，它的 changelog 移到 `attic/` 下，路径逐字保留**
+（`attic/base/changelogs/<backend>.yaml` 等）——文件不删，只是不再属于当前这层的
+工作集；收什么、为什么留见 [`attic/README.md`](../attic/README.md)。
+
 - `tags`：发布过的 tag，按时间**倒序**（最新在前）。已被替换、registry 不再
   保留的 tag 折叠进取代它的那条 entry 的历史叙述里——本文件是它唯一的痕迹。
 - `entries`：每次实质构建一条，按时间**倒序**。
