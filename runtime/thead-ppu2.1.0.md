@@ -63,6 +63,10 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-12-10 06:26:55*
+
+- Bump Triton to `triton==3.6.0+v0.2.0.ppu2.1.1`.
+
 *2026-11-13 13:46:46*
 
 The image carries this backend's daily-line distribution name, so `-e FLAGTREE_VERSION=latest` resolves on it: the container starts on the newest `flagtree-ppu` wheel from the daily index, which leads the next release.
