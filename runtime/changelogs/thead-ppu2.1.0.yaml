@@ -22,6 +22,12 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Bump Triton to `triton==3.6.0+v0.2.0.ppu2.1.1`.
+    reason_zh: |-
+      - 编译器 Triton 升到 `triton==3.6.0+v0.2.0.ppu2.1.1`
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
