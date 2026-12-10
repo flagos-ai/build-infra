@@ -88,6 +88,11 @@ pt_smi
 
 ### 2.3.0
 
+*2026-12-10 03:40:56*
+
+- 在 `/flagos/bin` 中提供 `python3-config`。
+- 升级 Triton 到 `triton==3.6.0.5+git6e1c8509`。
+
 *2026-11-10 09:02:41*
 
 重建以带上当前版本镜像内的辅助脚本：`compiler` 脚本的 pip 安装现在会使用挂载在 `PIP_CACHE_DIR` 的 pip

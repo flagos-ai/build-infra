@@ -28,7 +28,7 @@ tags:
       - 在 `/flagos/bin` 中提供 `python3-config`。
       - 升级 Triton 到 `triton==3.6.0.5+git6e1c8509`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-10T03:40:56.854Z'
   - reason: >-
       Rebuild to ship the current in-image helper script: the `compiler`
       script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR`

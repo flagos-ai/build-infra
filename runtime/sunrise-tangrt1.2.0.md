@@ -66,6 +66,11 @@ pt_smi
 
 ### 2.3.0
 
+*2026-12-10 03:40:56*
+
+- Adds `python3-config` to `/flagos/bin`.
+- Upgrade Triton to `triton==3.6.0.5+git6e1c8509`.
+
 *2026-11-10 09:02:41*
 
 Rebuild to ship the current in-image helper script: the `compiler` script's pip installs now honour a pip cache mounted at `PIP_CACHE_DIR` instead of re-downloading the wheel every time (#1709). The FlagTree version request also accepts an explicit `--index-url`, which selects the one index the wheel is fetched from (#1613). The venv PATH prefix is re-asserted after a vendor SDK env script overwrites it (#1486). Nothing else about the image changes.
