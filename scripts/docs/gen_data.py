@@ -358,7 +358,7 @@ def app_image_data(app_prefix: str, app: str, name: str, app_name: str = "") -> 
     separator), except that {vendor}-{backend} is the backend's app-layer
     public identity (configs.yaml app_public, scripts/app_public.py) — the app
     layer is published vendor-neutral, so an nvidia backend publishes as
-    ...-generic-12.8, not ...-nvidia-cuda12.8. megatron tags are
+    ...-generic-13.3, not ...-nvidia-cuda13.3. megatron tags are
     {stack}-{fork_version}; vllm and sglang tags are {stack} (a non-empty
     plugin version input appends -{plugin} to the tag; the plugin segment is
     the PUBLIC version — a native backend's local label is not part of it, and

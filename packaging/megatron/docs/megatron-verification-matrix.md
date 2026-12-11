@@ -43,7 +43,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 强化学习(T) | 强化学习(F) |
 |---|---|---|---|
-| 英伟达 | CUDA 12.8 | ⬜ | ⬜ |
 | 英伟达 | CUDA 13.3 | ⬜ | ⬜ |
 | 昇腾 | CANN 8.5.0 | ⬜ | ⬜ |
 | 昇腾 | CANN 8.5.0-910c | ✅ | ✅ |
@@ -67,7 +66,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 强化学习(T) | 强化学习(F) |
 |---|---|---|---|
-| 英伟达 | CUDA 12.8 | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ |
 | 寒武纪 | NEUWARE 4.7.2 | ⬜ | ⬜ |
 | 海光 | DTK 26.04 | ✅ | ✅ |
@@ -77,7 +75,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 训练(T) | 训练(F) | 后训练(T) | 后训练(F) | 推理(T) | 推理(F) |
 |---|---|---|---|---|---|---|---|
-| 英伟达 | CUDA 12.8 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 昇腾 | CANN 8.5.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 昇腾 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -101,7 +98,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 训练(T) | 训练(F) | 后训练(T) | 后训练(F) | 推理(T) | 推理(F) |
 |---|---|---|---|---|---|---|---|
-| 英伟达 | CUDA 12.8 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 8.5.0 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 8.5.0-910c | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -115,15 +111,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | App | PR | 状态 |
 |---|---|---|---|---|
-| 英伟达 | CUDA 12.8 | megatron_training0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 英伟达 | CUDA 12.8 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
-| 英伟达 | CUDA 12.8 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/120 | 已合并 |
-| 英伟达 | CUDA 12.8 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/34 | 已合并 |
-| 英伟达 | CUDA 12.8 | megatron_training0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 英伟达 | CUDA 12.8 | megatron_rl0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 英伟达 | CUDA 12.8 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
-| 英伟达 | CUDA 12.8 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/119 | 已合并 |
-| 英伟达 | CUDA 12.8 | megatron_rl0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/120 | 已合并 |
@@ -208,7 +195,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
 | CANN 8.5.0 | ✅ | ✅ | ✅ | — |
 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
@@ -248,7 +234,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate）；且 cuda12.8 已冻结（torch 2.13 无 cu128 wheel），本行 ⬜ 不会再有结论 —— 冻结依据见 docs/vendors/nvidia.md |
 | CUDA 13.3 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
 | CANN 8.5.0 | ✅ | ✅ | ✅ | RL 未实测；NPU 平台自带 paged attention 并关闭 flash-attn 门控（#188 后分派按能力查询，NPU 行为不变） |
 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | RL E2E 已在 910C 上跑通（hw114，TRAIN_RL_EXIT=0，GRPO 全链 rollout→训练步 2 轮）；CANN paged attention 路径实测可用，无需容器侧补丁 |
@@ -288,7 +273,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | cuda12.8 已冻结（torch 2.13 无 cu128 wheel）：post_training/inference 的 ⬜ 不会再有结论，依据见 docs/vendors/nvidia.md |
 | CUDA 13.3 | ✅ | ✅ | ✅ | 0.18.2 成功配方（2026-09-26 on-node）：F/T 双路径设 FLAGCX_BITCODE_PATH=/opt/flagtree/triton/backends/nvidia/lib/libflagcx_device.bc （flagtree 自带 .bc）后 E2E 通过，loss 1.087099E+01 与 cuda12.8 逐位一致。env 已固化 configs.yaml env.runtime，runtime+app 镜像 rebuild 后默认可用；现推 2.2.0-0.3.0 未含 env，F 路径需显式注入，T 路径无此问题 |
 | CANN 8.5.0 | ✅ | ✅ | ✅ | — |
 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
@@ -318,7 +302,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | RL E2E 复验 2026-09-27 双编译器通过（mock-data GRPO，无垫片，v0.3.0 含 #194；见 workbook §RL E2E） |
 | CUDA 13.3 | ✅ | ✅ | ✅ | RL E2E 复验 2026-09-27 双编译器通过（mock-data GRPO，无垫片，v0.3.0 含 #194；见 workbook §RL E2E） |
 | NEUWARE 4.7.2 | ✅ | ⬜ | ⬜ | wheel(v0.3.0) platform_register 无 MLU 登记，device_count=0 致 pp group 未初始化；training 侧已 CI+on-node 复现，RL 无从起跑。MLU 平台（#125/#188/#190）只进了 release/0.2；按 release/0.2 重建 0.18.2 wheel 后重启本线 |
 | DTK 26.04 | ✅ | ✅ | ✅ | RL E2E 复验 2026-09-27 双编译器通过（mock-data GRPO，无垫片，v0.3.0 含 #194；见 workbook §RL E2E） |
@@ -374,19 +357,19 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 |---|---|---|---|---|---|
 | 11 | modelopt 入镜像 | 当前 wheel `[training]` extra 声明 `nvidia-modelopt[torch]==0.43.0`（无 `[torch]` extra，pip 仅警告后继续；核心约束 `torch>=2.6`），cambricon 双后端（torch 2.7.1/2.11.0）单步 `megatron-core[training]` 安装实测安全：modelopt 0.43.0 + 完整闭包就位，关键包（torch/torch-mlu/triton/flag_gems）复核未变 | [MLF #114](https://github.com/flagos-ai/Megatron-LM-FL/pull/114)（已合并 2026-09-22） | 已实证（0.43.0 安全） | app-image 实建 cambricon 可单步装；**历史 hazard（0.45.0 时代，不再适用）**：旧 extra 曾声明 0.45.0（约束 `torch>=2.8`），在 torch 2.7.1 的 SDK 线下列出 torch 2.13.0 + CUDA toolkit + triton 3.7.1 → 替换 vendor torch，实测下载阶段 OOM（exit 137）；未来抬 modelopt 版本先核 torch 约束与 `[torch]` extra |
 | 12 | ascend RL 路径（npu_fusion_attention 映射 vs Verl） | **定案（2026-08-31）：megatron_rl 全线降优先级，RL 框架转向 verl**；ascend ≤950 无 flash_attn 不再是需要攻坚的阻塞，MLF 侧 RL 方案维持待定。2026-09-24 追加：paged 分派缺陷已由 [MLF #188](https://github.com/flagos-ai/Megatron-LM-FL/pull/188) 修复，无 flash-attn 后端的 RL E2E 已在 cambricon/mthreads 跑通（A1#14），交付路径不再缺实现 | 用户权衡 | 已定案 | 矩阵 RL 列维持 ⬜（未验），镜像按后端分批发布；verl 转向的框架选择不变 |
-| 13 | flash-attn nvidia 源码构建 wheel | cuda12.8/13.3 RL E2E 前置 | build-infra | 已完成 | deps_app 已落库 flash_attn（两后端）；psutil 归属待定（公共包，不入 deps_app） |
+| 13 | flash-attn nvidia 源码构建 wheel | cuda13.3 RL E2E 前置（cuda12.8 已退役） | build-infra | 已完成 | deps_app 已落库 flash_attn；psutil 归属待定（公共包，不入 deps_app） |
 
 ## 编译器覆盖现状（configs.yaml 2026-08-14）
 
-- **双编译器**（15 backend）：nvidia×2, ascend×2, enflame×2, hygon, iluvatar, kunlunxin, metax×2, mthreads×2, sunrise, tsingmicro
+- **双编译器**（14 backend）：nvidia, ascend×2, enflame×2, hygon, iluvatar, kunlunxin, metax×2, mthreads×2, sunrise, tsingmicro
 - **仅 triton**（4 backend）：cambricon×2, spacemit, thead
 
 ## 已验证/已知事实
 
 各后端 E2E 验证详情已分拆至厂商文档，matrix 仅保留跨后端共享事实与指针：
 
-- **nvidia**（training / post_training×inference / RL / app image，cuda12.8
-  与 cuda13.3 双后端）：[[megatron-0.17.1/backends/nvidia.md]]
+- **nvidia**（training / post_training×inference / RL / app image，cuda13.3；
+  cuda12.8 的记录作为历史保留在页面内）：[[megatron-0.17.1/backends/nvidia.md]]
 - **ascend**（training / post_training×inference / app image / RL 路径三障碍
   上提 + 全链 E2E 暂停）：[[megatron-0.17.1/backends/ascend.md]]
 - **metax**（training / post_training×inference / RL，实证链终止 2026-08-19，

@@ -17,8 +17,8 @@ run-name: App Image · ${{ inputs.app || 'megatron_training' }}${{ inputs.megatr
 
 # Builds flagos-app/{app}{app_version}-{app_name}:{stack_version}-{mlf_version}
 # ({app} = megatron_training | megatron_rl, app name + version, no separator; {app_name} =
-# the app-layer public name of the backend, matrix.app_name — generic-12.8 for
-# nvidia-cuda12.8; the app layer is published vendor-neutral) from the
+# the app-layer public name of the backend, matrix.app_name — generic-13.3 for
+# nvidia-cuda13.3; the app layer is published vendor-neutral) from the
 # runtime image by installing the megatron-core wheel single-step (no
 # --no-deps), then
 # verifies the built image on the node: the torch/triton/flag_gems/numpy
@@ -33,7 +33,7 @@ run-name: App Image · ${{ inputs.app || 'megatron_training' }}${{ inputs.megatr
 # distance to it (git describe): 0.2.1 on the tag, 0.2.1_9.g48b97a13f nine
 # commits past it — so the version maps to a commit in the fork repo
 # (input mlf_version, already in Docker-tag form). Example:
-#   flagos-app/megatron_rl0.17.1-generic-12.8:2.1.2-0.2.1_9.g48b97a13f
+#   flagos-app/megatron_rl0.17.1-generic-13.3:2.1.2-0.2.1_9.g48b97a13f
 #
 # Facility 2 (app-image automation): installs the megatron-core wheel into a
 # flagos-runtime-{vendor}-{backend} image and produces the app image. Each app has its own

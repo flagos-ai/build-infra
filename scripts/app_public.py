@@ -40,7 +40,7 @@ def _entry(configs: dict, vendor: str) -> dict:
 
 
 def public_name(configs: dict, vendor: str, backend: str) -> str:
-    """Public app-layer name of a backend, e.g. nvidia-cuda12.8 -> generic-12.8.
+    """Public app-layer name of a backend, e.g. nvidia-cuda13.3 -> generic-13.3.
 
     ``drop`` lists the tokens removed from the backend segment (cuda). A vendor
     with no ``app_public`` entry is published under its own name, so the name is

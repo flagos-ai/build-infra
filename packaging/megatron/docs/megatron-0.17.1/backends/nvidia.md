@@ -1,5 +1,8 @@
 # Megatron-LM-FL nvidia E2E 验证记录
 
+> cuda12.8 已于 2026-12-11 退役；文中针对 12.8 的环境与实测结果是当时的历史
+> 记录，不是现役后端。
+
 > **2026-09 改名**：app 层去品牌化，app 镜像 `…-nvidia-cuda12.8` → `…-generic-12.8`、
 > `…-nvidia-cuda13.3` → `…-generic-13.3`（runtime 镜像名与本文件其余记录不变；
 > 同一 tag、内容不变，非重建）。

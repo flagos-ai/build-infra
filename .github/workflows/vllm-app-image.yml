@@ -17,7 +17,7 @@ run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backe
 
 # Builds flagos-app/vllm{vllm_version}-{app_name}:{version}[-{plugin}]
 # ({app_name} = the app-layer public name of the backend, matrix.app_name —
-# generic-12.8 for nvidia-cuda12.8; the app layer is published vendor-neutral)
+# generic-13.3 for nvidia-cuda13.3; the app layer is published vendor-neutral)
 # from the runtime image by installing the repacked vllm wheel (+flagos) and
 # the vllm-plugin-FL wheel
 # single-step — two clean pip installs, no source builds (the plugin wheel is
@@ -27,7 +27,7 @@ run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backe
 # torch/torch_npu/triton/flag_gems/numpy matrix.
 #
 # The {plugin} tag segment is the PUBLIC plugin version: native backends
-# install a labelled wheel (0.3.0+cuda12.8) while their tag stays 0.3.0. See
+# install a labelled wheel (0.3.0+cuda13.3) while their tag stays 0.3.0. See
 # packaging/vllm/DESIGN.md.
 #
 # Then verifies the built image on the node: the critical-package matrix must
@@ -177,7 +177,7 @@ jobs:
 
       # Tag = vllm{vllm_version}-{app_name}:{version}[-{plugin}]; plugin '+' →
       # '_' (invalid image-tag char). The repo segment is the app-layer public
-      # name (matrix.app_name, generic-12.8 for nvidia-cuda12.8) — the app layer
+      # name (matrix.app_name, generic-13.3 for nvidia-cuda13.3) — the app layer
       # is published vendor-neutral, so the real vendor must not reach the tag.
       # {plugin} is the public version: the native local label belongs to the
       # installed pin, not to the tag (packaging/vllm/DESIGN.md).

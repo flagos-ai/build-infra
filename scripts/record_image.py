@@ -51,9 +51,9 @@ Usage:
       --tag harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.8.1.3:2.3.0
     python scripts/record_image.py --layer app \\
       --matrix packaging/vllm/status_matrix.vllm0.24.0.yaml \\
-      --backend nvidia-cuda12.8 \\
-      --changelog "app/vllm/changelogs/vllm0.24.0-generic-12.8.yaml" \\
-      --tag harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-12.8:2.3.0-0.2.1
+      --backend nvidia-cuda13.3 \\
+      --changelog "app/vllm/changelogs/vllm0.24.0-generic-13.3.yaml" \\
+      --tag harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.3:2.3.0-0.2.1
     python scripts/record_image.py --layer base --backend hygon-dtk26.04 \\
       --tag <ref> --dry-run
 """

@@ -23,7 +23,7 @@
 #
 # Base image naming convention:
 #   {base_image_prefix}-{vendor}-{backend}:{version}
-#   e.g. flagos-base-nvidia-cuda12.8:2.1.2
+#   e.g. flagos-base-nvidia-cuda13.3:2.1.2
 # All backends share the same flat tag during a release cycle; rebuilt
 # images overwrite it. Whether a pushed image is stale is answered by
 # scripts/base_image_status.py (OCI labels vs base/<name> Containerfile),
@@ -31,13 +31,13 @@
 #
 # Runtime image naming convention:
 #   flagos-runtime-{vendor}-{backend}:{version}
-#   e.g. flagos-runtime-nvidia-cuda12.8:2.1.2
+#   e.g. flagos-runtime-nvidia-cuda13.3:2.1.2
 #
 # The PyPI index URL is auto-generated: pypi_base.format(vendor=<vendor>).
 # Override per-backend with an explicit "index:" field if needed.
 #
 # Each vendor maps directly to its backends (backend name → backend spec).
-# The backend name (e.g. "cuda12.8") matches base/{vendor}-{backend}.
+# The backend name (e.g. "cuda13.3") matches base/{vendor}-{backend}.
 #
 # A backend removed from here leaves its row, Containerfile and changelog in
 # attic/ rather than deleting them — see attic/README.md.
@@ -188,7 +188,7 @@ wheel_hosted_publishers:
 #   vendor:         public vendor slug (app image tag + catalog "code" column)
 #   vendor_{en,zh}: the vendor name the app catalog prints
 #   drop:           tokens removed from the backend segment of the app name
-#                   (cuda 字样直接删除 — cuda12.8 -> 12.8)
+#                   (cuda 字样直接删除 — cuda13.3 -> 13.3)
 #   model_{en,zh}:  the generic model the app page prints in place of this
 #                   backend's `hardware:` — a model, not a SKU
 #
@@ -262,66 +262,6 @@ vendors:
         - ROCm 7.2.4 (x86_64)
 
   nvidia:
-    # Frozen 2026-11-05, not deleted: torch 2.13 publishes no cu128 wheel (the
-    # cu128 track tops out at 2.11.0), so this line cannot follow the stack's
-    # torch and its reason to exist has gone. Its images, docs and app lines
-    # stay as published — the freeze only drops it from the build matrices.
-    # Its images therefore stay at the 2.3.0 tag the freeze happened under:
-    # a later stack version bump must not be read as covering this line.
-    # Why and what replaced it: docs/vendors/nvidia.md.
-    cuda12.8:
-      enabled: false
-      extras: nvidia-cuda128
-      hardware: ["NVIDIA H20"]   # TODO: add other validated NVIDIA GPUs
-      driver: "610.43.02"
-      python: "3.12"
-      cmake_backend: CUDA
-      triton: triton==3.6.0
-      flagtree: flagtree==0.7.0
-      flagtree_daily: flagtree-nvidia
-      env:
-        base:
-          # Effective env — inherited verbatim from nvcr 12.8.0-runtime-ubuntu24.04
-          # (our layer adds no ENV of its own). Re-verify against nvcr on version bump.
-          PATH: /usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-          LD_LIBRARY_PATH: /usr/local/nvidia/lib:/usr/local/nvidia/lib64
-          NVIDIA_VISIBLE_DEVICES: all
-          NVIDIA_DRIVER_CAPABILITIES: compute,utility
-        app:
-          vllm:
-            # vLLM 0.24.0 unconditionally imports flashinfer (sampler switch
-            # defaults to True). The runtime does not ship flashinfer — turn
-            # the sampler off at the app layer.
-            VLLM_USE_FLASHINFER_SAMPLER: "0"
-      deps:
-        - torch==2.10.0+cu128
-        - torchaudio==2.10.0+cu128
-        - torchvision==0.25.0+cu128
-        - numpy==1.26.4
-        # 0.7.0's flagcx resolution prefers the flagcx wheel package's
-        # libflagcx.so (PR #1266); without it, triton/_C/libflagcx.so (the
-        # flagtree-bundled one) is the fallback, and that is not the library a
-        # runtime should run collectives with. The +cuda12.8 wheel links
-        # libcudart.so.12, present in this image.
-        - flagcx==0.14.1+cuda12.8
-      deps_app:
-        megatron_training0.17.1: []
-        megatron_training0.18.2: []
-        # flash-attn is a hard dependency of the RL dynamic engine
-        # (attention.py flash_attn_with_kvcache assertion, ≥2.7.3 gate). The
-        # wheel is source-built (packaging/flash-attn/Containerfile) with the
-        # ABI locked to this backend's torch: build-time torch must equal the
-        # runtime torch, hence the per-backend +fl.cu128.torch210 tag.
-        megatron_rl0.17.1:
-          - flash_attn==2.8.3.post1+fl.cu128.torch210
-        # rl deps re-verified for 0.18.2: same flash-attn ABI pins hold
-        # (0.18.2 rl extra still pins flash_attn_with_kvcache; per MLF #114/#189).
-        megatron_rl0.18.2:
-          - flash_attn==2.8.3.post1+fl.cu128.torch210
-        vllm0.24.0: []
-      sdk:
-        - CUDA 12.8 (x86_64)
-
     cuda13.3:
       extras: nvidia-cuda133
       hardware: ["NVIDIA H20"]   # TODO: add other validated NVIDIA GPUs
@@ -384,8 +324,12 @@ vendors:
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
-        # flash-attn wheel source-built with ABI locked to torch 2.13.0+cu130
-        # (build-time torch == runtime torch; see cuda12.8 comment).
+        # flash-attn wheel source-built with ABI locked to torch 2.13.0+cu130:
+        # flash-attn is a hard dependency of the RL dynamic engine
+        # (attention.py flash_attn_with_kvcache assertion, >=2.7.3 gate), it is
+        # compiled by packaging/flash-attn/Containerfile, and build-time torch
+        # must equal the runtime torch — hence the per-backend
+        # +fl.cu130.torch213 tag.
         megatron_rl0.17.1:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
         # rl deps re-verified for 0.18.2: same ABI pins hold on cuda13.3.

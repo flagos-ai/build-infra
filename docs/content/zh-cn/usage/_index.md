@@ -26,7 +26,7 @@ weight: 50
 [运行时镜像]({{< relref "/runtime" >}})下。例如：
 
 ```bash
-docker pull harbor.baai.ac.cn/flagbase/flagos-base-nvidia-cuda12.8:2.1.0-0
+docker pull harbor.baai.ac.cn/flagbase/flagos-base-nvidia-cuda13.3:2.1.0-0
 ```
 
 ## 镜像内预置了什么

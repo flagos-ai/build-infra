@@ -9,7 +9,7 @@ for torch 2.10/2.13.
 ## Why self-built
 
 - GitHub's newest cu12 wheel is `2.8.3.post1+cu12torch2.8` — built
-  against torch 2.8's libtorch. On torch 2.10.0+cu128 it dies at
+  against torch 2.8's libtorch. On torch 2.10 or 2.13 it dies at
   import with
   `undefined symbol: c10_cuda_check_implementation` (ABI mismatch).
 - FA3 / FA4 have no wheels at all (`flash_attn_3` absent from both
@@ -27,13 +27,12 @@ One wheel per backend, distinguished by the PEP 440 local segment:
 
 | Backend | Runtime torch | WHEEL_TAG | Wheel |
 |---|---|---|---|
-| nvidia-cuda12.8 | `2.10.0+cu128` | `fl.cu128.torch210` | `flash_attn-2.8.3.post1+fl.cu128.torch210-cp312-cp312-linux_x86_64.whl` |
 | nvidia-cuda13.3 | `2.13.0+cu130` | `fl.cu130.torch213` | `flash_attn-2.8.3.post1+fl.cu130.torch213-cp312-cp312-linux_x86_64.whl` |
 
 ## Build
 
 Build environment = the nvcr devel image (`nvcc` + cuDNN baked in).
-No GPU needed — pure compilation. The two nvidia backends reuse the
+No GPU needed — pure compilation. Every nvidia backend reuses the
 same Containerfile; only three ARGs differ. Torch installs from the
 **vendor PyPI** (`flagos-pypi-nvidia` — the same index the runtime
 image installs torch from, so the build-time torch is byte-identical
@@ -41,9 +40,9 @@ to the runtime torch); `TORCH_INDEX` is overridable but defaults to it.
 
 ```bash
 docker build -t flash-attn-wheel:build \
-  --build-arg BASE_IMAGE=nvcr.io/nvidia/cuda:12.8.0-devel-ubuntu24.04 \
-  --build-arg TORCH_VERSION=2.10.0+cu128 \
-  --build-arg WHEEL_TAG=fl.cu128.torch210 \
+  --build-arg BASE_IMAGE=nvcr.io/nvidia/cuda:13.3.0-devel-ubuntu24.04 \
+  --build-arg TORCH_VERSION=2.13.0+cu130 \
+  --build-arg WHEEL_TAG=fl.cu130.torch213 \
   packaging/flash-attn/
 
 cid=$(docker create flash-attn-wheel:build)

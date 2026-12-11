@@ -48,18 +48,18 @@ matrix scripting is needed — the build matrix is derived from `configs.yaml` +
 
 | Item               | Convention                                              |
 |--------------------|---------------------------------------------------------|
-| Base containerfile | `base/<vendor>-<backend>` (e.g. `base/nvidia-cuda12.8`) |
+| Base containerfile | `base/<vendor>-<backend>` (e.g. `base/nvidia-cuda13.3`) |
 | Image tag          | `flagos-base-<vendor>-<backend>:<version>-<revision>`   |
 | configs.yaml key   | `vendors.<vendor>.<backend>`                            |
 
-The `<backend>` segment is the SDK/toolkit version (e.g. `cuda12.8`, `cann9.0.0`,
+The `<backend>` segment is the SDK/toolkit version (e.g. `cuda13.3`, `cann9.0.0`,
 `neuware4.7.6`) and must match between the `base/` filename and the `configs.yaml`
 key.
 
 ## Step 1 — add the base containerfile
 
 Create `base/<vendor>-<backend>`, modelled on an existing one (e.g.
-`base/nvidia-cuda12.8`). It **must** include these OCI labels:
+`base/nvidia-cuda13.3`). It **must** include these OCI labels:
 
 ```dockerfile
 LABEL org.opencontainers.image.authors="FlagOS contributors"
@@ -85,7 +85,7 @@ file for the full field reference. Minimal shape:
 vendors:
   <vendor>:
     <backend>:
-      extras: <flaggems-pyproject-extra>   # e.g. nvidia-cuda128
+      extras: <flaggems-pyproject-extra>   # e.g. nvidia-cuda133
       python: "3.12"
       triton: triton==...
       # flagtree / cmake_backend / deps / env as applicable

@@ -39,7 +39,7 @@ Adding the repo is therefore all a user does — the key the repository is signe
 `/usr/share/keyrings/`, and the suite is the distro's own codename:
 
 ```bash
-# <backend> is the vendor/backend the package was built for, e.g. nvidia-cuda12.8
+# <backend> is the vendor/backend the package was built for, e.g. nvidia-cuda13.3
 sudo install -D -m 0644 flagos-apt.asc /usr/share/keyrings/flagos-apt.asc
 echo "deb [signed-by=/usr/share/keyrings/flagos-apt.asc] \
 https://resource.flagos.net/repository/flagos-apt-ubuntu24.04 noble main" \
@@ -95,24 +95,22 @@ before pushing. Nothing goes stale the way the runtime-based builder did — a s
 records no runtime digest — and the glibc floor the wheel carries is asserted at the artifact, by
 the `.so` gate in `wheel-build-in-container.sh`, not remembered here as an image digest.
 
-All twenty builder-enabled rows are built and verified — the two nvidia rows, whose acceptance test
-is the bitcode compile, and eighteen vendor rows, whose acceptance test is the torch/SDK probe — and
-all twenty images are in the registry. Four carry a dated measurement — the nvidia pair drawn from a
-run on h20 against `21f8b5f`, and the hygon and musa5.3.0 rows from their own nodes.
-`nvidia-cuda12.8` is frozen in configs.yaml (`enabled: false`), so it is in no builder matrix now
-and its row below stands as the record of a measurement already taken, not as a row still rebuilt:
+All nineteen builder-enabled rows are built and verified — the two nvidia rows, whose acceptance test
+is the bitcode compile, and seventeen vendor rows, whose acceptance test is the torch/SDK probe — and
+all nineteen images are in the registry. Three carry a dated measurement — the nvidia-cuda13.3 row
+drawn from a run on h20 against `21f8b5f`, and the hygon and musa5.3.0 rows from their own nodes:
 
 | Row | At | Acceptance |
 |---|---|---|
 | `nvidia-cuda13.3` | h20 | clang 22, `sm_120`, CCL branch — 2,021,320 B of bitcode and a 28,383-byte wrapper header |
-| `nvidia-cuda12.8` | h20 | clang 22, `sm_90`, Default branch — 274,820 B |
 | `hygon-dtk26.04` | hygon25 | torch 2.9.0+das.opt1.dtk2604 imports against DTK 26.04 (no bitcode) |
 | `mthreads-musa5.3.0` | musa520 | torch 2.13.0.post1+musa20261110 and `torch_musa` import against MUSA 5.3.0 (no bitcode) |
 
-The two sizes are the band's calibration as well as the record: the CCL branch pulls in
-`nccl_device`'s device-side implementation, which is what separates them by a factor of seven.
-The byte count inside a branch moves (this row has measured 2,021,740 B and 2,021,320 B), so what a
-builder is held to is the branch: `verify-flagcx-builder.sh` asserts the order of magnitude.
+The two bitcode branches are the band's calibration, not a size: CCL pulls in `nccl_device`'s
+device-side implementation, Default does not, and the retired cuda12.8 row (274,820 B) is what
+established the factor-of-seven gap. The byte count inside a branch moves (this row has measured
+2,021,740 B and 2,021,320 B), so what a builder is held to is the branch:
+`verify-flagcx-builder.sh` asserts the order of magnitude.
 
 Every other vendor row's probe is the same shape as hygon's: `import torch` against the SDK the
 image carries, plus the row's bridge where the bridge does not open the device at import. Where it
@@ -206,7 +204,6 @@ Every published pin is a build off the release tag `v0.14.1` — the version str
 | `metax-maca3.8.1.3` | 2026-10-28 | `0.14.1+maca3.8.1.3` |
 | `mthreads-musa5.2.0` | 2026-10-28 | `0.14.1+musa5.2.0` |
 | `mthreads-musa5.3.0` | 2026-11-15 | — |
-| `nvidia-cuda12.8` | 2026-10-29 | `0.14.1+cuda12.8` |
 | `nvidia-cuda13.3` | 2026-11-05 | `0.14.1+cuda13.3` |
 | `sunrise-tangrt1.2.0` | 2026-10-28 | `0.14.1+tangrt1.2.0` |
 | `thead-ppu2.1.0` | 2026-11-12 | `0.14.1+ppu2.1.0` |
@@ -278,8 +275,6 @@ once a package has been published, which no row here has been yet.
 
 | Backend | Where | Result |
 |---|---|---|
-| `nvidia-cuda12.8` | h20 | full + floor pass, `smoke-load` under `RTLD_NOW` passes |
-| `nvidia-cuda12.8` negative test | h20 | dropping `libnccl-dev` aborts at the `assert` instead of shipping a collector-less `.so` |
 | `ascend-cann9.0.0-910c` | hw115 (aarch64) | build + verify pass — exercises the arm64 stanza |
 | `enflame-tops1.9.10`, `enflame-tops1.10.6` | enflame node | build + verify pass at `v0.14.0-rc1.post2` |
 

@@ -43,7 +43,7 @@ Wheel）上传到 resource.flagos.net 的 Vendor PyPI 服务器，供流程化�
 
 | 后端 | 文件 | 要点 |
 |---|---|---|
-| NVIDIA cuda12.8 / cuda13.3 | [nvidia.md](backends/nvidia.md) | 首个标准构建后端；2026-08-23 empty 复核 F/T 双路径 |
+| NVIDIA cuda13.3 | [nvidia.md](backends/nvidia.md) | 首个标准构建后端；2026-08-23 empty 复核 F/T 双路径 |
 | MetaX maca3.7.2.1 | [metax.md](backends/metax.md) | 首个 empty 后端；3.8.1.3 复验见同文件 |
 | mthreads musa5.2.0 | [mthreads.md](backends/mthreads.md) | 标准流程范例来源；mul 门控 [FlagGems #5130](https://github.com/flagos-ai/FlagGems/pull/5130) |
 | hygon dtk26.04 | [hygon.md](backends/hygon.md) | §2.4 首个复用他机 wheel 后端（torch↔numpy ABI）；§2.15 app 镜像 F/T 双路径 |
@@ -68,7 +68,6 @@ Wheel）上传到 resource.flagos.net 的 Vendor PyPI 服务器，供流程化�
 
 | 后端 | FlagTree | image tag | 镜像+验证 |
 |---|---|---|---|
-| nvidia-cuda12.8 | 0.7.0rc2 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | nvidia-cuda13.3 | 0.6.1 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | ascend-cann8.5.0 | 0.6.0+ascend3.2 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | ascend-cann8.5.0-910c | 0.6.0+ascend3.2 | 2.2.0-0.2.2rc2.post2 | ✅ |

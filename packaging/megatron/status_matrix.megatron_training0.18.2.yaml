@@ -11,9 +11,6 @@ scenarios:
   training:
     label: 训练
     verification:
-      nvidia-cuda12.8:
-        T: ✅
-        F: ✅
       nvidia-cuda13.3:
         T: ✅
         F: ✅
@@ -41,9 +38,6 @@ scenarios:
   post_training:
     label: 后训练
     verification:
-      nvidia-cuda12.8:
-        T: ⬜
-        F: ⬜
       nvidia-cuda13.3:
         T: ⬜
         F: ⬜
@@ -71,9 +65,6 @@ scenarios:
   inference:
     label: 推理
     verification:
-      nvidia-cuda12.8:
-        T: ⬜
-        F: ⬜
       nvidia-cuda13.3:
         T: ⬜
         F: ⬜
@@ -99,13 +90,6 @@ scenarios:
         T: ⬜
         F: ⬜
 backends:
-  nvidia-cuda12.8:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.3.0"
-    prs:
-    - https://github.com/NVIDIA/Megatron-LM/pull/6709
-    note: "cuda12.8 已冻结（torch 2.13 无 cu128 wheel）：post_training/inference 的 ⬜ 不会再有结论，依据见 docs/vendors/nvidia.md"
   nvidia-cuda13.3:
     deps_app: true
     launch_docs: true

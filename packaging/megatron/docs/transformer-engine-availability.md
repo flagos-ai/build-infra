@@ -47,7 +47,6 @@ Megatron 的 `--transformer-impl transformer_engine` 走哪条路、拿到的 TE
 | 沐曦 | metax-maca3.10.1.11 | 3.12 | ❌ | — | 厂商未发布此后端版本 |
 | 摩尔线程 | mthreads-musa5.2.0 | 3.10 | ✅ | ？ | `2.20.2+ec9e88c5`，cp310 |
 | 摩尔线程 | mthreads-musa5.3.0 | 3.12 | ❌ | — | 厂商还没有适配，已反馈给厂商 |
-| 英伟达 | nvidia-cuda12.8 | 3.12 | ⚠️ | 否 | 此 CUDA 版本已进入废弃阶段，不再支持 |
 | 英伟达 | nvidia-cuda13.0.3 / cuda13.3 | 3.12 | ✅ | ？ | 厂商公域只有 `py3-none-any` 前端包，二进制绑定只覆盖 torch 2.8——改为由我们在 nvcr devel 镜像上用本 `torch==2.13.0+cu130` 自建 `transformer_engine_torch==2.12.0`（见 `packaging/transformer-engine-nvidia/`）。2.12.0 是天花板：2.13+ 需要 cuBLAS ≥ 13.4 |
 | 曦望 | sunrise-tangrt1.2.0 | 3.10 | ❌ | — | |
 | 清微智能 | tsingmicro-tsm5.6.3 | 3.12 | ❌ | — | 厂商没有 TransformerEngine，用 TE-FL 的 FlagGems 实现 |

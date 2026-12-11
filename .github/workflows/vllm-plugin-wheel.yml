@@ -28,7 +28,8 @@ permissions:
 #   content does not depend on where it was built: the same ref + version built
 #   in flagos-runtime-nvidia-cuda12.8 (python 3.12) and in
 #   flagos-runtime-kunlunxin-xre5.29.0 (python 3.10) gave 328 members, member
-#   for member identical — only the zip mtimes of generated files differ, so
+#   for member identical (measured before the 12.8 line was retired; the
+#   wheel does not depend on the build image, so the conclusion stands) — only the zip mtimes of generated files differ, so
 #   the sha256 of the file differs while its content does not (measured
 #   2026-09-19). The former per-backend fan-out built that same wheel 20 times.
 #   `backend` therefore picks THE IMAGE THE BUILD RUNS IN, not the index the
@@ -210,9 +211,8 @@ jobs:
           # The reference build image for backend=all. Any row would do — the
           # wheel does not depend on it — so this is the platform the vllm
           # work is verified on first, not a constraint on the artifact.
-          # cuda13.3, not the 12.8 row it replaced: cuda12.8 is frozen in
-          # configs.yaml, so naming it here fails the resolve job outright
-          # (generate_matrix.py drops it from every matrix).
+          # A live row from configs.yaml: naming a backend that is not in the
+          # runtime matrix fails the resolve job outright.
           DEFAULT_BUILD_BACKEND: nvidia-cuda13.3
         run: |
           set -euo pipefail
@@ -807,9 +807,8 @@ jobs:
           # Native rows carry a per-backend local label: PEP 440 `==0.3.0`
           # matches any `0.3.0+<label>` build, so the app image's bare pin still
           # resolves it, while the label keeps this wheel from colliding with
-          # the pure-python 0.3.0 — and with the other native row where one
-          # vendor publishes two backends to the same index (nvidia: cuda12.8 +
-          # cuda13.3 both land on flagos-pypi-nvidia). Same resolver as the app
+          # the pure-python 0.3.0 — and with a sibling native row where one
+          # vendor publishes two backends to the same index. Same resolver as the app
           # build's pin (scripts/vllm_plugin.py), so the label the wheel carries
           # and the label the app derives cannot drift.
           #
@@ -919,9 +918,8 @@ jobs:
               # -dev: transitive ATen includes only — the .so links no math
               # lib), the flagcx builder recipe.
               #
-              # Both nvidia runtime bases already wire the CUDA apt source
-              # (12.8: cuda.list + the key in /etc/apt/trusted.gpg; 13.3: the
-              # cuda-keyring .deb layout). A plain `apt-get update` resolves the
+              # The nvidia runtime bases already wire the CUDA apt source
+              # (the cuda-keyring .deb layout). A plain `apt-get update` resolves the
               # versioned package names below from either, so do not rewrite the
               # source. The `-dev`/cccl names are VERSIONED per backend (the
               # ubuntu2404 CUDA repo carries no unversioned libcurand-dev /

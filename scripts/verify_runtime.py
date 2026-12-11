@@ -23,7 +23,7 @@ with the appropriate per-vendor docker run flags.  Designed primarily
 for interactive use on self-hosted runner nodes.
 
 Usage: python scripts/verify_runtime.py <backend-name>
-       python scripts/verify_runtime.py nvidia-cuda12.8
+       python scripts/verify_runtime.py nvidia-cuda13.3
        python scripts/verify_runtime.py all         # every backend listed in images.yaml
        python scripts/verify_runtime.py --image REF <backend-name>
 

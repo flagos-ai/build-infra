@@ -19,7 +19,7 @@ verl-FL 是 FL 全栈训练框架：训练走 MegatronFLEngineWithLMHead（`mega
 
 镜像 `packaging/megatron/builder/`（`Containerfile` + `stamp_version.py` + README）与 `.github/workflows/megatron-wheel.yml`：
 
-- **纯 Python 包**（无 pybind11 编译扩展，`pybind11` 只是 pip 依赖）→ wheel 为 `py3-none-any`，**一个 wheel 通吃所有后端**，不需要 megatron 的 cp310/311/312 三件套。构建环境用任一 runtime 镜像即可（如 nvidia-cuda12.8）；build env == delivery env 的纪律对纯 Python 包不构成约束，但 Containerfile 内仍做 `requires-python` 门 + smoke install。
+- **纯 Python 包**（无 pybind11 编译扩展，`pybind11` 只是 pip 依赖）→ wheel 为 `py3-none-any`，**一个 wheel 通吃所有后端**，不需要 megatron 的 cp310/311/312 三件套。构建环境用任一 runtime 镜像即可（如 nvidia-cuda13.3）；build env == delivery env 的纪律对纯 Python 包不构成约束，但 Containerfile 内仍做 `requires-python` 门 + smoke install。
 - **wheel 版本**：`stamp_version.py` 自动派生 `0.7.0+fl.<date>.g<sha>`（verl-FL 的 `verl/version/version`=0.7.0 为基础，git describe 追加——同 megatron `0.17.1+fl.<date>.g<sha>` 惯例）；`VERL_VERSION` input 可覆盖。
 - **上传**：`flagos-pypi-hosted`（release repo，megatron 同款，`upload` input 门控）。假设各 vendor index（`flagos-pypi-{vendor}`）已能见 hosted 内容（megatron wheel 同路可解析即证明）；若某 vendor index 无 proxy，退化方案=把纯 Python wheel 直接传各 vendor index。
 - **input**：`backend`（构建环境）、`verl_ref`（flagos-ai/verl-FL git ref，默认 main）、`verl_version`（覆盖，默认空=自动派生）、`upload`、`pypi_repo`（默认 flagos-pypi-hosted）。
@@ -121,7 +121,7 @@ verl-FL `setup.py install_requires` 依赖集 **去掉** numpy<2.0.0 / torch / t
 ```
 
 - 约束范围须尊重 verl 自身声明：`ray>=2.41.0`、`tensordict>=0.8.0,<=0.10.0,!=0.9.0`、`pyarrow>=19.0.0`、`packaging>=20.0`。
-- 后端差异：nvidia-cuda12.8 / cuda13.3 追加 `flash_attn`（拷贝 megatron_rl 项 `2.8.3.post1+fl.cu128.torch210` / `+fl.cu130.torch211`）；其余后端若 runtime/megatron 线已带 flash-attn 则留空。
+- 后端差异：nvidia-cuda13.3 追加 `flash_attn`（拷贝 megatron_rl 项 `2.8.3.post1+fl.cu130.torch213`）；其余后端若 runtime/megatron 线已带 flash-attn 则留空。
 - **开放项**：FlagCX 每后端 `FLAGCX_PATH` 值（verl 无强依赖，见下；是否配置由 megatron-core[rl]/TE-FL 线决定）。
 - **FlagCX 无强依赖（2026-08-27 实证）**：verl-FL 的 `setup.py` 不含 flagcx，核心源码无无条件 import——唯一引用在 `recipe/one_step_off_policy/distributed_util.py:46`（惰性 `from vllm_fl...import PyFlagcxCommunicator`，包来自 vllm-plugin-fl）。FlagCX 只是 `USE_FLAGCX=1` 时经 `communication_backend_name()` 选出的通信后端字符串，默认回退 vendor 原生：cuda→nccl、npu→hccl、musa→mccl（`verl/plugin/platform/platform_{cuda,npu,musa}.py`）。**因此 verl app 镜像不需要为「verl 能跑」内置 flagcx**；是否给某后端配 flagcx 取决于 megatron-core[rl]/TE-FL 线（独立开放项），不是 verl 硬性要求。
 - **TE-FL 可独立出纯 Python wheel（2026-08-27 实证）**：`TE_FL_SKIP_CUDA=1` → `ext_modules=[]` → `py3-none-any`，一个 wheel 通吃 17 后端（verl wheel 同款模式）。import 闭包干净：`backends/__init__.py` 为空、backend 注册惰性（首个 op 分发才触发），`import transformer_engine` 仅需 torch+stdlib+packaging/pydantic；flag_gems 首次 op 分发才需（runtime 矩阵已含），triton/flash_attn 惰性 try/except 可缺失。**megatron-core[rl] wheel 不携带 TE-FL**（MLF pyproject.toml 实证，deps 仅 torch/numpy/packaging）→ TE-FL 需独立 wheel 工件：新增 `packaging/transformer-engine-fl/builder/` + `tefl-wheel.yml`（克隆 megatron builder），版本源 `build_tools/VERSION.txt`=2.17.0 → `2.17.0+fl.<date>.g<sha>`，上传 flagos-pypi-hosted，Containerfile 加单步安装；builder 须设 `NVTE_SKIP_SUBMODULE_CHECKS_DURING_BUILD=1`（防拉 3rdparty/nccl 子模块）。MLF 内 TE import 全在 try/except（mlp.py:38 等）→ 无 TE 不阻塞（`--transformer-impl local` 先例），TE-FL 是优化层。
@@ -203,8 +203,8 @@ FL 训练/rollout 环境（来自 `examples/grpo_trainer/run_qwen3-0.6b_fl.sh` +
 
 1. `python3 scripts/generate_matrix.py --app verl0.7.0` — 确认 17 后端矩阵 + app_env/app_deps 序列化正确。
 2. `python3 scripts/docs/gen_data.py && python3 scripts/docs/gen_descriptions.py --app-only` + `render_status_matrix.py --component verl` — docs 管线无报错，marker 块渲染。
-3. 单后端 dry-run 构建：`docker build -f app/verl/Containerfile --build-arg RUNTIME_IMAGE=flagos-runtime-nvidia-cuda12.8:2.1.2 ...` 验证安装顺序与 triton 矩阵保护。
-4. 节点：`verify-verl-backend.sh nvidia-cuda12.8 --app-image ...`（先 --no-e2e import-only，后全量 F/T 双路径）。
+3. 单后端 dry-run 构建：`docker build -f app/verl/Containerfile --build-arg RUNTIME_IMAGE=flagos-runtime-nvidia-cuda13.3:2.1.2 ...` 验证安装顺序与 triton 矩阵保护。
+4. 节点：`verify-verl-backend.sh nvidia-cuda13.3 --app-image ...`（先 --no-e2e import-only，后全量 F/T 双路径）。
 5. 全量矩阵 workflow 手动触发（backend=all, verify=true, push=false 先试）。
 
 ## 关键文件

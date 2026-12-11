@@ -32,7 +32,6 @@ scenarios:
   inference:
     label: "0.5.18"
     verification:
-      nvidia-cuda12.8:       {T: "⬜", F: "⬜"}
       nvidia-cuda13.3:       {T: "⬜", F: "⬜"}
       ascend-cann8.5.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
@@ -55,10 +54,6 @@ scenarios:
 # across scenarios). deps_app key presence (configs.yaml) = buildable;
 # sglang 无 deps_app，此列 = wheel 管线可构建 gate（有基础镜像）。
 backends:
-  nvidia-cuda12.8:
-    deps_app: true
-    launch_docs: false
-    note: "cuda12.8 已冻结（torch 2.13 无 cu128 wheel）：inference 的 ⬜ 不会再有结论，依据见 docs/vendors/nvidia.md"
   nvidia-cuda13.3:
     deps_app: true
     launch_docs: false

@@ -21,10 +21,10 @@ then emits a matrix of buildable backends.
 
 Usage:
     python scripts/generate_matrix.py                             # base: all backends
-    python scripts/generate_matrix.py nvidia-cuda12.8             # base: subset
+    python scripts/generate_matrix.py nvidia-cuda13.3             # base: subset
     python scripts/generate_matrix.py --runtime                    # runtime: all
-    python scripts/generate_matrix.py --runtime nvidia-cuda12.8    # runtime: subset
-    python scripts/generate_matrix.py --app vllm0.24.0 nvidia-cuda12.8  # app: subset
+    python scripts/generate_matrix.py --runtime nvidia-cuda13.3    # runtime: subset
+    python scripts/generate_matrix.py --app vllm0.24.0 nvidia-cuda13.3  # app: subset
     python scripts/generate_matrix.py --app megatron_rl0.17.1     # app: keyed backends
 
 --runtime mode pre-computes all docker build args so self-hosted

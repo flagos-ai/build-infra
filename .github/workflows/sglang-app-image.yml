@@ -17,7 +17,7 @@ run-name: App Image · sglang${{ inputs.sglang_version || '?' }} · ${{ inputs.b
 
 # Builds flagos-app/sglang{sglang_version}-{app_name}:{version}[-{plugin}]
 # ({app_name} = the app-layer public name of the backend, matrix.app_name —
-# generic-12.8 for nvidia-cuda12.8; the app layer is published vendor-neutral)
+# generic-13.3 for nvidia-cuda13.3; the app layer is published vendor-neutral)
 # from the runtime image by installing the repacked sglang wheel (+flagos) and
 # — once the sglang-plugin-wheel workflow has published them — the sglang-fl
 # plugin + sgl_kernel shim wheels (single clean pip installs, no source builds;

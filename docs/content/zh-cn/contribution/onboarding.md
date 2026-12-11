@@ -47,16 +47,16 @@ weight: 10
 
 | 项目               | 约定                                                     |
 |--------------------|----------------------------------------------------------|
-| Base containerfile | `base/<vendor>-<backend>`（如 `base/nvidia-cuda12.8`）   |
+| Base containerfile | `base/<vendor>-<backend>`（如 `base/nvidia-cuda13.3`）   |
 | 镜像 tag           | `flagos-base-<vendor>-<backend>:<version>-<revision>`    |
 | configs.yaml 键    | `vendors.<vendor>.<backend>`                             |
 
-`<backend>` 段是 SDK/工具链版本（如 `cuda12.8`、`cann9.0.0`、`neuware4.7.6`），
+`<backend>` 段是 SDK/工具链版本（如 `cuda13.3`、`cann9.0.0`、`neuware4.7.6`），
 且必须在 `base/` 文件名和 `configs.yaml` 键之间保持一致。
 
 ## 第 1 步 —— 添加 base containerfile
 
-参照已有的（如 `base/nvidia-cuda12.8`）创建 `base/<vendor>-<backend>`。它**必须**
+参照已有的（如 `base/nvidia-cuda13.3`）创建 `base/<vendor>-<backend>`。它**必须**
 包含以下 OCI label：
 
 ```dockerfile
@@ -80,7 +80,7 @@ LABEL org.opencontainers.image.revision="<revision>"
 vendors:
   <vendor>:
     <backend>:
-      extras: <flaggems-pyproject-extra>   # 如 nvidia-cuda128
+      extras: <flaggems-pyproject-extra>   # 如 nvidia-cuda133
       python: "3.12"
       triton: triton==...
       # flagtree / cmake_backend / deps / env 按需填写

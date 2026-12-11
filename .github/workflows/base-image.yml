@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       backend:
-        description: 'Backend(s) to build (e.g. nvidia-cuda12.8), or "all"'
+        description: 'Backend(s) to build (e.g. nvidia-cuda13.3), or "all"'
         type: string
         default: all
       push:

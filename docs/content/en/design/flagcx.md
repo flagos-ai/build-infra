@@ -29,7 +29,7 @@ ships it on three channels, one backend per container, all reading one
   `-22.04`), so a user adds the repo matching their distro and never has to know
   a glibc floor exists.
 - **wheels** — one wheel per backend on the vendor PyPI, installed by the exact
-  pin (`flagcx==0.14.0+cuda12.8`). There is no `Provides:` in pip, so the exact
+  pin (`flagcx==0.14.1+cuda13.3`). There is no `Provides:` in pip, so the exact
   pin is what stops two vendors' builds of one commit from colliding.
 - **builder images** — self-contained `ubuntu:22.04` toolchain images for the
   rows whose wheel must link at most glibc 2.35 (so it installs on physical
@@ -49,7 +49,7 @@ chips of a backend.
 
 ## Version labels and pins
 
-A wheel's local version label is the bare backend name (`+cuda12.8`,
+A wheel's local version label is the bare backend name (`+cuda13.3`,
 `+maca3.7.2.1`, `+dtk2604`), with the `{vendor}-` prefix dropped — the wheel
 already lands on a per-vendor index. The label leads the local segment so a
 version range cannot cross into another backend's variants, and every install

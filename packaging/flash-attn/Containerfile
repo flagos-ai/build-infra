@@ -30,14 +30,13 @@
 # The build machine needs no GPU — this is pure compilation; the
 # resulting .so's runtime ABI is bound to the BUILD-TIME torch,
 # so the torch pip-installed here MUST equal the runtime image's
-# torch version. Two nvidia backends -> two wheels:
+# torch version. One wheel per live nvidia backend:
 #
-#   nvidia-cuda12.8   torch 2.10.0+cu128  WHEEL_TAG=fl.cu128.torch210
 #   nvidia-cuda13.3   torch 2.13.0+cu130  WHEEL_TAG=fl.cu130.torch213
 #
 # WHEEL_TAG becomes the PEP 440 local segment (upstream's
-# FLASH_ATTN_LOCAL_VERSION) so both wheels coexist on the vendor
-# PyPI without clobbering each other.
+# FLASH_ATTN_LOCAL_VERSION) so a wheel rebuilt for a new torch
+# coexists with the old one on the vendor PyPI instead of clobbering it.
 #
 # Upstream build-system facts (verified against v2.8.3.post1
 # setup.py; these make the recipe non-obvious):
@@ -64,13 +63,13 @@
 #
 # Typical invocation (upload side: .github/workflows/flash-attn-wheel.yml):
 #   docker build -t flash-attn-wheel:build \
-#     --build-arg BASE_IMAGE=nvcr.io/nvidia/cuda:12.8.0-devel-ubuntu24.04 \
-#     --build-arg TORCH_VERSION=2.10.0+cu128 \
-#     --build-arg WHEEL_TAG=fl.cu128.torch210 \
+#     --build-arg BASE_IMAGE=nvcr.io/nvidia/cuda:13.3.0-devel-ubuntu24.04 \
+#     --build-arg TORCH_VERSION=2.13.0+cu130 \
+#     --build-arg WHEEL_TAG=fl.cu130.torch213 \
 #     packaging/flash-attn/
 # TORCH_INDEX defaults to the vendor PyPI (flagos-pypi-nvidia) — the
 # same index the runtime image installs torch from — so it is not
-# passed here. Both nvidia backends share it; only BASE_IMAGE /
+# passed here. Every nvidia backend shares it; only BASE_IMAGE /
 # TORCH_VERSION / WHEEL_TAG differ.
 #   cid=$(docker create flash-attn-wheel:build)
 #   docker cp "$cid:/wheels/." /tmp/fa-wheels/ && docker rm "$cid"
@@ -82,8 +81,9 @@
 
 # Build environment: nvcr CUDA devel image (nvcc + cuDNN baked in).
 # One base image per nvidia backend; the only ARGs that differ are
-# BASE_IMAGE / TORCH_VERSION / TORCH_INDEX / WHEEL_TAG.
-ARG BASE_IMAGE=nvcr.io/nvidia/cuda:12.8.0-devel-ubuntu24.04
+# BASE_IMAGE / TORCH_VERSION / TORCH_INDEX / WHEEL_TAG. The defaults
+# below are the live backend's, so a bare `docker build` is meaningful.
+ARG BASE_IMAGE=nvcr.io/nvidia/cuda:13.3.0-devel-ubuntu24.04
 FROM ${BASE_IMAGE}
 
 # --- Build arguments ------------------------------------------
@@ -97,7 +97,7 @@ ARG FLASH_ATTN_VERSION=2.8.3.post1
 # Runtime torch version this wheel must ABI-match. Building against
 # the wrong torch produces a wheel that dies on import with
 # `undefined symbol` (the exact defect this image exists to fix).
-ARG TORCH_VERSION=2.10.0+cu128
+ARG TORCH_VERSION=2.13.0+cu130
 
 # Torch comes from the SAME vendor PyPI the runtime image installs
 # from (configs.yaml deps -> PIP_INDEX_URL=${FLAGOS_PYPI}), so the
@@ -106,10 +106,10 @@ ARG TORCH_VERSION=2.10.0+cu128
 # ...) resolve from the aliyun extra-index, exactly like the runtime.
 ARG TORCH_INDEX=https://resource.flagos.net/repository/flagos-pypi-nvidia/simple
 
-# PEP 440 local version segment, e.g. fl.cu128.torch210. Carries
+# PEP 440 local version segment, e.g. fl.cu130.torch213. Carries
 # (cuda, torch) ABI identity so the vendor PyPI can host one wheel
-# per nvidia backend without clobbering.
-ARG WHEEL_TAG=fl.cu128.torch210
+# per backend/torch pairing without clobbering.
+ARG WHEEL_TAG=fl.cu130.torch213
 
 # Target GPU architecture: H20 = sm_90. Explicitly pinned so a
 # build on other hardware does not silently pick the default
@@ -134,8 +134,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
 
 # --- Build-time torch (ABI-critical) ---------------------------
 
-# Must be the EXACT runtime torch version. The cu128/cu130 wheels
-# bundle their CUDA libs; torch and its nvidia-* companions install
+# Must be the EXACT runtime torch version. The CUDA wheels bundle
+# their CUDA libs; torch and its nvidia-* companions install
 # from the vendor PyPI (flagos-pypi-nvidia), their non-CUDA deps
 # (sympy, filelock, ...) from the aliyun extra-index — the same
 # index pair the runtime image's torch install uses.

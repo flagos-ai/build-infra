@@ -30,7 +30,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 0.24.0(T) | 0.24.0(F) |
 |---|---|---|---|
-| 英伟达 | CUDA 12.8 | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ |
 | 昇腾 | CANN 8.5.0 | ✅ | ✅ |
 | 昇腾 | CANN 8.5.0-910c | ✅ | ✅ |
@@ -108,7 +107,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| CUDA 12.8 | ✅ | ✅ | ✅ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
 | CANN 8.5.0 | ✅ | ✅ | ✅ | — |
 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
@@ -185,7 +183,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 **0.20.2（已下线，截至 2026-08-26 的记录）**
 
-- **nvidia-cuda12.8**（参考实现）：✅（2026-08-23，empty 模式 app 镜像
+- **nvidia-cuda12.8**（参考实现，该线已退役）：✅（2026-08-23，empty 模式 app 镜像
   F/T 双路径 E2E，吞吐一致 3.2 tok/s）—— [0.20.2 §2.1](vllm-0.20.2/backends/nvidia.md)。
 - **metax-maca3.7.2.1**：✅ flagtree 0.6.1+metax3.6（基于 [FlagTree #1052](https://github.com/flagos-ai/FlagTree/pull/1052)；
   MACA SDK 内嵌 3.1.0 缺 API 否决）与 triton 3.0.0 均已入栈（T 路径的 flag_gems scalar 返回 bug 已由 flag_gems
@@ -215,8 +213,8 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 **0.24.0（截至 2026-09-11）**
 
-- **nvidia-cuda12.8 / cuda13.3**：✅✅（2026-08-16，空模式双编译器，指纹
-  `vllm-0.24.0-423da8ca`；cp312 empty wheel 跨 CUDA 复用实测 ✅）——
+- **nvidia-cuda13.3**（cuda12.8 已退役）：✅（2026-08-16，空模式双编译器，指纹
+  `vllm-0.24.0-423da8ca`；当时两线共用一份 cp312 empty wheel）——
   [0.24.0 §6](vllm-0.24.0/backends/nvidia.md)。
 - **metax 四环境**：✅（2026-08-13~15，MACA 3.7.2.1 / 3.8.1.3 × 双编译器）。
   flagtree 3.1.0 否决（缺 API）改用 0.6.1+metax3.6；triton 3.0.0 需
@@ -264,8 +262,8 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
   `cp310-none-any`，否则同索引上 3.12 的后端会解析到它；其余各行的树没有
   解释器相关的改动，仍为 `py3-none-any`，服务所有 python。`cp310-cp310` 也不对：
   wheel 没有编译成员，标 ABI 是假的。
-- **cp312 wheel 跨 CUDA 版本可复用**（实测）：cuda12.8 构建的 `vllm-0.24.0+flagos`
-  wheel 在 cuda13.3（torch 2.11.0+cu130）上单步安装运行 ✅。是否可跨 OS/架构
+- **cp312 wheel 跨 CUDA 版本可复用**（实测，cuda12.8 已退役后仍成立）：cuda12.8
+  构建的 `vllm-0.24.0+flagos` wheel 在 cuda13.3（torch 2.11.0+cu130）上单步安装运行 ✅。是否可跨 OS/架构
   （如 aarch64）仍待验证。
 - 所有适配补丁收敛在 vllm-plugin-FL 插件侧，不修改官方 vLLM。
 - **torchvision 依赖（0.24.0 通用 OOT 缺口）**：`kernel_warmup()` 无条件

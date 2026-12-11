@@ -19,8 +19,8 @@ app 命名与镜像仓库的 app 段完全一致（app 与版本之间不加连�
 `vllm0.24.0` / `vllm0.32.0` / `megatron_training0.17.1` / `megatron_rl0.17.1`。
 同一组件下多个 app 各占一个 YAML（0.24.0 与 0.32.0 视为两个 app）。
 
-矩阵一律以**真实后端 key**（`{vendor}-{backend}`，如 `nvidia-cuda12.8`）为行键；
-app 镜像的 tag 用**公开名**（`generic-12.8`，见 `scripts/app_public.py`），两者不通用 ——
+矩阵一律以**真实后端 key**（`{vendor}-{backend}`，如 `nvidia-cuda13.3`）为行键；
+app 镜像的 tag 用**公开名**（`generic-13.3`，见 `scripts/app_public.py`），两者不通用 ——
 `image_tag` 只记 tag，仓库名由 app key + 公开名派生，所以改名不影响本文件的内容。
 
 ## 渲染目标与 marker 块

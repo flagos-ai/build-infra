@@ -27,7 +27,7 @@ FlagCX 是集合通信库（类 NCCL）。build-infra 通过三条通道发布�
   Ubuntu 版本命名的 apt 仓库（`flagos-apt-ubuntu24.04` / `-22.04`），用户按
   发行版添加仓库即可，永远不必知道 glibc floor 的存在。
 - **wheels** —— 每个后端一个 wheel，发布到厂商 PyPI，以精确 pin 安装
-  （`flagcx==0.14.0+cuda12.8`）。pip 没有 `Provides:`，精确 pin 正是阻止两个
+  （`flagcx==0.14.1+cuda13.3`）。pip 没有 `Provides:`，精确 pin 正是阻止两个
   厂商同一 commit 的构建互相顶替的机制。
 - **builder 镜像** —— 自包含的 `ubuntu:22.04` 工具链镜像，服务那些 wheel
   至多只能链接 glibc 2.35（从而能装到实体 22.04 主机上）的行，以及那些
@@ -44,7 +44,7 @@ FlagCX 是集合通信库（类 NCCL）。build-infra 通过三条通道发布�
 
 ## 版本标签与 pin
 
-wheel 的本地版本标签是裸后端名（`+cuda12.8`、`+maca3.7.2.1`、`+dtk2604`），
+wheel 的本地版本标签是裸后端名（`+cuda13.3`、`+maca3.7.2.1`、`+dtk2604`），
 去掉 `{vendor}-` 前缀——wheel 本就落到按厂商划分的索引里。标签放在本地段的
 开头，使版本范围不会跨进另一后端的变体；每次安装都用 `==` 而非 `>=`。
 

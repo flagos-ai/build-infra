@@ -29,7 +29,7 @@ Usage:
     python scripts/build_base.py <name> [options]
 
 Examples:
-    python scripts/build_base.py nvidia-cuda12.8 --dry-run
+    python scripts/build_base.py nvidia-cuda13.3 --dry-run
     python scripts/build_base.py ascend-cann9.0.0 --push
     python scripts/build_base.py metax-maca3.10.1.11 --tag my-registry/flagos-base-metax:custom
 """
@@ -218,7 +218,7 @@ def main():
     )
     parser.add_argument(
         "name",
-        help="Base containerfile name (e.g. nvidia-cuda12.8, ascend-cann9.0.0)",
+        help="Base containerfile name (e.g. nvidia-cuda13.3, ascend-cann9.0.0)",
     )
     parser.add_argument(
         "--registry",

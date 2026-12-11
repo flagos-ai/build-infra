@@ -20,6 +20,8 @@
 
 ## 已 push 镜像（tag 2.2.0-0.3.0，未验证 = 不可用）
 
+> nvidia-cuda12.8 于 2026-12-11 退役，本表中它的行是当时已发布的记录。
+
 | 后端 | app_name | training | rl |
 |---|---|---|---|
 | nvidia-cuda12.8 | generic-12.8 | ✅ push | ✅ push |
