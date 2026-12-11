@@ -1,0 +1,109 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# ============================================================
+# Base image for EVAS e200 SDK 0.2.6.65 on Ubuntu 24.04
+# ============================================================
+# History:
+# - 20261210: Initial version
+
+FROM ubuntu:24.04
+
+LABEL org.opencontainers.image.authors="FlagOS contributors"
+
+# ── Build arguments ────────────────────────────────────────────
+ARG FILE_STORE=https://resource.flagos.net/repository/flagos-filestore/evas
+ARG EPOCH_PACKAGE=epoch-evas_e200_sdk_ubuntu2204_x86_0.2.6.65_sp8_release.tar.gz
+ARG EPOCH_SHA256=e3380d9d2db8e0e34e929bdbf35e8701f4547d243847cf910f5958da61e8777b
+ARG LIBUUID_DEB=libuuid_1.0.3-1_amd64.deb
+ARG LIBUUID_SHA256=d58c58c55dd538adc6eca5c09c3e7dd1b3bb6894682c9192c32f616eb3f9ba01
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ── System packages ────────────────────────────────────────────
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl unzip git vim ca-certificates \
+        gcc g++ build-essential cmake make \
+        libelf1 pciutils \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── libuuid 1.0.3 ─────────────────────────────────────────────
+# libethrt.so needs symbols the distro's libuuid1 only exports as UUID_2.x.
+# No ldconfig: refreshing the cache would let uuidgen bind here and die on it.
+RUN curl --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/libuuid.deb \
+        ${FILE_STORE}/${LIBUUID_DEB} \
+    && echo "${LIBUUID_SHA256}  /tmp/libuuid.deb" | sha256sum -c - \
+    && dpkg -i /tmp/libuuid.deb \
+    && rm /tmp/libuuid.deb
+
+# ── Epoch SDK ─────────────────────────────────────────────────
+# The tarball's own directory name is the vendor's build string, carried into
+# every path it is installed at; strip it so the tree lands at /opt/evas.
+# Nothing in it bakes the install prefix: set_env_hgss.sh resolves its root
+# from BASH_SOURCE, and the binaries' RUNPATH names the vendor's build host.
+# The torchlpu / flashevo tarballs shipped beside it hold only wheels, which
+# live on flagos-pypi-evas and are the runtime layer's. application/visa/tests
+# is 218 MB of test vectors the vendor image drops too.
+RUN set -eux; \
+    curl --retry 5 --retry-delay 5 --retry-all-errors -o /tmp/sdk.tar.gz \
+        ${FILE_STORE}/${EPOCH_PACKAGE}; \
+    echo "${EPOCH_SHA256}  /tmp/sdk.tar.gz" | sha256sum -c -; \
+    mkdir -p /opt/evas; \
+    tar -xzf /tmp/sdk.tar.gz -C /opt/evas --strip-components=1; \
+    test -f /opt/evas/config/set_env_hgss.sh; \
+    rm -rf /opt/evas/application/visa/tests /tmp/sdk.tar.gz
+
+# ── Capture the vendor SDK env into profile.d ──────────────────
+# set_env_hgss.sh locates its own root via BASH_SOURCE[0], a bash-only
+# variable, so it must be sourced by bash from its installed path.
+SHELL ["/bin/bash", "-c"]
+RUN env_before=$(env | sort) && \
+    set -a && . /opt/evas/config/set_env_hgss.sh > /dev/null 2>&1 || true && set +a && \
+    env_after=$(env | sort) && \
+    printf '%s\n' "$env_before" > /tmp/_v_before && \
+    printf '%s\n' "$env_after" > /tmp/_v_after && \
+    comm -13 /tmp/_v_before /tmp/_v_after \
+      | grep -v '^_\|^PWD=\|^SHLVL=\|^OLDPWD=' \
+      | while IFS='=' read -r var val; do \
+          if [ "$var" = PYTHONPATH ]; then \
+            printf 'case ":${PYTHONPATH:-}:" in *":%s:"*) ;; *) export PYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" ;; esac\n' "$val" "$val"; \
+          else \
+            printf 'export %s="%s"\n' "$var" "$val"; \
+          fi; \
+        done \
+      > /etc/profile.d/vendor.sh && \
+    rm -f /tmp/_v_before /tmp/_v_after && \
+    echo "vendor.sh: captured $(wc -l < /etc/profile.d/vendor.sh) env vars"
+
+# ── SDK env as image ENV ──────────────────────────────────────
+# profile.d is login-only and BASH_ENV does not cover dash, so a plain
+# `docker exec <c> sh -c ...` sees none of the capture above. PATH is spelled
+# in full because ENV replaces rather than appends; the runtime layer re-adds
+# /flagos/bin on top.
+ENV RISCV_HGSS=/opt/evas/base_env/hgss \
+    VISA_PATH=/opt/evas/application/visa \
+    LD_LIBRARY_PATH=/opt/evas/base_env/hgss/lib \
+    PATH=/opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# libzop.so.0 needs more optional static TLS than glibc 2.39 reserves, and
+# `import torch_lpu` dies on it unless the interpreter is started with this.
+# GLIBC_TUNABLES is parsed, not loaded, so it is safe as a blanket ENV.
+ENV GLIBC_TUNABLES=glibc.rtld.optional_static_tls=0x40000
+
+# ── Bash plumbing — make profile.d/*.sh available everywhere ─────
+RUN printf 'for f in /etc/profile.d/*.sh; do [ -r "$f" ] && . "$f"; done\n' \
+    > /etc/bash_env.sh; \
+    printf '. /etc/bash_env.sh\n%s' "$(cat /etc/bash.bashrc)" > /etc/bash.bashrc
+ENV BASH_ENV=/etc/bash_env.sh
+
+SHELL ["/bin/sh", "-c"]

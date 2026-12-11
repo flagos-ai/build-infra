@@ -44,9 +44,7 @@ registry:
 # name a build container must be told about via --add-host: containers inherit
 # the daemon's resolv.conf but not its /etc/hosts.
 nexus_overrides:
-  # hw114/hw115 build the 910C rows and cannot reach resource.flagos.net (the
-  # name does not resolve there); their Nexus is the same service on the inner
-  # name, plain HTTP on 20800, at LAN speed.
+  # The 910c runners cannot reach resource.flagos.net.
   ascend-cann8.5.0-910c:
     host: http://resource-inner.flagos.net:20800
   ascend-cann9.0.0-910c:
@@ -82,17 +80,9 @@ runners:
     ascend-cann9.0.0-910c:
       labels: [self-hosted, cann900, 910c]
       alias: hw115
-    # hw03, registered as an org-level runner in flagos-ai rather than a
-    # repo-level one, so it never appears in this repo's runner list. It
-    # carries the single label `cann921` — the default 910b label was not
-    # added, and a label the runner does not have queues the job forever.
     ascend-cann9.2.1:
       labels: [self-hosted, cann921]
       alias: hw03
-    # The 910C pair (hw114/hw115) carries `ascend` + `910c` — deliberately not
-    # the `cann850`/`cann900` CANN-version labels above, so this row can move to
-    # 9.2.1 without relabelling the nodes or colliding with the older lines'
-    # rows. Both nodes already run driver 26.1.1, the floor this version needs.
     ascend-cann9.2.1-910c:
       labels: [self-hosted, ascend, 910c]
       alias: hw114
@@ -108,6 +98,9 @@ runners:
     enflame-tops4.1.6:
       labels: [self-hosted, tops416]
       alias: enflame96
+    evas-e200-0.2.6.65:
+      labels: [self-hosted, evas]
+      alias: evas
     hygon-dtk26.04:
       labels: [self-hosted, hygon]
       alias: hygon25
@@ -149,11 +142,8 @@ runners:
       alias: tsm
 
 # `docker run` flags needed to expose each vendor's accelerator to a container.
-#
-# TODO: confirm the exact device flags for each vendor. Only nvidia is filled in;
-# the rest are placeholders — replace the TODO strings with the real flags.
 # Each vendor may carry up to two launch styles, toolkit first:
-#   toolkit:     flags added to `docker run` when the vendor's container toolkit is
+#   toolkit:     flags for `docker run` when the vendor's container toolkit is
 #                installed on the host.
 #   toolkit_cmd: a full wrapper command ({image} placeholder) for launchers that
 #                REPLACE `docker run` entirely (e.g. metax-docker).
@@ -163,10 +153,9 @@ run:
   default: ""
   vendors:
     amd:
-      # Device passthrough is the verified path on the W7900 node (8× gfx1100
-      # visible). --group-add render would be right for the renderD nodes, but
-      # the base image ships no `render` group (only video:44), so a name-based
-      # --group-add render aborts the run — root reaches the devices anyway.
+      # Device passthrough is the verified path on the W7900 node. --group-add render
+      # would be right for the renderD nodes, but the base image ships no `render` group,
+      # so a name-based --group-add render aborts the run — root reaches the devices anyway.
       #
       # amd-container-runtime is installed and registered (daemon.json runtime
       # "amd", `docker info` lists it) but its CDI device-manager is NOT wired:
@@ -185,23 +174,16 @@ run:
       # `npu-smi info` needs a whole die pair visible (a lone die exits -9005).
       # The list must be explicit — "all" fails the container create.
       #
-      # --privileged: the container toolkits on our 910C nodes (hw114 CANN
-      # 8.5.0, hw115 CANN 9.0.0) do NOT map the davinci dies for fresh
-      # `docker run`s anymore (torch.npu.device_count() = 0, drvRetCode 87 /
-      # aclInit 507899) — only a privileged launch sees the NPU
-      # (device_count 16, tensors allocate on npu:0, pretrain_gpt mock-data 5
-      # iter exit 0). The ascend-docker-runtime hook (7.3.0, Default Runtime
-      # ascend) is present but not delivering device access. Verified on both
-      # 910C nodes AND the 910B nodes (hw25/hw26): --privileged does not
-      # regress the 910B path (toolkit gives npu_count 2, privileged gives 8;
-      # both run the E2E exit 0).
+      # --privileged: the container toolkits on our 910C nodes do NOT map the
+      # davinci dies for fresh `docker run`s anymore (torch.npu.device_count() = 0,
+      # drvRetCode 87 / aclInit 507899) — only a privileged launch sees the NPU.
+      # The ascend-docker-runtime hook (7.3.0, Default Runtime ascend) may not
+      # deliver device access.
       #
-      # --shm-size: the default 64 MB /dev/shm is not enough for flag_gems to
-      # import. Its libentry decorator takes a multiprocessing.Lock per kernel,
-      # and the SemLock allocation fails with ENOSPC — the import then dies as
-      # "Failed to import vendor extra lib: [Errno 28] No space left on device",
-      # which reads as flag_gems FAIL on a sound image. 64 MB fails, 96 MB
-      # imports; 1g leaves a serving process headroom. Both tiers carry it: the
+      # --shm-size: the default 64 MB /dev/shm is not enough for flag_gems.
+      # The libentry decorator takes a multiprocessing.Lock per kernel,
+      # and the SemLock allocation fails with ENOSPC. 96 MB adequate for imports.
+      # 1g leaves a serving process headroom. Both tiers carry it: the
       # limit is in the container, not in how the device was mapped.
       toolkit: "--privileged --shm-size=1g -e ASCEND_VISIBLE_DEVICES=0,1"
       raw: "--shm-size=1g --device /dev/davinci0 --device /dev/davinci1 --device /dev/davinci_manager --device /dev/devmm_svm --device /dev/hisi_hdc -v /usr/local/Ascend/driver:/usr/local/Ascend/driver -v /usr/local/dcmi:/usr/local/dcmi -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi"
@@ -215,16 +197,13 @@ run:
       toolkit_cmd: "metax-docker run --rm -it {image} bash"
       raw: "--device /dev/mxcd --device /dev/dri --group-add video"
     mthreads:
-      # On a driver-5.3.0 node the tier needs host mtml >= 2.5.0; without it the
-      # runtime injects zero devices instead of failing. Older drivers need no
-      # such floor.
+      # On a driver-5.3.0 node the tier needs host mtml >= 2.5.0.
       toolkit: "--runtime mthreads --env MTHREADS_VISIBLE_DEVICES=all"
       raw: "--device /dev/mtgpu.0 --device /dev/dri -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro"
     iluvatar:
       toolkit: "--runtime iluvatar --env IX_VISIBLE_DEVICES=all"
       raw: "--device /dev/iluvatar0 --device /dev/itrctl"
     cambricon:
-      # No container toolkit/runtime known.
       raw: "--device /dev/cambricon_dev0 --device /dev/cambricon_ctl"
     kunlunxin:
       # Note: env var is CXPU_VISIBLE_DEVICES (not XPU_), explicit index.
@@ -242,6 +221,10 @@ run:
       raw: "--privileged -v /dev:/dev"
     sunrise:
       raw: "--privileged -v /dev:/dev -e TANG_VISIBLE_DEVICES=all"
+    evas:
+      # The vendor's CDI route needs docker >= 25. When docker version is lower than that,
+      # we have to use index per card, so the list must name each one.
+      raw: "--device /dev/ev0 --device /dev/ev1 --device /dev/ev2 --device /dev/ev3 --device /dev/ev_ctrl"
     thead:
       raw: "--privileged --shm-size=512g --ipc host --network host -v /dev:/dev"
 
@@ -273,5 +256,6 @@ verify:
     enflame: "efsmi"
     amd: "rocm-smi"
     sunrise: "pt_smi"
+    evas: "ev-smi"
     thead: "ppu-smi"
     tsingmicro: "tsm_smi"

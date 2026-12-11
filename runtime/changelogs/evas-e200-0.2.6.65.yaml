@@ -1,0 +1,39 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Per-image changelog; schema and rules: docs/changelog.md.
+
+image: flagos-runtime-evas-e200-0.2.6.65
+tags:
+- tag: 2.3.0
+  entries:
+  - reason: |-
+      - First delivery: the EVAS E200 runtime, Python 3.10.
+      - Carries the vendor's device stack — `torch_lpu`, `torch_xla`, `epu`,
+        `flash-evo`, `torch_c_dlpack_ext`, `apache-tvm-ffi` — over CPU torch
+        2.11.0.
+      - Installs `triton==3.6.0`, the vendor's unmodified copy of upstream
+        Triton, as the T path. It has no LPU backend; FlagTree has no build
+        for this vendor yet.
+      - `packaging` is an explicit dependency: `torch_lpu` imports it without
+        declaring it.
+    reason_zh: |-
+      - 首次交付：EVAS E200 runtime，Python 3.10。
+      - 在 CPU 版 torch 2.11.0 之上带厂商设备栈 —— `torch_lpu`、`torch_xla`、
+        `epu`、`flash-evo`、`torch_c_dlpack_ext`、`apache-tvm-ffi`。
+      - 安装 `triton==3.6.0`，即厂商未加改动的上游 Triton，作为 T 路径。它没有
+        LPU 后端；该厂商目前也没有 FlagTree 构建。
+      - 显式依赖 `packaging`：`torch_lpu` 引用了它但没有声明。
+    upstream_prs: []
+    date: ''
