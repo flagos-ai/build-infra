@@ -200,10 +200,11 @@
 
 未接入，且属于有意为之：
 
-- `flaggems-wheel`、`flaggems-vllm-wheel`、`flagtree-wheel`、`flagtree-wheel-daily`、
-  `flagtree-rc-daily`、`flagtree-builder` 六个 workflow 明确不接入。前四个的版本号带
-  日期（如 `0.7.1.dev<date>`、`0.8.0rc1.post<date>`），与上面 megatron 的情形同构；
-  `flagtree-builder` 只发布构建镜像，不出 wheel。
+- `flaggems-wheel`、`flaggems-rc-daily`、`flaggems-vllm-wheel`、`flagtree-wheel`、
+  `flagtree-wheel-daily`、`flagtree-rc-daily`、`flagtree-builder` 七个 workflow 明确
+  不接入。前四个的版本号带日期（如 `0.7.1.dev<date>`、`0.8.0rc1.post<date>`、
+  `5.5.0rc1.post<date>`），与上面 megatron 的情形同构；`flagtree-builder` 只发布
+  构建镜像，不出 wheel。
 - `megatron-wheel` 的 provenance 构建（版本号形如 `0.17.1+fl.<date>.g<sha>`）
   不记录：该版本号不对应任何发布版本，只有传入 `mlf_version` 的正式发布才记录。
 - `sources:` 不记录（原因见「数据模型」一节）；`sglang`、`sgl-kernel-shim` 等

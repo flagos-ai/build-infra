@@ -37,6 +37,7 @@ compile native code and therefore need a container and a floor.
 | Cpp distribution | One distribution per cmake backend (`flag_gems_cpp_cuda`, `_npu`, `_musa`, …), not per vendor — the same reason the flagcx wheel is one-per-backend: the library differs by backend family, and the name is what keeps them from colliding |
 | Upload targets | The python wheel is identical everywhere, so release uploads the **same** `py3-none-any` wheel to every vendor PyPI **and** the daily index; the cpp wheel is per-vendor, so it goes only to `flagos-pypi-<vendor>` |
 | RC lane (`pypi_repo`) | A dispatch may name one repo instead of the fan-out: the release-cycle candidate lane (`flagos-pypi-230`). It replaces rather than adds — an RC on a vendor index or on daily is what the next runtime rebuild would install as the release. For that reason it also skips `update-config` |
+| RC line daily | A scheduled line over the cycle's release branch, so the candidate lane advances between RC tags without a dispatch (`flaggems-rc-daily.yml`, facts in `rc.yaml`). Its version is **named, not derived**: the branch tip is past the RC tag, so the tag-relative derivation would read "next patch" (`5.5.0rc1` → `5.5.0rc2.dev<date>`) — neither this RC nor the next. `build.sh`'s `FLAGGEMS_RC_VERSION` stamps `<rc>.post<UTC date>`, which sorts above the RC it follows and below the next, so `pip install --pre` picks it up. Pure Python only: the cpp operator wheels stay on the release path, which builds them per backend inside each runtime image |
 | Daily vs release | Daily → `flagos-pypi-daily` only. Release → every vendor index **plus** daily, because a freshly-pushed tag makes the daily build produce a clean release version, so the daily index would otherwise lack that exact version until the next commit |
 | Deb ownership | The `packaging/debian/` definition is **upstream's** (already merged in FlagGems) and stays there — that is where distribution maintainers expect to find it. build-infra owns only the *release path* (clone → build → verify → publish), so producing packages does not depend on changes landing in the component repo. `Architecture: all` (pure Python), so it is published into every suite |
 | Deb version duality | The `.deb` carries **two** versions that must agree: the changelog's (what apt sees) and the wheel's (what setuptools_scm writes into `dist-info` and `_version.py`). The build derives the wheel version from the stamped changelog (`5.4.0~rc2.post4-1 → 5.4.0rc2.post4` — Debian `~` is PEP 440 ``), passes it as `--build-arg FLAGGEMS_VERSION` → `SETUPTOOLS_SCM_PRETEND_VERSION` (pretend is fine here: the deb build context has no `.git`), then reads both back out of the installed package and fails on mismatch |
@@ -65,6 +66,7 @@ objdump — the objdump gate belongs to the FlagTree line.
 - `scripts/release_flaggems.py` — the release path: `build-python` / `upload-python` /
   `build-cpp` / `upload-cpp` / `update-config`.
 - `scripts/cpp_matrix.py` — which backends build a cpp wheel (rows with `cmake_backend`).
-- `.github/workflows/flaggems-wheel.yml` (daily), `flaggems-release.yml` (release),
+- `.github/workflows/flaggems-wheel.yml` (daily), `flaggems-rc-daily.yml` (RC
+  line), `flaggems-release.yml` (release),
   `flaggems-deb.yml` (deb release path).
 - Docs site: Design → FlagGems (operator summary, links back here).

@@ -133,6 +133,11 @@ gh workflow run runtime-image.yml -f backend="nvidia-cuda13.3" -f push="true"
 
 在 FlagGems 仓库手动打 tag（如 `v5.3.1`），然后触发工作流。
 
+> 周期内需要测到的 RC（候选车道 `flagos-pypi-230`）由
+> `flaggems-rc-daily.yml` 每日自动构建：从 `packaging/flaggems/rc.yaml` 的
+> release 分支出发，版本 `<rc>.post<UTC 日期>`。切下一个 RC 时改 `rc.yaml` 的
+> `ref` 与 `version_base` 两行。
+
 ### 5b. 构建 + 推送所有 wheel
 
 > **手动触发**
