@@ -34,4 +34,4 @@ tags:
       - 镜像级设置 `GLIBC_TUNABLES`：`libzop.so.0` 需要的可选静态 TLS 超出
         glibc 2.39 的默认预留，不设置时 `import torch_lpu` 失败。
     upstream_prs: []
-    date: ''
+    date: '2026-12-11T23:23:17.150Z'
