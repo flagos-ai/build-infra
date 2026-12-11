@@ -57,46 +57,35 @@ It clones FlagGems (with tags), runs `pip wheel . --no-deps`, and fails loudly
 if the result isn't a `py3-none-any` wheel (a platform tag would mean the build
 hit the C++ backend — wrong ref or packaging).
 
-## Daily workflow
+## Daily workflow (both lines)
 
-`.github/workflows/flaggems-wheel.yml`:
+`.github/workflows/flaggems-wheel.yml` builds the pure-Python wheel from two
+lines in one matrix — they differ only in ref, version and lane, so they are
+rows rather than workflows:
 
-- **Schedule** (daily) → builds and **uploads** to the internal PyPI.
-- **Manual dispatch** → inputs `flaggems_ref`, `pypi_repo`, and `upload`
-  (default `false`, so building from a branch is safe). Always uploads the wheel
-  as a GitHub Actions artifact for inspection.
-- Upload target: **`flagos-pypi-daily`** (the daily/dev repo; releases go to
-  `flagos-pypi-hosted`). Auth via the org secret `NEXUS_TOKEN` (`user:token`).
+| Line | Ref | Version | Lane |
+|---|---|---|---|
+| `daily` | `master` | setuptools_scm, `<next>.dev<UTC date>` | `flagos-pypi-daily` |
+| `rc` | `packaging/flaggems/rc.yaml` | `<rc>.post<UTC date>` | the candidate lane from `configs.yaml` `version:` |
+
+- **Schedule** (daily, 01:17 UTC) → builds and **uploads** both lines.
+- **Manual dispatch** → inputs `lines` (`daily`, `rc`, or both),
+  `flaggems_ref`, `pypi_repo`, and `upload` (default `false`, so building from a
+  branch is safe). Always uploads the wheel as a GitHub Actions artifact for
+  inspection.
+- Upload target: each line's own lane, unless `pypi_repo` names one.
+  Auth via the org secret `NEXUS_TOKEN` (`user:token`).
 
 The daily build is reachable from inside a runtime or app image without a
 rebuild: `docker run -e FLAGGEMS_VERSION=latest` installs the newest wheel on
 that line at container start (`-e FLAGGEMS_VERSION=<version>` for a release).
 See `docs/content/en/usage/_index.md` ("Choosing a FlagGems version").
 
-## Release workflow, and the RC lane
+### The RC line
 
-`.github/workflows/flaggems-release.yml` dispatches with `flaggems_ref` (the
-tag; the wheel version comes from it) and publishes the same `py3-none-any`
-wheel to every vendor index, hosted and daily, then opens the `update-config`
-PR that moves `configs.yaml` `flaggems:`.
-
-`pypi_repo` replaces that fan-out with one named repo — the release cycle's
-candidate lane (`flagos-pypi-230`):
-
-```sh
-gh workflow run flaggems-release.yml -f flaggems_ref=v5.5.0rc1 -f pypi_repo=flagos-pypi-230
-```
-
-Nothing then reaches a vendor index, hosted or daily, and `update-config` is
-skipped. The cpp wheel follows the same input.
-
-### RC line daily
-
-`.github/workflows/flaggems-rc-daily.yml` builds the same pure-Python wheel
-every day from the cycle's release branch, so the candidate lane keeps
-advancing between RC tags without a manual dispatch. Same split as
-`flagtree-rc-daily.yml`: a different ref, a different index, and a version
-that names the RC instead of deriving one.
+The `rc` row keeps the candidate lane advancing between RC tags without a
+manual dispatch. Same idea as `flagtree-rc-daily.yml`, but one row here because
+the wheel is platform-independent: no backend matrix, no builder stage.
 
 - **Ref and version base**: `packaging/flaggems/rc.yaml` — the release branch
   and the RC the line builds on (`release/v5.5.0` / `5.5.0rc1` today). Bump
@@ -114,3 +103,21 @@ that names the RC instead of deriving one.
   `gen_wheel_info.py` accepts the lane. `<rc>.post<date>` carries neither a
   `.dev` nor a `+g<sha>` marker, so the digit-only lane is what skips them —
   an RC is not a release the site offers.
+
+## Release workflow, and the RC lane
+
+
+`.github/workflows/flaggems-release.yml` dispatches with `flaggems_ref` (the
+tag; the wheel version comes from it) and publishes the same `py3-none-any`
+wheel to every vendor index, hosted and daily, then opens the `update-config`
+PR that moves `configs.yaml` `flaggems:`.
+
+`pypi_repo` replaces that fan-out with one named repo — the release cycle's
+candidate lane (`flagos-pypi-230`):
+
+```sh
+gh workflow run flaggems-release.yml -f flaggems_ref=v5.5.0rc1 -f pypi_repo=flagos-pypi-230
+```
+
+Nothing then reaches a vendor index, hosted or daily, and `update-config` is
+skipped. The cpp wheel follows the same input.

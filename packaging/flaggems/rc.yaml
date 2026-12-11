@@ -12,11 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# The release cycle's FlagGems RC line (flaggems-rc-daily.yml).
-#
-# Separate from flaggems-wheel.yml, which tracks master and publishes dated dev
-# builds to flagos-pypi-daily: this line follows the cycle's release branch and
-# publishes plain `flag_gems` to the candidate lane.
+# The release cycle's FlagGems RC line (flaggems-wheel.yml's `rc` row).
 #
 #   ref           the FlagGems release branch the cycle's test line advances on.
 #   version_base  the RC the line builds on, as `<version_base>.post<UTC date>`.

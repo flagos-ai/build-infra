@@ -12,37 +12,52 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: FlagGems Daily Wheel
-
-permissions:
-  contents: read
+name: FlagGems Wheels
 
 # Build the pure-Python flag_gems wheel from FlagGems source and (optionally)
-# upload it to the internal PyPI. The wheel is versioned by FlagGems'
-# setuptools_scm (git tags): a dev build looks like 5.4.0.dev580+gb89e0aeb8.
+# upload it to the internal PyPI. Two lines share one build:
+#
+#   daily  tracks master, versioned by FlagGems' setuptools_scm (git tags):
+#          a dev build looks like 5.4.0.dev580+gb89e0aeb8. -> flagos-pypi-daily
+#   rc     tracks the release cycle's branch (packaging/flaggems/rc.yaml) at
+#          `<version_base>.post<UTC date>`, plain `flag_gems` -> the candidate
+#          lane derived from configs.yaml `version:`.
+#
+# The two differ only in ref, version and lane, so they are matrix rows, not
+# workflows. The rc line's version is named rather than derived: its branch tip
+# is past the RC tag, where the derivation would read "next patch, date-stamped"
+# (5.5.0rc1 -> 5.5.0rc2.dev<date>), which is neither this RC nor the next.
 
 on:
   workflow_dispatch:
     inputs:
       flaggems_ref:
-        description: 'FlagGems git ref to build'
+        description: 'FlagGems git ref to build (blank = each line''s own ref)'
         type: string
-        default: master
+        default: ''
+      lines:
+        description: 'space-separated lines to build: daily rc (blank = both)'
+        type: string
+        default: ''
       upload:
-        description: 'upload the wheel to the internal PyPI'
+        description: 'upload the wheels'
         type: boolean
         default: false
       pypi_repo:
-        description: 'Nexus PyPI-hosted repo to upload to'
+        description: 'upload to this Nexus repo instead of each line''s own lane (blank = the line''s lane)'
         type: string
-        default: flagos-pypi-daily
+        default: ''
   schedule:
-    # Daily at 01:17 UTC. Builds + uploads (see the guard in the upload step).
+    # Daily at 01:17 UTC. Builds + uploads both lines (see the guard in the
+    # upload step).
     - cron: '17 1 * * *'
 
 defaults:
   run:
     shell: bash
+
+permissions:
+  contents: read
 
 jobs:
   authorize:
@@ -55,13 +70,75 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/check-trigger-author
 
-  build:
+  plan:
     needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PyYAML
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+
+      - name: Plan the lines
+        id: plan
+        env:
+          LINES: ${{ inputs.lines }}
+          REF_OVERRIDE: ${{ inputs.flaggems_ref }}
+          REPO_OVERRIDE: ${{ inputs.pypi_repo }}
+        run: |
+          set -euo pipefail
+          # Assigned first: `echo "matrix=$(...)"` would discard a python
+          # failure and leave a green run with an empty matrix.
+          matrix="$(python3 - <<'PY'
+          import json
+          import os
+          import yaml
+
+          rc = yaml.safe_load(open("packaging/flaggems/rc.yaml"))
+          stack = yaml.safe_load(open("configs.yaml"))["version"]
+          # The candidate lane follows the stack version: 2.3.0 -> flagos-pypi-230.
+          major, minor, _ = stack.split(".")
+          rows = [
+              {"line": "daily", "ref": "master", "version_base": "",
+               "repo": "flagos-pypi-daily"},
+              {"line": "rc", "ref": rc["ref"],
+               "version_base": str(rc["version_base"]),
+               "repo": f"flagos-pypi-{major}{minor}0"},
+          ]
+          selected = os.environ.get("LINES", "").split()
+          unknown = set(selected) - {r["line"] for r in rows}
+          if unknown:
+              raise SystemExit(f"unknown line(s): {' '.join(sorted(unknown))}")
+          ref = os.environ.get("REF_OVERRIDE", "")
+          repo = os.environ.get("REPO_OVERRIDE", "")
+          out = []
+          for row in rows:
+              if selected and row["line"] not in selected:
+                  continue
+              row["ref"] = ref or row["ref"]
+              row["repo"] = repo or row["repo"]
+              out.append(row)
+          print(json.dumps({"include": out}))
+          PY
+          )"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [authorize, plan]
+    # Every line may have been filtered out by `lines`.
+    if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ubuntu-latest
     env:
       FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
-      FLAGGEMS_REF: ${{ inputs.flaggems_ref || 'master' }}
-      PYPI_REPO: ${{ inputs.pypi_repo || 'flagos-pypi-daily' }}
+      FLAGGEMS_REF: ${{ matrix.ref }}
+      VERSION_BASE: ${{ matrix.version_base }}
     steps:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -72,7 +149,28 @@ jobs:
           python-version: '3.12'
 
       - name: Build the wheel
-        run: OUTDIR="${GITHUB_WORKSPACE}/wheels" bash packaging/flaggems/build.sh
+        # VERSION_BASE empty is the daily: build.sh derives the version from the
+        # tags. Non-empty is the RC line, which names `<rc>.post<date>` instead.
+        run: |
+          set -euo pipefail
+          wheel_version=""
+          [ -n "$VERSION_BASE" ] && wheel_version="${VERSION_BASE}.post$(date -u +%Y%m%d)"
+          echo "WHEEL_VERSION=$wheel_version" >> "$GITHUB_ENV"
+          FLAGGEMS_RC_VERSION="$wheel_version" OUTDIR="${GITHUB_WORKSPACE}/wheels" \
+            bash packaging/flaggems/build.sh
+
+      - name: Gate the version
+        # The daily's version comes from the tags and is gated by build.sh's
+        # py3-none-any check; the RC line's is named here, so it is asserted.
+        if: matrix.version_base != ''
+        run: |
+          set -euo pipefail
+          whl="$(basename "$(ls wheels/*.whl)")"
+          echo ">>> $whl"
+          [ "$whl" = "flag_gems-${WHEEL_VERSION}-py3-none-any.whl" ] || {
+            echo "ERROR: expected flag_gems-${WHEEL_VERSION}-py3-none-any.whl, got $whl" >&2
+            exit 1
+          }
 
       # The upload step resolves the uploader image with image-ref.sh, which
       # reads configs.yaml/build-config.yml via python3's yaml module.
@@ -81,12 +179,13 @@ jobs:
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
 
-      # Upload to the internal PyPI on the schedule, or when manually requested.
-      # Manual dispatch defaults upload=false so building from a branch is safe.
+      # Upload on the schedule, or when manually requested. Manual dispatch
+      # defaults upload=false so building from a branch is safe.
       - name: Upload to internal PyPI
         if: ${{ github.event_name == 'schedule' || inputs.upload }}
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+          PYPI_REPO: ${{ matrix.repo }}
         run: |
           set -euo pipefail
           # The default mount is `wheels:/wheels:ro`, relative to this step's
