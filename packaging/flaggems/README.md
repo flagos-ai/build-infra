@@ -48,6 +48,9 @@ FLAGGEMS_REF=master ./build.sh
 FLAGGEMS_REPO=/path/to/FlagGems ./build.sh
 
 OUTDIR=/tmp/wheels ./build.sh        # choose the output dir (default ./wheels)
+
+# RC line: stamp this version instead of deriving one from the tags
+FLAGGEMS_REF=release/v5.5.0 FLAGGEMS_RC_VERSION=5.5.0rc1.post20261211 ./build.sh
 ```
 
 It clones FlagGems (with tags), runs `pip wheel . --no-deps`, and fails loudly
@@ -86,3 +89,28 @@ gh workflow run flaggems-release.yml -f flaggems_ref=v5.5.0rc1 -f pypi_repo=flag
 
 Nothing then reaches a vendor index, hosted or daily, and `update-config` is
 skipped. The cpp wheel follows the same input.
+
+### RC line daily
+
+`.github/workflows/flaggems-rc-daily.yml` builds the same pure-Python wheel
+every day from the cycle's release branch, so the candidate lane keeps
+advancing between RC tags without a manual dispatch. Same split as
+`flagtree-rc-daily.yml`: a different ref, a different index, and a version
+that names the RC instead of deriving one.
+
+- **Ref and version base**: `packaging/flaggems/rc.yaml` — the release branch
+  and the RC the line builds on (`release/v5.5.0` / `5.5.0rc1` today). Bump
+  both when the cycle cuts the next RC.
+- **Version**: `<version_base>.post<UTC date>` (`5.5.0rc1.post20261211`). The
+  branch tip is past the RC tag, so `build.sh`'s own derivation would read
+  "next patch" (`5.5.0rc2.dev<date>`) — a build of neither this RC nor the
+  next. `FLAGGEMS_RC_VERSION` stamps the version instead; a `.post` sorts
+  above the RC it follows and below the next one, so `--pre` picks it up.
+- **Index**: the candidate lane derived from `configs.yaml` `version:`
+  (`2.3.0` → `flagos-pypi-230`), plain `flag_gems`, never a vendor index or
+  daily — an RC there is what the next runtime rebuild would install as the
+  release.
+- **Not catalogued**: these wheels land in `packaging/packages.yaml` only if
+  `gen_wheel_info.py` accepts the lane. `<rc>.post<date>` carries neither a
+  `.dev` nor a `+g<sha>` marker, so the digit-only lane is what skips them —
+  an RC is not a release the site offers.

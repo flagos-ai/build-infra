@@ -25,10 +25,12 @@
 #   FLAGGEMS_REF=<ref> ./build.sh          # build from a ref
 #   OUTDIR=/tmp/wheels ./build.sh          # choose output dir
 #   FLAGGEMS_REPO=/path/to/FlagGems ./build.sh   # build from a local clone
+#   FLAGGEMS_RC_VERSION=<ver> ./build.sh   # RC line: stamp exactly <ver>
 set -euo pipefail
 
 FLAGGEMS_REPO="${FLAGGEMS_REPO:-https://github.com/flagos-ai/FlagGems.git}"
 FLAGGEMS_REF="${FLAGGEMS_REF:-master}"
+FLAGGEMS_RC_VERSION="${FLAGGEMS_RC_VERSION:-}"
 OUTDIR="${OUTDIR:-$(pwd)/wheels}"
 
 workdir="$(mktemp -d)"
@@ -63,7 +65,14 @@ git -C "$src" checkout --quiet "$FLAGGEMS_REF"
 #
 #   python -c "import flag_gems._version as v; print(v.version, v.commit_id)"
 "$py" -m pip install --quiet "setuptools-scm>=8,<10"
-if ! git -C "$src" describe --tags --exact-match >/dev/null 2>&1; then
+if [ -n "$FLAGGEMS_RC_VERSION" ]; then
+  # The RC line names its version instead of deriving one: its ref is a release
+  # branch whose tip is past the RC tag, where the derivation below would read
+  # "next patch, date-stamped" (5.5.0rc1 -> 5.5.0rc2.dev<date>) rather than a
+  # build of the RC itself. `<rc>.post<date>` sorts above the RC it follows and
+  # below the next one, which is what `pip install --pre` needs.
+  git -C "$src" tag -f "$FLAGGEMS_RC_VERSION" >/dev/null
+elif ! git -C "$src" describe --tags --exact-match >/dev/null 2>&1; then
   # The base to date-stamp, read from the nearest tag scm sees (the repo also
   # carries non-version tags, so `git describe` alone is not enough):
   #
