@@ -1,0 +1,184 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Build a FlagTree evas (EVAS E200) wheel on Ubuntu 22.04.
+#
+# TWO STAGES, ONE FILE. `--target builder` is the build machine (apt toolchain,
+# the 22.04 system python 3.10, the prebuilt LLVM), published by
+# flagtree-builder.yml; the default target clones the ref and compiles on top of
+# it. Passing the published stage as BUILDER_IMAGE turns stage 1 into a no-op
+# through its marker, so a warm build pays for the clone and the compile only.
+#
+# Build (the image tag cannot carry the wheel's `+` local-version segment):
+#   docker build -t flagtree-evas:0.8.0 -f evas .
+#   id=$(docker create flagtree-evas:0.8.0); docker cp $id:/wheels ./wheels
+
+ARG BUILDER_IMAGE=ubuntu:22.04
+FROM ${BUILDER_IMAGE} AS builder
+
+# Proxy is consumed during build only -- an ARG is not persisted in the image.
+# no_proxy is declared too: an undeclared ARG of that name is not inherited.
+ARG http_proxy=
+ARG https_proxy=
+ARG no_proxy=
+
+# Prebuilt LLVM: cmake/llvm-hash.txt on the ref this row builds is a constant
+# across the range the daily tracks, and stage 2 fails the build if a bumped
+# ref moves it. LLVM_SYSPATH is the whole contract -- FlagTree never validates
+# the tree -- so that comparison is the only check that the two agree.
+ARG FILESTORE=https://resource.flagos.net/repository/flagos-filestore
+ARG LLVM_HASH=f6ded0be
+ARG LLVM_TARBALL=llvm-${LLVM_HASH}-ubuntu-x64.tar.gz
+ARG LLVM_DIR=/opt/llvm-${LLVM_HASH}-ubuntu-x64
+ENV LLVM_SYSPATH=${LLVM_DIR}
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# THE MARKER IS THE POINT OF THE FIRST LINE: on top of a published builder this
+# stage's work is already in the image, but the instruction still runs unless
+# guarded. The marker is written last, so a build that died halfway is retried
+# rather than trusted.
+RUN set -eu; \
+    stamp="${LLVM_DIR}|${LLVM_HASH}"; \
+    if [ -f /opt/flagtree-build-env.ready ] \
+       && [ "$(cat /opt/flagtree-build-env.ready)" = "$stamp" ]; then \
+        echo ">>> build environment already staged in the base image"; \
+        exit 0; \
+    fi; \
+    apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        git wget curl binutils \
+        build-essential cmake ninja-build \
+        zlib1g zlib1g-dev libxml2 libxml2-dev \
+        libncurses5-dev libncursesw5-dev libgdbm-dev libnss3-dev \
+        libssl-dev libreadline-dev libffi-dev libsqlite3-dev \
+        libdb5.3-dev libbz2-dev libexpat1-dev liblzma-dev \
+        python3.10 python3.10-dev python3.10-venv python3-pip \
+    && rm -rf /var/lib/apt/lists/* \
+    && printf '[global]\nindex-url = https://mirrors.aliyun.com/pypi/simple/\n' > /etc/pip.conf \
+    && python3.10 -m pip install --no-cache-dir --upgrade pip wheel setuptools \
+    && python3.10 -m pip install --no-cache-dir \
+         'cmake>=3.20,<4.0' 'ninja>=1.11.1' 'pybind11>=2.13.1' lit pybind11-stubgen \
+    && cd /tmp \
+    && for i in 1 2 3 4 5; do \
+         wget -q --tries=3 --timeout=120 "${FILESTORE}/llvm/${LLVM_TARBALL}" -O "${LLVM_TARBALL}" && break; \
+         echo ">>> download ${LLVM_TARBALL} attempt $i failed, retrying in 10s..."; sleep 10; \
+       done \
+    && mkdir -p "${LLVM_DIR}" \
+    && tar -xzf "${LLVM_TARBALL}" -C "${LLVM_DIR}" --strip-components=1 \
+    && rm -f "${LLVM_TARBALL}" \
+    && test -x "${LLVM_DIR}/bin/mlir-tblgen" \
+    && test -d "${LLVM_DIR}/lib/cmake/mlir" \
+    && printf '%s\n' "${LLVM_HASH}" > /opt/flagtree-build-env.llvm \
+    && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
+
+FROM builder AS flagtree
+
+# Stage-scoped, so every arg the wheel build reads is declared again: ARGs do not
+# carry across FROM, while the stage's filesystem and ENV do.
+ARG http_proxy=
+ARG https_proxy=
+ARG no_proxy=
+
+# Branch, tag or sha: the fetch below is not `clone --branch`, which cannot take
+# a sha, and `git fetch origin <ref>` needs the full 40 characters -- a short
+# sha is not a ref. Pinned rather than `main` so a local build reproduces: the
+# evas backend has no release tag yet, and a sha is not a valid version, so the
+# version is a constant. Its base is what upstream declares on this ref
+# (setup_helper.get_flagtree_version: "0.8.0"), and the token follows the
+# release line's convention (<base>+<backend><triton minor>), the same shape as
+# 0.7.0+metax3.6 -- no upstream tag carries it, it names the line we publish.
+ARG FLAGTREE_VERSION=c85deb785b2b99c656c77767390b72cd5871b875
+ARG FLAGTREE_WHEEL_VERSION=0.8.0+evas3.6
+ARG FLAGTREE_WHEEL_NAME=flagtree
+ARG FLAGTREE_PYPI_KEY=
+ARG MAX_JOBS=32
+
+# The version comes out clean because .git is removed before `pip wheel` --
+# FlagTree appends "+git<sha>" whenever `git rev-parse` answers. The sha is read
+# first and kept in the wheel metadata as a `Project-URL: Source-Commit` line
+# (setuptools merges setup.cfg into setup()), so provenance survives the removal.
+#
+# FLIR is NOT staged: it is a moving source tree, and FlagTree's own resolver
+# clones it at the commit the ref pins (setup_helper: `flir` is required for
+# evas whenever the build is not offline). Pinning a commit here would go stale
+# on the first upstream bump, exactly like the backend sources this file does
+# not vendor either.
+#
+# TRITON_BUILD_PROTON is off in upstream's own evas hook; setting it here too
+# keeps the nlohmann/json fetch (proton's only use) out of the build.
+#
+# No strip/repack step, unlike upstream's --wheel mode: `strip --strip-debug`
+# removes nothing from a Release build (the symbols live in .strtab), so the
+# repack only rewrites the zip. `--strip-unneeded` would cut 54 MB and produce
+# an artifact upstream does not ship; not taken without a reason to.
+RUN git config --global http.version HTTP/1.1 \
+    && for i in 1 2 3 4 5 6 7 8; do \
+         rm -rf /opt/flagtree && git init -q /opt/flagtree \
+           && git -C /opt/flagtree remote add origin https://github.com/flagos-ai/flagtree \
+           && git -C /opt/flagtree fetch --depth 1 origin "${FLAGTREE_VERSION}" \
+           && git -C /opt/flagtree checkout -q FETCH_HEAD && break; \
+         echo ">>> flagtree fetch attempt $i failed, retrying in 5s..."; \
+         sleep 5; \
+       done \
+    && test -d /opt/flagtree/.git \
+    && test -f /opt/flagtree/third_party/evas/CMakeLists.txt \
+    && staged_hash="$(cat /opt/flagtree-build-env.llvm)" \
+    && source_hash="$(head -c 8 /opt/flagtree/cmake/llvm-hash.txt)" \
+    && if [ "${source_hash}" != "${staged_hash}" ]; then \
+         echo "ERROR: the builder staged LLVM ${staged_hash}, FlagTree is on ${source_hash}" >&2; \
+         echo "       Republish it: flagtree-builder.yml." >&2; \
+         exit 1; \
+       fi \
+    && echo ">>> LLVM ${staged_hash} matches the source" \
+    && sha8="$(git -C /opt/flagtree rev-parse --short=8 HEAD)" \
+    && if [ -e /opt/flagtree/setup.cfg ]; then \
+         echo "ERROR: FlagTree now ships its own setup.cfg, which would be" >&2; \
+         echo "       overwritten below. Move the carrier to that file instead." >&2; \
+         exit 1; \
+       fi \
+    && printf '[metadata]\nproject_urls =\n    Source-Commit = https://github.com/flagos-ai/flagtree/commit/%s\n' \
+         "${sha8}" > /opt/flagtree/setup.cfg \
+    && rm -rf /opt/flagtree/.git \
+    && cd /opt/flagtree \
+    && python3.10 -m pip install --no-cache-dir -r python/requirements.txt \
+    && export FLAGTREE_BACKEND=evas \
+    && export FLAGTREE_WHEEL_VERSION="${FLAGTREE_WHEEL_VERSION}" \
+    && export FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
+    && export FLAGTREE_PYPI_KEY="${FLAGTREE_PYPI_KEY}" \
+    && export TRITON_BUILD_PROTON=OFF \
+    && export TRITON_APPEND_CMAKE_ARGS="-DCMAKE_BUILD_TYPE=Release" \
+    && export MAX_JOBS="${MAX_JOBS}" \
+    && for i in 1 2 3; do \
+         python3.10 -m pip wheel . --no-build-isolation --no-deps -w /wheels -v && break; \
+         echo ">>> wheel build attempt $i failed, retrying in 10s..."; sleep 10; \
+       done \
+    && ls -la /wheels/*.whl
+
+# The gate is ours, not upstream's verify_release_evas.sh: two of that script's
+# Stage-1 checks fire on a correct wheel (the reasoning is in
+# verify_evas_wheel.py). It runs as a copied file, not a heredoc -- the evas
+# node's docker 20.10.8 has no heredoc support in RUN and reads the body as
+# Dockerfile instructions.
+#
+# Upstream's Stage 2 is what the script asserts: the wheel installed outside the
+# checkout, the evas backend registered, and a TTIR module lowered through
+# libtriton.evas to linalg/memref. No SDK and no device are needed.
+COPY verify_evas_wheel.py /tmp/verify_evas_wheel.py
+RUN python3.10 -m pip install --no-cache-dir /wheels/*.whl \
+    && mkdir -p /tmp/smoke \
+    && cp /opt/flagtree/third_party/evas/test/Inputs/add.ttir /tmp/smoke/add.ttir \
+    && cd /tmp/smoke \
+    && FLAGTREE_WHEEL_VERSION="${FLAGTREE_WHEEL_VERSION}" \
+       PYTHONPATH= python3.10 /tmp/verify_evas_wheel.py /tmp/smoke/add.ttir

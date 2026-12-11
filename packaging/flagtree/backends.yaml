@@ -563,6 +563,36 @@ backends:
       ref: release/v0.8.0-triton3.6
       label: ppu3.6
 
+  # The first row with no vendor SDK and no device need at all: the evas backend
+  # is source-only (third_party/evas on upstream's main), and upstream's own
+  # verify_release_evas.sh checks the wheel without an SDK or hardware. The
+  # builder is bare ubuntu:22.04 -- the interpreter is the 22.04 system 3.10,
+  # which is what the vendor's own SDK ships against.
+  evas:
+    containerfile: evas
+    builder_image: flagtree-builder-evas
+    runners_from: evas-e200-0.2.6.65
+    disk_min_gb: 60
+    builder:
+      verify:
+        python: "3.10"
+        commands: [git, cmake, ninja, make, wget, curl]
+        files:
+          # The MLIR install tree the backend's find_package() needs. Spelled
+          # out, not ${LLVM_SYSPATH}: the generic step quotes every path.
+          - /opt/llvm-f6ded0be-ubuntu-x64/bin/mlir-tblgen
+          - /opt/llvm-f6ded0be-ubuntu-x64/lib/cmake/mlir/MLIRConfig.cmake
+    daily:
+      # On: the builder stage passes its declared assertions on the evas node
+      # and the wheel it builds installs into the E200 runtime, imports with
+      # flag_gems 5.5.0rc2 and computes on the device (2026-12-11).
+      enabled: true
+      dist_name: flagtree-evas
+      # What upstream declares on main (setup_helper.get_flagtree_version).
+      version_base: "0.8.0"
+      ref: main
+      wheel_tag: cp310-cp310-linux_x86_64
+
   ascend-cann9.0.0:
     containerfile: ascend-cann9.0.0
     builder_image: flagtree-builder-ascend-cann9.0.0
