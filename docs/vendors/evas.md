@@ -27,18 +27,25 @@ python 3.10（`cp310` wheel），torch 是 `torch_lpu` 的 CPU 构建 + LPU 设�
 
 ## 供应商工具链
 
-- **没有 FlagTree，也没有厂商 Triton**：索引上的 `triton==3.6.0` 是原样的上游
-  wheel，backend 只有 amd/nvidia，对 LPU 完全无用。设备代码走 `torch_lpu`，
-  triton 只是 T 路径占位。
+- **暂不装任何编译器**：厂商没有自己的 Triton；upstream 的 `triton==3.6.0`
+  backend 只有 amd/nvidia，对 LPU 完全无用。FlagTree 的 evas 后端已进上游
+  `main`（`third_party/evas`，2026-12-11 的 `c85deb78`），但还没有任何索引上的
+  wheel。设备代码暂时走 `torch_lpu`。
 - `torch_lpu` 引用 `packaging` 却没有声明（`lpu/streams.py`），是 runtime 的显式依赖。
 - **`flag_gems` 5.4.0 在本平台 import 即失败**：没有 `_evas` backend 目录、
   没有 `evas`/`lpu` extra，`DeviceDetector` 走遍所有厂商的设备探测命令都匹配不上，
-  抛 `No device were detected`。这不是 env 能绕过的（`GEMS_VENDOR` 会去 import
-  不存在的 `_evas`）。5.5.0rc2 同样没有。
-- **`torch_xla` 与依赖它的 `epu` 在 torch 2.11 上加载失败**：
-  `_XLAC*.so: undefined symbol c10::TensorImpl::is_non_overlapping_and_dense_custom()`
-  —— 该 wheel 按未改名的旧符号构建，torch 2.11 的 `libc10.so` 只导出 `sym_` 前缀版本。
-  厂商自己的 Dockerfile 也只 `pip list` 过它，从未 import。
+  抛 `No device were detected`。5.5.0rc2 起有 `_evas`，设备探测也认（`evas` →
+  `torch.lpu`），但它 import 时硬依赖 FlagTree 的 EVAS 后端
+  （`_evas/utils/readonly_data.py`: `from triton.backends.evas.eager import …`），
+  它只随 FlagTree 的 evas 后端发布。所以 5.5.0rc2 在这里同样 import 不了，
+  缺的是 FlagTree，不是 torch_xla。
+- **`torch_xla` 不装**：`_XLAC*.so: undefined symbol
+  c10::TensorImpl::is_non_overlapping_and_dense_custom()` —— 该 wheel 按未改名的
+  旧符号构建，torch 2.11 的 `libc10.so` 只导出 `sym_` 前缀版本。厂商自己的
+  Dockerfile 也只 `pip list` 过它，从未 import。
+- **`epu` 装它是为了工具，不是为了 import**：`site-packages/jax_plugins/epu/`
+  下的 `fc-opt`（204 MB）与 `fc-translate`（57 MB）是离线 MLIR 工具，验收就是
+  这两个文件在位且可执行；它的 Python 入口 import `torch_xla`，装不到也无需装。
 
 ## 指针
 

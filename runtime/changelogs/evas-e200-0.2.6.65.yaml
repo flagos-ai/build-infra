@@ -20,20 +20,24 @@ tags:
   entries:
   - reason: |-
       - First delivery: the EVAS E200 runtime, Python 3.10.
-      - Carries the vendor's device stack — `torch_lpu`, `torch_xla`, `epu`,
-        `flash-evo`, `torch_c_dlpack_ext`, `apache-tvm-ffi` — over CPU torch
-        2.11.0.
-      - Installs `triton==3.6.0`, the vendor's unmodified copy of upstream
-        Triton, as the T path. It has no LPU backend; FlagTree has no build
-        for this vendor yet.
+      - Carries the vendor's device stack — `torch_lpu`, `epu`, `flash-evo`,
+        `torch_c_dlpack_ext`, `apache-tvm-ffi` — over CPU torch 2.11.0.
+      - `epu` is there for its `fc-opt` / `fc-translate` MLIR tools; its Python
+        side imports `torch_xla`, which is deliberately not installed.
+      - No compiler yet. The vendor ships no Triton, upstream Triton has no
+        LPU backend, and FlagTree's evas backend is on no index; device code
+        goes through `torch_lpu` until one of them lands.
       - `packaging` is an explicit dependency: `torch_lpu` imports it without
         declaring it.
     reason_zh: |-
       - 首次交付：EVAS E200 runtime，Python 3.10。
-      - 在 CPU 版 torch 2.11.0 之上带厂商设备栈 —— `torch_lpu`、`torch_xla`、
-        `epu`、`flash-evo`、`torch_c_dlpack_ext`、`apache-tvm-ffi`。
-      - 安装 `triton==3.6.0`，即厂商未加改动的上游 Triton，作为 T 路径。它没有
-        LPU 后端；该厂商目前也没有 FlagTree 构建。
+      - 在 CPU 版 torch 2.11.0 之上带厂商设备栈 —— `torch_lpu`、`epu`、
+        `flash-evo`、`torch_c_dlpack_ext`、`apache-tvm-ffi`。
+      - 装 `epu` 是为了它的 `fc-opt` / `fc-translate` 两个 MLIR 工具；其 Python
+        部分 import `torch_xla`，该包故意不装。
+      - 暂不装编译器：厂商没有自己的 Triton，上游 Triton 没有 LPU 后端，
+        FlagTree 的 evas 后端也不在任何索引上。在有编译器之前设备代码走
+        `torch_lpu`。
       - 显式依赖 `packaging`：`torch_lpu` 引用了它但没有声明。
     upstream_prs: []
     date: ''

@@ -869,10 +869,9 @@ vendors:
       hardware: ["EVAS E200"]
       driver: "2.0.4"
       python: "3.10"
-      # The vendor's copy of upstream triton, unmodified — no LPU backend in it.
-      # Device code goes through torch_lpu; triton is only the T path the stack
-      # expects to find. No FlagTree for this vendor yet.
-      triton: triton==3.6.0
+      # No compiler yet: the vendor ships no triton (and upstream triton has no
+      # LPU backend), and FlagTree's evas backend is not on any index. Device
+      # code goes through torch_lpu until one of them lands.
       env:
         base:
           # The vendor SDK env, as the image bakes it: set_env_hgss.sh's
@@ -886,9 +885,10 @@ vendors:
       deps:
         - torch==2.11.0+cpu
         - torch_lpu==2.11.0+tag.cxx11.abi
-        - torch_xla==2.7.0+gitea6692f
         - torch_c_dlpack_ext==0.1.4+lpu
         - apache-tvm-ffi==0.1.7+lpu
+        # epu ships the fc-opt / fc-translate MLIR tools and is installed for
+        # them; its Python side needs torch_xla, which is left out on purpose.
         - epu==0.7.0+7da0a73c
         - flash-evo==2.6.64
         - numpy==1.26.4
