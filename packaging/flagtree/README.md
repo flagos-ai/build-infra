@@ -1415,6 +1415,13 @@ flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
   (`docs/wheel-info.md`).
 - Same builder stage as the daily, so `check_flagtree_contract.py` compares a
   row against both its `daily.ref` and its `rc.ref`.
+- **The two ascend rows on the line do not share one branch.** 9.2.1 is on
+  `release/v0.8.0-triton3.6` like most of the lane; 9.0.0 is on
+  `release/v0.8.0-triton3.5`, because the 3.5 line is where its fixes land and
+  upstream cut that cycle's branch from it. Their wheel tags stay `cp311` /
+  `aarch64` as on the daily. 8.5.0 is not on the line: its 3.2 line has no 0.8.0
+  branch. `base_image: runtime` is no obstacle — those rows publish a builder
+  stage like every other row, and the rc line pulls the same one the daily does.
 
 Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.
 

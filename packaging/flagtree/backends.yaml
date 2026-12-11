@@ -595,6 +595,14 @@ backends:
       # cp311 + aarch64: the build machine is the CANN runtime image, so this is
       # neither the deadsnakes 3.12 nor the x86_64 the ubuntu:22.04 stages wear.
       wheel_tag: cp311-cp311-linux_aarch64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      # Upstream cut release/v0.8.0-triton3.5 from this row's own branch; the 3.5
+      # line is still where ascend's fixes land, so the cycle's branch is a 3.5
+      # one, unlike every other row's 3.6.
+      ref: release/v0.8.0-triton3.5
+      label: ascend3.5
 
   # The cp312 ascend row -- the 9.2.1 runtime pins python 3.12, so this is the
   # only ascend line whose wheel is cp312, not cp311. Same shape as 9.0.0 (3.5
@@ -633,6 +641,13 @@ backends:
       # containerfile pins, so daily and release build the same source.
       ref: de535dd836a818ac0a82663ec9f61d9c79243216
       wheel_tag: cp312-cp312-linux_aarch64
+    rc:
+      enabled: true
+      version_base: "0.8.0rc1"
+      # The cycle's own 3.6 branch, which is where #1637's ascend backend is
+      # included; the daily's pin is a commit of the same line.
+      ref: release/v0.8.0-triton3.6
+      label: ascend3.6
 
   ascend-cann8.5.0:
     containerfile: ascend-cann8.5.0
