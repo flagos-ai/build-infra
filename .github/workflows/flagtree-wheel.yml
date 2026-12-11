@@ -17,7 +17,7 @@ name: FlagTree Wheel
 # Builds a packaging/flagtree/<target> wheel and optionally uploads it to the
 # vendor PyPI. Two target families: self-contained Containerfiles (metax /
 # nvidia-cuda / iluvatar / sunrise / hcu / hcu-dtk2610 / mthreads /
-# mthreads-musa5.3.0 / enflame / tsingmicro), and the ascend pair,
+# mthreads-musa5.3.0 / enflame / tsingmicro / evas), and the ascend pair,
 # whose build machine is
 # its backend's runtime image and which is therefore named after that backend —
 # the Containerfile, this workflow's target and generate_matrix.py's backend name
@@ -55,6 +55,7 @@ on:
           - enflame
           - tsingmicro
           - kunlunxin
+          - evas
           - ascend-cann9.0.0
           - ascend-cann9.2.1
           - ascend-cann8.5.0
@@ -156,6 +157,7 @@ jobs:
             enflame)      backend="enflame-tops1.9.29";   in_base=no  ;;
             tsingmicro)   backend="tsingmicro-tsm5.6.3";  in_base=no  ;;
             kunlunxin)    backend="kunlunxin-xre5.37.1";  in_base=no  ;;
+            evas)         backend="evas-e200-0.2.6.65";   in_base=no  ;;
           esac
           if [ -z "$backend" ]; then
             echo 'runson=["self-hosted","h20"]' >> "$GITHUB_OUTPUT"

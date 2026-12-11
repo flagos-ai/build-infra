@@ -20,7 +20,7 @@ Containerfiles that build **FlagTree wheels** for a backend from source, so the
 wheel is self-owned and reproducible — and an A/B baseline against the vendor's.
 
 The `nvidia-cuda` / `amd` / `metax` / `sunrise` / `iluvatar` / `enflame` /
-`mthreads` / `kunlunxin` builders start from a plain Ubuntu 22.04
+`mthreads` / `kunlunxin` / `evas` builders start from a plain Ubuntu 22.04
 (old glibc: the resulting `libtriton.so` must load on 22.04 nodes).
 The `ascend-cann9.0.0` / `ascend-cann9.2.1` / `ascend-cann8.5.0` set's builder
 stage instead starts from **the backend's runtime image**, because FlagTree's
@@ -43,6 +43,7 @@ there is no older floor to buy (see its section).
 | `mthreads-musa5.3.0` | FlagTree for Moore Threads (MUSA 5.3.0), builder + wheel | Ubuntu 22.04 (cp312) |
 | `kunlunxin`  | FlagTree for Kunlunxin (XPU), builder + wheel | Ubuntu 22.04 (glibc 2.35) |
 | `ppu`        | FlagTree for T-Head PPU 2.1.0, builder + wheel | Ubuntu 24.04 |
+| `evas`       | FlagTree for EVAS E200, builder + wheel | Ubuntu 22.04 (glibc 2.35, cp310) |
 | `ascend-cann9.0.0` | FlagTree for Ascend, CANN 9.0.0 (aarch64 / cp311), builder + wheel | `flagos-runtime-ascend-cann9.0.0` |
 | `ascend-cann9.2.1` | FlagTree for Ascend, CANN 9.2.1 (aarch64 / cp312), builder + wheel | `flagos-runtime-ascend-cann9.2.1` |
 | `ascend-cann8.5.0` | FlagTree for Ascend, CANN 8.5.0 (aarch64 / cp311), builder + wheel | `flagos-runtime-ascend-cann8.5.0` |
@@ -122,9 +123,9 @@ new coupling for the daily wheel installed anywhere else.
 Some of these Containerfiles split their build environment into a `--target
 builder` stage: everything that does not depend on the FlagTree ref being built
 (apt toolchain, interpreter, prebuilt LLVM / plugin / triton toolkits, staged
-into FlagTree's offline cache). All sixteen have one. For `nvidia-cuda`, `amd`,
+into FlagTree's offline cache). All seventeen have one. For `nvidia-cuda`, `amd`,
 `metax`, `sunrise`, `iluvatar`, `enflame`, `hcu`, `hcu-dtk2610`, `tsingmicro`,
-`mthreads`, `mthreads-musa5.3.0` and `kunlunxin`
+`mthreads`, `mthreads-musa5.3.0`, `kunlunxin` and `evas`
 the stage starts from a bare `ubuntu:22.04` and is the `BUILDER_IMAGE` default,
 and for `ppu` from a bare `ubuntu:24.04` (see its section); for the
 ascend pair its cold value is the backend's runtime image, which is why
@@ -149,8 +150,8 @@ install and a `verify` block for the tree they stage on top, because the three
 CANN lines stage different trees. The block is rendered by one generic step, so
 a backend staged like its predecessors needs a row and no workflow step at all.
 `enflame`, `hcu`,
-`hcu-dtk2610`, `tsingmicro`, `mthreads`, `mthreads-musa5.3.0`, `kunlunxin` and
-`ppu` are the eight of
+`hcu-dtk2610`, `tsingmicro`, `mthreads`, `mthreads-musa5.3.0`, `kunlunxin`,
+`ppu` and `evas` are the nine of
 those; the six named steps each say something a path list cannot.
 `flagtree-wheel-daily.yml` reads the same file for its rows. Adding a backend is
 one entry, not a new workflow and not a second job.
@@ -976,6 +977,32 @@ abort on a third-party package whose `*_SYSPATH` is unset — the check that kee
 the staging honest. What is staged for `~/.triton` is the triton-deps tarball,
 rooted at `.triton/` and therefore unpacked with `--strip-components=1`.
 
+## Evas builder (`evas`)
+
+FlagTree's `evas` backend (EVAS E200) is in upstream `main` under
+`third_party/evas`, and the vendor ships no Triton of its own — but no index
+carries a wheel built from it, so this line is the only source of one. There is
+also no upstream tag to pin or to name the version after: the default ref is a
+`main` sha, and `FLAGTREE_WHEEL_VERSION` is a constant (`0.8.0+evas3.6`) — the
+release line's convention of `<base>+<backend><triton minor>`, with the base
+taken from what upstream declares on the ref.
+
+**The stage needs nothing from the EVAS SDK.** It is a bare `ubuntu:22.04` with
+the system python 3.10 — the interpreter the vendor's SDK wheels are built
+against — and LLVM `f6ded0be` from the filestore, which is what
+`cmake/llvm-hash.txt` names on `main`. FLIR is deliberately not staged: it is a
+moving tree that FlagTree's own resolver clones at the commit the ref pins, and
+a copy here would go stale on the first upstream bump. Only `evas` is compiled
+(`TRITON_BUILD_PROTON=OFF`, no foreign backend in the wheel).
+
+Upstream's `verify_release_evas.sh` is not the gate, and
+`verify_evas_wheel.py` says why: two of its Stage-1 checks fire on a correct
+wheel (it rejects the `triton/spec/` symlinks every FlagTree wheel carries, and
+byte-greps `.so` files for `.debug_info`, which survives in `.strtab` on a
+Release build). The script reproduces its sound half — install outside the
+checkout, assert the backend registers, lower a TTIR module to linalg/memref —
+and adds the `Source-Commit` carrier and version checks.
+
 ## Ascend builders (`ascend-cann9.0.0` / `ascend-cann9.2.1` / `ascend-cann8.5.0`)
 
 The Ascend lines differ from the builders above in one structural way: **their
@@ -1248,7 +1275,8 @@ publishes it to `flagos-pypi-daily`, one distribution per backend that has an
 enabled `daily:` row — `flagtree-nvidia`, `flagtree-metax`,
 `flagtree-iluvatar`, `flagtree-sunrise`, `flagtree-enflame`, `flagtree-hcu`,
 `flagtree-tsingmicro`, `flagtree-mthreads`, `flagtree-mthreads-musa5.3.0`,
-`flagtree-kunlunxin`, `flagtree-amd`, `flagtree-ppu` and the ascend pair today.
+`flagtree-kunlunxin`, `flagtree-amd`, `flagtree-ppu`, `flagtree-evas` and the
+ascend pair today.
 The release line (`flagtree-wheel.yml`, manual) is untouched: it keeps
 publishing plain `flagtree` to the vendor indexes.
 
