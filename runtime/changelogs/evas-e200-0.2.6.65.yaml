@@ -24,9 +24,10 @@ tags:
         `torch_c_dlpack_ext`, `apache-tvm-ffi` — over CPU torch 2.11.0.
       - `epu` is there for its `fc-opt` / `fc-translate` MLIR tools; its Python
         side imports `torch_xla`, which is deliberately not installed.
-      - No compiler yet. The vendor ships no Triton, upstream Triton has no
-        LPU backend, and FlagTree's evas backend is on no index; device code
-        goes through `torch_lpu` until one of them lands.
+      - FlagTree is the compiler: `flagtree==0.8.0+evas3.6` from the vendor
+        index, whose evas backend bundles its own Triton 3.6. `flag_gems`
+        needs a `triton` to import, and this is the one that also knows the
+        device.
       - `packaging` is an explicit dependency: `torch_lpu` imports it without
         declaring it.
     reason_zh: |-
@@ -35,9 +36,9 @@ tags:
         `flash-evo`、`torch_c_dlpack_ext`、`apache-tvm-ffi`。
       - 装 `epu` 是为了它的 `fc-opt` / `fc-translate` 两个 MLIR 工具；其 Python
         部分 import `torch_xla`，该包故意不装。
-      - 暂不装编译器：厂商没有自己的 Triton，上游 Triton 没有 LPU 后端，
-        FlagTree 的 evas 后端也不在任何索引上。在有编译器之前设备代码走
-        `torch_lpu`。
+      - 编译器用 FlagTree：厂商索引上的 `flagtree==0.8.0+evas3.6`，它的 evas
+        后端自带 Triton 3.6。`flag_gems` 的 import 需要一个 `triton`，这个也是
+        认识设备的那个。
       - 显式依赖 `packaging`：`torch_lpu` 引用了它但没有声明。
     upstream_prs: []
     date: ''
