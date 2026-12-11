@@ -158,6 +158,15 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
+  - version: 0.8.0+evas3.6
+    pypi_index: flagos-pypi-evas
+    desc_zh: 面向 EVAS（EVAS E200）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for EVAS, built against Triton 3.6.
+    notes: 适用于 E200 SDK 0.2.6.65 和 torch_lpu 2.11 环境。
+    notes_en: For E200 SDK 0.2.6.65 and torch_lpu 2.11 environments.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
 - name: flag_gems
   short_name: FlagGems
   versions:
