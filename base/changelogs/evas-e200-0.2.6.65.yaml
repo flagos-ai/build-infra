@@ -20,21 +20,17 @@ tags:
   entries:
   - reason: |-
       - First delivery: EVAS E200 SDK 0.2.6.65 on Ubuntu 24.04, x86_64.
-      - The SDK is installed from the vendor's tarball at `/opt/evas` rather
-        than under its 68-character release name, which is no part of the
-        interface: `set_env_hgss.sh` derives its root from `BASH_SOURCE`.
-      - `libuuid` 1.0.3 is vendored as a Debian package: the SDK's
-        `libethrt.so` calls `libuuid.so.1` symbols in a form the
-        distribution's `libuuid1` does not export.
+      - The SDK is installed from the vendor's tarball at `/opt/evas`.
+        `set_env_hgss.sh` derives its root from `BASH_SOURCE`.
+      - `libuuid` 1.0.3 provides symbols for the SDK's `libethrt.so`
+        to use in a form the distribution's `libuuid1` does not export.
       - `GLIBC_TUNABLES` is set image-wide: `libzop.so.0` asks for more
         optional static TLS than glibc 2.39 reserves by default, and
         `import torch_lpu` fails without it.
     reason_zh: |-
       - 首次交付：EVAS E200 SDK 0.2.6.65，Ubuntu 24.04，x86_64。
-      - SDK 装在 `/opt/evas` 下，而不是它那 68 个字符的发布目录名 —— 那个名字
-        不属于接口：`set_env_hgss.sh` 从 `BASH_SOURCE` 推导自己的根目录。
-      - `libuuid` 1.0.3 以 deb 包形式内置：SDK 的 `libethrt.so` 调用的
-        `libuuid.so.1` 符号，发行版 `libuuid1` 不导出。
+      - SDK 装在 `/opt/evas` 下. `set_env_hgss.sh` 从 `BASH_SOURCE` 推导自己的根目录。
+      - `libuuid` 1.0.3 为 SDK 的 `libethrt.so` 提供发行版 `libuuid1` 不导出的符号。
       - 镜像级设置 `GLIBC_TUNABLES`：`libzop.so.0` 需要的可选静态 TLS 超出
         glibc 2.39 的默认预留，不设置时 `import torch_lpu` 失败。
     upstream_prs: []
