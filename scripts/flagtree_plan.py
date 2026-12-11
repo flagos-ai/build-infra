@@ -139,10 +139,6 @@ def main() -> int:
             continue
         if not (block.get("enabled") or named):
             continue
-        # This line builds on a published builder stage; a row whose cold base is
-        # its runtime image has no such stage to derive.
-        if args.line == "rc" and (cfg.get("builder") or {}).get("base_image") == "runtime":
-            raise SystemExit(f"rc: {name} builds on its runtime image")
 
         ref = args.ref or block.get("ref") or "main"
         wheel_tag = (cfg.get("daily") or {}).get("wheel_tag")
