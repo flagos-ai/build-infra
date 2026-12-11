@@ -37,17 +37,17 @@ agent 写作/记录的唯一权威规则见 `docs/agent-protocol.md`（含两条
 
 ```bash
 # Build a base image locally
-python scripts/build_base.py nvidia-cuda12.8 --dry-run    # preview
-python scripts/build_base.py nvidia-cuda12.8 --push        # build + push
+python scripts/build_base.py nvidia-cuda13.3 --dry-run    # preview
+python scripts/build_base.py nvidia-cuda13.3 --push        # build + push
 
 # Build a runtime image (FlagGems version from configs.yaml, or override)
-python scripts/build_runtime.py nvidia-cuda12.8 --dry-run
+python scripts/build_runtime.py nvidia-cuda13.3 --dry-run
 python scripts/build_runtime.py metax --push                     # vendor shorthand
-python scripts/build_runtime.py nvidia-cuda12.8 --flaggems 5.4.0.dev601+g03122362d
+python scripts/build_runtime.py nvidia-cuda13.3 --flaggems 5.4.0.dev601+g03122362d
 
 # Generate CI matrix from configs.yaml
 python scripts/generate_matrix.py                          # all buildable backends
-python scripts/generate_matrix.py nvidia-cuda12.8 metax    # subset
+python scripts/generate_matrix.py nvidia-cuda13.3 metax    # subset
 
 # Regenerate the intermediate data file from configs.yaml + Containerfiles
 python scripts/docs/gen_data.py                                 # → docs/data/images.yaml
@@ -111,14 +111,14 @@ to produce `docs/data/images.yaml` — the intermediate data file that feeds doc
 
 - **App:** `flagos-app/{app}{app_version}-{app_name}:{version}` — `{app_name}` is the backend's
   **app-layer public name** (`scripts/app_public.py`, from configs.yaml `app_public`), not the
-  backend key: the app layer is published vendor-neutral, so `nvidia-cuda12.8` publishes as
-  `generic-12.8`. Base and runtime keep the real name, and so does everything that addresses the
+  backend key: the app layer is published vendor-neutral, so `nvidia-cuda13.3` publishes as
+  `generic-13.3`. Base and runtime keep the real name, and so does everything that addresses the
   backend — runner label, status-matrix key, Containerfile, `--backend`. `app_name` reaches
   only the image tag, the changelog filename and the launch page.
 
 - Registry: `harbor.baai.ac.cn/{prefix}/` (prefix from `build-config.yml` registry.prefixes)
 
-- `base/<name>` Containerfile names match the `{vendor}-{backend}` key (e.g. `base/nvidia-cuda12.8`)
+- `base/<name>` Containerfile names match the `{vendor}-{backend}` key (e.g. `base/nvidia-cuda13.3`)
 
 ### Base image version (flat, stack-wide)
 
@@ -177,7 +177,7 @@ playbook (`docs/release-workbook.md`) references the display names.
 | `wheel-uploader.yml` | Publishes the uploader image (`packaging/upload/`) that every wheel-uploading workflow runs twine in |
 | `record-wheel-info.yml` | Records a release's `pypi_index`/`python`/`os`/`arch` into `packaging/packages.yaml` (see `docs/wheel-info.md`) |
 | `bundle.yml` | Builds a bundled artifact set for a stack version |
-| `verify-runtime.yml` / `verify-driver.yml` / `verify-cpp-fixes.yml` / `status-matrix-consistency.yml` | Verify image content, driver reachability, cpp fixes, generated-output drift (matrices + app pages) |
+| `verify-runtime.yml` / `verify-driver.yml` / `status-matrix-consistency.yml` | Verify image content, driver reachability, generated-output drift (matrices + app pages) |
 | `knowledge-index.yml` | Runs `scripts/docs/check_knowledge.py`: CLAUDE.md workflow and skill tables, skill path claims, unreachable documents, vendor page coverage |
 | `sync-to-remote.yaml`, `auto-approve.yml`, `release-verify-selftest.yml`, `sdk-reminder.yml` | GitCode sync, maintainer-PR auto-approve, release self-test, SDK reminder |
 
@@ -223,7 +223,7 @@ until on-node dual-compiler verification passes.
   This isolates vendor-specific packages so there is no cross-vendor package confusion.
 
 - **No extras for runtime deps.** `configs.yaml deps:` lists explicit packages passed to `uv pip install` —
-  extras (`.[nvidia-cuda128]`) can't resolve correctly across vendor indexes.
+  extras (`.[nvidia-cuda133]`) can't resolve correctly across vendor indexes.
 
 - **FlagTree is the default compiler.** Triton is the fallback (installed to `/opt/triton` when both present).
   The `compiler` bash function toggles.

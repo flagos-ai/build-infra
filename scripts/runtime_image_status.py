@@ -67,7 +67,7 @@ Status values:
 Usage:
     HARBOR_USER=... HARBOR_PW=... python scripts/runtime_image_status.py
     python scripts/runtime_image_status.py --json
-    python scripts/runtime_image_status.py nvidia-cuda12.8 cambricon-neuware4.7.2
+    python scripts/runtime_image_status.py nvidia-cuda13.3 cambricon-neuware4.7.2
     python scripts/runtime_image_status.py --tag 2.1.2
 
 Requires a checkout with the full history (fetch-depth: 0) so the

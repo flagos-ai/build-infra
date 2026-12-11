@@ -1278,7 +1278,7 @@ def main():
         print(
             "No VERSIONS_DIR set — skipping file output.\n"
             "Pass a backend name for a stdout preview, e.g.:\n"
-            "  python3 scripts/docs/gen_descriptions.py nvidia-cuda12.8",
+            "  python3 scripts/docs/gen_descriptions.py nvidia-cuda13.3",
             file=sys.stderr,
         )
         return

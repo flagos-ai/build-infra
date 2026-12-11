@@ -30,7 +30,7 @@
 #
 # nvidia-cuda13.3 is the exception: mode=standard downloads the prebuilt wheel
 # (compiled CUDA kernels), so it is device-specific and gets its own lane rather
-# than sharing the amd row. (nvidia-cuda12.8 is deprecated.)
+# than sharing the amd row.
 #
 # Each row is the whole truth of one platform, nothing hidden in the workflow:
 #   name       the backend whose runtime image builds + repacks the set — that

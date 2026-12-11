@@ -47,7 +47,7 @@
 | 后端 | 文件 | 要点 |
 |---|---|---|
 | MetaX maca3.7.2.1 / maca3.8.1.3 | [metax.md](backends/metax.md) | §4–§5；四环境矩阵（×双编译器）全通过 |
-| NVIDIA cuda12.8 / cuda13.3 | [nvidia.md](backends/nvidia.md) | §6；空模式零 patch 双编译器全通过 |
+| NVIDIA cuda13.3 | [nvidia.md](backends/nvidia.md) | §6；空模式零 patch 双编译器全通过 |
 | mthreads musa5.2.0 | [mthreads.md](backends/mthreads.md) | §8 |
 | ascend cann9.0.0 / cann8.5.0 | [ascend.md](backends/ascend.md) | §10；CANN 双栈双编译器 + app 镜像 |
 | sunrise tangrt1.2.0 | [sunrise.md](backends/sunrise.md) | §11；cp310 + CUSTOM 移植；FlagTree 挂死已修复 |

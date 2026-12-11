@@ -272,15 +272,6 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+cuda12.8
-    pypi_index: flagos-pypi-nvidia
-    desc_zh: 面向通用 GPU 环境 12.8 的 FlagCX 集合通信安装包。
-    desc_en: FlagCX collective-communication wheel for Generic GPU 12.8.
-    notes: 适用于通用芯片 12.8 平台。
-    notes_en: For the generic GPU 12.8 platform.
-    python: cp312
-    os: linux
-    arch: linux_x86_64
   - version: 0.14.1+cuda13.3
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向通用 GPU 环境 13.3 的 FlagCX 集合通信安装包。

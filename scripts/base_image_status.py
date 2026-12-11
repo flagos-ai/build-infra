@@ -48,7 +48,7 @@ Usage:
     python scripts/base_image_status.py                          # anonymous (public projects)
     HARBOR_USER=... HARBOR_PW=... python scripts/base_image_status.py  # private registry
     python scripts/base_image_status.py --json
-    python scripts/base_image_status.py nvidia-cuda12.8 cambricon-neuware4.7.2
+    python scripts/base_image_status.py nvidia-cuda13.3 cambricon-neuware4.7.2
     python scripts/base_image_status.py --tag 2.1.2
 
 Requires a checkout with the full history (fetch-depth: 0) so the

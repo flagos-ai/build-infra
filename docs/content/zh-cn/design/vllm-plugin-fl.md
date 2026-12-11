@@ -33,9 +33,9 @@ vllm-plugin-FL 以预构建 wheel 的形式从厂商 PyPI 安装进每个 vLLM a
 ## 哪些后端用原生 wheel
 
 该扩展注册在 CUDA 上，因此只对 torch 确实走 CUDA 键调度的后端有意义。共
-六个后端：
+五个后端：
 
-- `nvidia-cuda12.8`、`nvidia-cuda13.3`
+- `nvidia-cuda13.3`
 - `metax-maca3.7.2.1`、`metax-maca3.8.1.3`
 - `hygon-dtk26.04`
 - `kunlunxin-xre5.37.1`
@@ -56,7 +56,6 @@ vllm-plugin-FL 以预构建 wheel 的形式从厂商 PyPI 安装进每个 vLLM a
 
 | 后端 | Wheel |
 |---|---|
-| `nvidia-cuda12.8` | `0.3.0+cuda12.8` |
 | `nvidia-cuda13.3` | `0.3.0+cuda13.3` |
 | `metax-maca3.7.2.1` | `0.3.0+maca3.7.2.1` |
 | `metax-maca3.8.1.3` | `0.3.0+maca3.8.1.3` |
@@ -68,7 +67,7 @@ vllm-plugin-FL 以预构建 wheel 的形式从厂商 PyPI 安装进每个 vLLM a
 公共版本号（`0.3.0`）。
 
 标签只进 pin，不进镜像 tag：同一索引上多个原生构建共用一个公共版本号
-（`flagos-pypi-nvidia` 上 `0.3.0` 与 `0.3.0+cuda12.8`、`0.3.0+cuda13.3` 并存），
+（`flagos-pypi-nvidia` 上 `0.3.0` 与 `0.3.0+cuda13.3` 并存），
 裸 `==0.3.0` 会解析到最新的那个 local version，即另一个后端的 `.so`，所以
 **装入的 pin 必须带标签**；而 app 镜像 tag 的插件段只写公共版本号——
 仓库段已经点明是哪个后端，标签留在 tag 里反而会打断两处解析 tag 后缀的

@@ -26,6 +26,7 @@
 #   iluvatar-corex4.4.0: c1585b0625 (#1747)
 #   metax-maca3.7.2.1: 0157e47187 (#1894)
 #   mthreads-musa4.3.6: 19945cb47f (#1902)
+#   nvidia-cuda12.8: 2db148d2b7 (#2346)
 #   thead-ppu2.0.0: de68fa1923 (#1675)
 #   tsingmicro-tsm260610: fdf70e763c (#2015)
 
@@ -343,6 +344,67 @@ vendors:
         - muDNN RC3.1.6             # mudnn_rc3.1.6.PH1.tar.gz
 
   # No base image yet. Has to run on PAI using Aliyun images
+  nvidia:
+    # Frozen 2026-11-05, not deleted: torch 2.13 publishes no cu128 wheel (the
+    # cu128 track tops out at 2.11.0), so this line cannot follow the stack's
+    # torch and its reason to exist has gone. Its images, docs and app lines
+    # stay as published — the freeze only drops it from the build matrices.
+    # Its images therefore stay at the 2.3.0 tag the freeze happened under:
+    # a later stack version bump must not be read as covering this line.
+    # Why and what replaced it: docs/vendors/nvidia.md.
+    cuda12.8:
+      enabled: false
+      extras: nvidia-cuda128
+      hardware: ["NVIDIA H20"]   # TODO: add other validated NVIDIA GPUs
+      driver: "610.43.02"
+      python: "3.12"
+      cmake_backend: CUDA
+      triton: triton==3.6.0
+      flagtree: flagtree==0.7.0
+      flagtree_daily: flagtree-nvidia
+      env:
+        base:
+          # Effective env — inherited verbatim from nvcr 12.8.0-runtime-ubuntu24.04
+          # (our layer adds no ENV of its own). Re-verify against nvcr on version bump.
+          PATH: /usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          LD_LIBRARY_PATH: /usr/local/nvidia/lib:/usr/local/nvidia/lib64
+          NVIDIA_VISIBLE_DEVICES: all
+          NVIDIA_DRIVER_CAPABILITIES: compute,utility
+        app:
+          vllm:
+            # vLLM 0.24.0 unconditionally imports flashinfer (sampler switch
+            # defaults to True). The runtime does not ship flashinfer — turn
+            # the sampler off at the app layer.
+            VLLM_USE_FLASHINFER_SAMPLER: "0"
+      deps:
+        - torch==2.10.0+cu128
+        - torchaudio==2.10.0+cu128
+        - torchvision==0.25.0+cu128
+        - numpy==1.26.4
+        # 0.7.0's flagcx resolution prefers the flagcx wheel package's
+        # libflagcx.so (PR #1266); without it, triton/_C/libflagcx.so (the
+        # flagtree-bundled one) is the fallback, and that is not the library a
+        # runtime should run collectives with. The +cuda12.8 wheel links
+        # libcudart.so.12, present in this image.
+        - flagcx==0.14.1+cuda12.8
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_training0.18.2: []
+        # flash-attn is a hard dependency of the RL dynamic engine
+        # (attention.py flash_attn_with_kvcache assertion, ≥2.7.3 gate). The
+        # wheel is source-built (packaging/flash-attn/Containerfile) with the
+        # ABI locked to this backend's torch: build-time torch must equal the
+        # runtime torch, hence the per-backend +fl.cu128.torch210 tag.
+        megatron_rl0.17.1:
+          - flash_attn==2.8.3.post1+fl.cu128.torch210
+        # rl deps re-verified for 0.18.2: same flash-attn ABI pins hold
+        # (0.18.2 rl extra still pins flash_attn_with_kvcache; per MLF #114/#189).
+        megatron_rl0.18.2:
+          - flash_attn==2.8.3.post1+fl.cu128.torch210
+        vllm0.24.0: []
+      sdk:
+        - CUDA 12.8 (x86_64)
+
   thead:
     ppu2.0.0:
       extras: thead

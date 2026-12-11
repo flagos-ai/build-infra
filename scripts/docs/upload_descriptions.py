@@ -49,7 +49,7 @@ def strip_front_matter(md: str) -> str:
 
 def repo_of(image_ref: str) -> str:
     # harbor.baai.ac.cn/flagos-base/flagos-base-nvidia-cuda13.3:2.1.1 -> flagos-base-nvidia-cuda13.3
-    # harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-12.8:TBD -> vllm0.24.0-generic-12.8
+    # harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.3:TBD -> vllm0.24.0-generic-13.3
     return image_ref.split("/")[2].split(":")[0]
 
 

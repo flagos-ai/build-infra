@@ -1,4 +1,6 @@
-# vllm 0.20.2 — NVIDIA cuda12.8
+# vllm 0.20.2 — NVIDIA cuda12.8（该线已退役）
+
+> 0.20.2 线于 2026-12-03 下线，cuda12.8 后端于 2026-12-11 退役；本页是历史记录。
 
 > 本文对应原报告第 2 部分 §2.1。标准流程见 [`playbook.md`](../playbook.md)，
 > 决策见 [`decisions.md`](../decisions.md)。

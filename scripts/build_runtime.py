@@ -26,10 +26,10 @@ Usage:
     python scripts/build_runtime.py <backend-key> [options]
 
 Examples:
-    python scripts/build_runtime.py nvidia-cuda12.8 --dry-run
+    python scripts/build_runtime.py nvidia-cuda13.3 --dry-run
     python scripts/build_runtime.py ascend-cann9.0.0 --tag latest
     python scripts/build_runtime.py metax --push
-    python scripts/build_runtime.py nvidia-cuda12.8 --flaggems 5.4.0.dev601+g03122362d
+    python scripts/build_runtime.py nvidia-cuda13.3 --flaggems 5.4.0.dev601+g03122362d
 """
 
 import argparse
@@ -59,7 +59,7 @@ def resolve_backend(backend_arg: str, configs: dict):
     configs.yaml maps vendor → {backend: {spec}}.
 
     Accepts:
-      - "nvidia-cuda12.8" (vendor-backend)
+      - "nvidia-cuda13.3" (vendor-backend)
       - "metax" (vendor shorthand, if single backend)
 
     Returns (backend_info, vendor, backend) where:
@@ -257,7 +257,7 @@ def main():
     )
     parser.add_argument(
         "backend",
-        help="Backend key (e.g. nvidia-cuda12.8, ascend-cann9.0.0, metax)",
+        help="Backend key (e.g. nvidia-cuda13.3, ascend-cann9.0.0, metax)",
     )
     parser.add_argument(
         "--flaggems",

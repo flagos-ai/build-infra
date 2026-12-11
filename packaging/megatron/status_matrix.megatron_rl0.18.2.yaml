@@ -17,9 +17,6 @@ scenarios:
   rl:
     label: 强化学习
     verification:
-      nvidia-cuda12.8:
-        T: ✅
-        F: ✅
       nvidia-cuda13.3:
         T: ✅
         F: ✅
@@ -33,13 +30,6 @@ scenarios:
         T: ✅
         F: ✅
 backends:
-  nvidia-cuda12.8:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.3.0"
-    prs:
-    - https://github.com/NVIDIA/Megatron-LM/pull/6709
-    note: 'RL E2E 复验 2026-09-27 双编译器通过（mock-data GRPO，无垫片，v0.3.0 含 #194；见 workbook §RL E2E）'
   nvidia-cuda13.3:
     deps_app: true
     launch_docs: true

@@ -160,7 +160,7 @@ vllm-plugin-FL 定位为上游 vllm 的插件，目标是适配不同模型、�
   `backend=all`（默认）在一次构建里产出该 wheel（实测 1m1s），再扇出到 runtime
   矩阵里的**全部 11 个 vendor index**；具名 `backend` 则在那个镜像里构建、只传该
   vendor 的索引（分阶段放量，或先传一个库）。`pypi_repo` 覆盖为单库。
-  通用性不是推断而是实测：同一 tag 在 nvidia-cuda12.8(py3.12) 与
+  通用性不是推断而是实测：同一 tag 在 nvidia-cuda12.8(py3.12，该线已退役) 与
   kunlunxin-xre5.29.0(py3.10) 构建出 328 个成员逐个同内容，2026-09-20 发布时
   11 个索引的 sha256 全为 `99415ed7…f01233`（同一份文件）。
 - **wheel 版本两种形式**（由 `plugin_ref` **是什么**决定，不由开关决定；
@@ -197,7 +197,7 @@ FlagOS runtime 镜像锁定一致——记录于 `configs.yaml` 全局属性 `fl
 
 numpy **按后端在 `configs.yaml` 显式锁定**，不由 FlagGems 硬锁：
 
-- Python 3.12 后端（如 nvidia-cuda12.8/13.3、ascend）：`numpy==2.3.5`
+- Python 3.12 后端（如 nvidia-cuda13.3、ascend）：`numpy==2.3.5`
 - Python 3.10 后端（如 mthreads、cambricon）：`numpy==2.2.6`
   （Python 3.10 不支持 `numpy>2.2.6`）
 - **hygon-dtk26.04（Python 3.10）：应为 `numpy==1.26.4`** —— 其厂商 torch

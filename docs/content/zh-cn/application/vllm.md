@@ -30,7 +30,7 @@ weight: 10
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
-| `RUNTIME_IMAGE` | _(必填)_ | 运行时镜像引用，如 `harbor.baai.ac.cn/flagos-runtime/flagos-runtime-nvidia-cuda12.8:2.1.2` |
+| `RUNTIME_IMAGE` | _(必填)_ | 运行时镜像引用，如 `harbor.baai.ac.cn/flagos-runtime/flagos-runtime-nvidia-cuda13.3:2.1.2` |
 | `VLLM_VERSION` | `0.24.0` | 要安装的 vLLM 版本。该版本对应的"手术 wheel"（`+flagos`，见下文）必须已上传到 `FLAGOS_PYPI`。 |
 | `FLAGOS_PYPI` | `""` | 厂商 PyPI 索引 — 存放**手术后的** vllm wheel，优先搜索。 |
 | `EXTRA_PYPI` | `https://mirrors.aliyun.com/pypi/simple` | 阿里云镜像 — 其他所有依赖的回退源。 |
@@ -57,15 +57,15 @@ wheel 以 `vllm-{version}+flagos` 名称上传到厂商的 `FLAGOS_PYPI`。
 插件以预构建 wheel（`vllm-plugin-fl==<version>`）从厂商 PyPI 安装——不在应用
 镜像内做源码编译。wheel 由 vllm-plugin-wheel 工作流构建并做过依赖审计。
 `PLUGIN_FL_VERSION` 构建参数锁定确切版本；非空时，发布镜像的 tag 会追加
-`-{version}` 段（`+` → `_`），如 `vllm0.24.0-generic-12.8:2.1.2-0.2.0_gcf8998c.d20260815`。
+`-{version}` 段（`+` → `_`），如 `vllm0.24.0-generic-13.3:2.1.2-0.2.0_gcf8998c.d20260815`。
 
 ## 构建示例
 
 ```bash
 docker build \
-  --build-arg RUNTIME_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-nvidia-cuda12.8:2.1.2 \
+  --build-arg RUNTIME_IMAGE=harbor.baai.ac.cn/flagos-runtime/flagos-runtime-nvidia-cuda13.3:2.1.2 \
   --build-arg FLAGOS_PYPI=https://resource.flagos.net/repository/flagos-pypi-nvidia/simple \
   --build-arg PLUGIN_FL_VERSION=0.2.0+gcf8998c.d20260815 \
-  -t harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-12.8:2.1.2-0.2.0_gcf8998c.d20260815 \
+  -t harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.3:2.1.2-0.2.0_gcf8998c.d20260815 \
   -f app/vllm/Containerfile .
 ```

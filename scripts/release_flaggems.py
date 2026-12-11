@@ -350,7 +350,7 @@ def main() -> None:
 
     # build-cpp
     bc = subs.add_parser("build-cpp", help="Build cpp wheel inside the runtime image")
-    bc.add_argument("backend", help="Backend name, e.g. nvidia-cuda12.8")
+    bc.add_argument("backend", help="Backend name, e.g. nvidia-cuda13.3")
     bc.add_argument("--ref", required=True, help="FlagGems git tag/ref")
     bc.add_argument("--runtime-image", required=True,
                     help="runtime image ref to build the wheel in")
@@ -359,7 +359,7 @@ def main() -> None:
 
     # upload-cpp
     uc = subs.add_parser("upload-cpp", help="Upload cpp wheel to vendor PyPI")
-    uc.add_argument("backend", help="Backend name, e.g. nvidia-cuda12.8")
+    uc.add_argument("backend", help="Backend name, e.g. nvidia-cuda13.3")
     uc.add_argument("wheel", help="Path to flag_gems_cpp_*.whl")
     uc.add_argument("--repo", action="append", default=[],
                     help="publish to this Nexus repo instead of the vendor index "

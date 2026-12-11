@@ -27,7 +27,7 @@ Image names and tags are on each backend's page under
 For example:
 
 ```bash
-docker pull harbor.baai.ac.cn/flagbase/flagos-base-nvidia-cuda12.8:2.1.0-0
+docker pull harbor.baai.ac.cn/flagbase/flagos-base-nvidia-cuda13.3:2.1.0-0
 ```
 
 ## What's preset

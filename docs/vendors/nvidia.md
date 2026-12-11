@@ -1,10 +1,17 @@
 # nvidia（CUDA）
 
-backend key：`nvidia-cuda12.8`（**已冻结**）/ `nvidia-cuda13.3` / `nvidia-cuda13.0.3`。
+backend key：`nvidia-cuda13.3` / `nvidia-cuda13.0.3`。
 x86_64、python 3.12，
 平台 H20（megatron 线另有 H100 记录）。**这是唯一 app 层发布名与 backend 名不同的厂商**：
-`…-nvidia-cuda12.8` 对外发成 `…-generic-12.8`（同 tag、同内容），按厂商字符串查找
+`…-nvidia-cuda13.3` 对外发成 `…-generic-13.3`（同 tag、同内容），按厂商字符串查找
 制品路径会落空。
+
+## cuda12.8 已退役（2026-12-11）
+
+- CUDA 12.8 线 2026-11-05 冻结（torch 2.13 没有 cu128 wheel，cu128 轨道止于 2.11.0），
+  2026-12-11 整个后端从 `configs.yaml` 移除。它的 base Containerfile、changelog 与
+  configs 行在 `attic/`，已推的镜像与 wheel 仍在 registry / 索引上可拉。
+- 结论随后端一起退场：新开 GPU 线走 `add-backend` 流程，不在旧 key 上续。
 
 ## cuda13.0.3（2026-11-22 起，仅 base + runtime）
 
@@ -24,17 +31,6 @@ x86_64、python 3.12，
 - 已推送镜像由无 git 的工作树构建，`org.opencontainers.image.revision` 为空，
   `base_image_status.py` 无法做溯源 —— 正式回补时需用带 git 的检出重建一次。
 
-## cuda12.8 已冻结（2026-11-05）
-
-- **原因：torch 2.13 没有 cu128 的 wheel**（cu128 轨道止于 2.11.0）。这条线因此无法跟随
-  全栈的 torch —— 不是驱动的问题（610.43.02 与 CUDA 13 兼容），是 wheel 不存在，它存在的
-  意义没了，`configs.yaml` 里标 `enabled: false`。
-- **冻结 = 退出所有构建矩阵，不删除、不重建**：已推送的镜像、文档、app 线留在原处仍可拉取，
-  镜像停在冻结时的 `2.3.0` tag（后续版本号提升不覆盖它，扁平 tag 因此不会声称一次并未发生
-  的重建）。机制与判定处见 `scripts/backend_enabled.py`；状态矩阵里它的 ⬜ cell 保留为记录，
-  但 verify driver 不再收集（没有新镜像可验）。
-- 后续只维护 cuda13.3；下一条新 GPU 线按新增后端流程另开，不在本条上解冻。
-
 ## 平台与设备
 
 - 设备枚举命令 `nvidia-smi`。
@@ -43,8 +39,8 @@ x86_64、python 3.12，
   否则容器里既没有 smi 也没有 CUDA。toolkit 档只靠 `--gpus all`，prereq
   `nvidia-container-toolkit`。flags 原文见 `.github/build-config.yml`
   `run.vendors.nvidia`。
-- 12.8 与 13.3 都是 python 3.12，**同一个 cp312 wheel 可跨 CUDA 版本用**（12.8 构建的
-  wheel 在 cu130 上单步安装即通过）；跨 OS/架构（aarch64）未验。
+- 各条 CUDA 线都是 python 3.12，**同一个 cp312 wheel 可跨 CUDA 版本用**（cu130 构建的
+  wheel 在 13.0 线上单步安装即通过）；跨 OS/架构（aarch64）未验。
 - cuda13.3 的 torch 闭包：torch 2.13.0+cu130 / torchvision 0.28.0+cu130，**torchaudio
   停在 2.11.0+cu130**（cu130 索引没有更新的 torchaudio，且 2.11.0 的 wheel 不声明任何
   requires-dist，与 torch 版本无关）。T 路径 triton 随之升到 3.7.1（torch 2.13 自己声明
@@ -73,8 +69,8 @@ x86_64、python 3.12，
   失败**（它 link 的是 `libcudart.so.12`，CUDA 13 没有），而该异常**绕过**
   `has_triton_tle` 的 ImportError 探针 → `deps` 里必须钉 `flagcx==0.14.0+cuda13.3`
   （用它自己的 `libcudart.so.13`），否则回退到 `triton/_C/libflagcx.so` 就复现。
-- **flash-attn 的 ABI 锁死 build-time torch == runtime torch**，故按后端打 tag
-  （`+fl.cu128.torch210`、`+fl.cu130.torch213`）；它是 RL 动态引擎的硬依赖。
+- **flash-attn 的 ABI 锁死 build-time torch == runtime torch**，故按 torch 打 tag
+  （现役 `+fl.cu130.torch213`）；它是 RL 动态引擎的硬依赖。
   **torch 一升就必须重编**：tag 里的 torch 段就是 build-time torch，旧 wheel 的
   `.so` 在新 torch 上 import 即报 undefined symbol。
 - **插件源码安装必须 `--no-build-isolation`**：构建隔离会自己下载 `torch>=2.7.1`
@@ -108,8 +104,8 @@ x86_64、python 3.12，
 
 - 本项目内**没有 nvidia 特有的设备占用/毒化记录**。通用的残留容器清理纪律见
   `node-ops` 技能，不在此重复。
-- 已知构建期缺口：**cuda13.3 的 runtime 没有 psutil**（12.8 有 7.2.2），声明 psutil 的
-  包单步安装会失败，需先走公共镜像预装。
+- 已知构建期缺口：**cuda13.3 的 runtime 没有 psutil**，声明 psutil 的包单步安装会失败，
+  需先走公共镜像预装。
 
 ## 指针
 

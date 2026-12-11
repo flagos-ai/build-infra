@@ -14,7 +14,7 @@
  limitations under the License.
  */}}
 
-{{- /* Per-image page body for a runtime image. Usage: {{< runtime-image name="nvidia-cuda12.8" >}} */ -}}
+{{- /* Per-image page body for a runtime image. Usage: {{< runtime-image name="nvidia-cuda13.3" >}} */ -}}
 {{- $name := .Get "name" -}}
 {{- with (index (where site.Data.images.backends "name" $name) 0) -}}
 {{- $r := .runtime -}}

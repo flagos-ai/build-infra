@@ -34,9 +34,9 @@ and vRAM leaks per captured graph until the server OOMs during capture.
 ## Who gets the native wheel
 
 The extension registers on CUDA, so it only helps backends whose torch actually
-dispatches tensors on the CUDA key. That is six backends:
+dispatches tensors on the CUDA key. That is five backends:
 
-- `nvidia-cuda12.8`, `nvidia-cuda13.3`
+- `nvidia-cuda13.3`
 - `metax-maca3.7.2.1`, `metax-maca3.8.1.3`
 - `hygon-dtk26.04`
 - `kunlunxin-xre5.37.1`
@@ -59,7 +59,6 @@ Native wheels carry a local version label equal to the bare backend name (with
 
 | Backend | Wheel |
 |---|---|
-| `nvidia-cuda12.8` | `0.3.0+cuda12.8` |
 | `nvidia-cuda13.3` | `0.3.0+cuda13.3` |
 | `metax-maca3.7.2.1` | `0.3.0+maca3.7.2.1` |
 | `metax-maca3.8.1.3` | `0.3.0+maca3.8.1.3` |
@@ -72,8 +71,8 @@ derives the full pin from the backend name, so a dispatch only ever names the
 public version (`0.3.0`).
 
 The label reaches the pin, never the image tag: one index carries several
-native builds under one public version (`flagos-pypi-nvidia` holds `0.3.0`,
-`0.3.0+cuda12.8` and `0.3.0+cuda13.3`), and a bare `==0.3.0` resolves to the
+native builds under one public version (`flagos-pypi-nvidia` holds `0.3.0`
+and `0.3.0+cuda13.3`), and a bare `==0.3.0` resolves to the
 newest local version — another backend's `.so` — so **the installed pin must
 carry the label**. The app tag's plugin segment stays at the public version:
 the repository segment already names the backend, and a label there breaks the

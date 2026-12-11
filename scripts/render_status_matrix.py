@@ -82,7 +82,6 @@ import yaml
 # of these or the renderer errors out.
 BACKENDS = [
     "amd-rocm7.2.4",
-    "nvidia-cuda12.8",
     "nvidia-cuda13.3",
     "nvidia-cuda13.0.3",
     "ascend-cann8.5.0",
@@ -207,7 +206,7 @@ def backend_parts(key: str) -> tuple[str, str]:
 
 
 def backend_display(key: str) -> str:
-    """Display form of a {vendor}-{backend} key: 'cuda12.8' -> 'CUDA 12.8'."""
+    """Display form of a {vendor}-{backend} key: 'cuda13.3' -> 'CUDA 13.3'."""
     _, backend = backend_parts(key)
     m = re.match(r"([a-z]+)(\d.*)?$", backend)
     head, tail = (m.group(1).upper(), m.group(2)) if m else (backend.upper(), None)

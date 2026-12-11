@@ -24,8 +24,8 @@ Containerfiles use — then gathers the full wheel closure, stages a hermetic
 CPython + uv, and assembles a self-contained tarball that installs with
 `pip install --no-index --find-links` (no network):
 
-    python scripts/build_bundle.py vllm nvidia-cuda12.8
-    python scripts/build_bundle.py vllm nvidia-cuda12.8 --push
+    python scripts/build_bundle.py vllm nvidia-cuda13.3
+    python scripts/build_bundle.py vllm nvidia-cuda13.3 --push
 
 One bundle carries every version in app-versions.yaml; `install.sh
 --app-version <ver>` installs exactly one. The downloads run under the
@@ -239,7 +239,7 @@ def main() -> None:
         epilog=__doc__,
     )
     parser.add_argument("app", help="App name (vllm)")
-    parser.add_argument("backend", help="Backend key (nvidia-cuda12.8)")
+    parser.add_argument("backend", help="Backend key (nvidia-cuda13.3)")
     parser.add_argument("--push", action="store_true",
                         help="Upload the tarball to flagos-filestore/bundle/")
     parser.add_argument("--out-dir", default=str(repo_root() / "dist"),

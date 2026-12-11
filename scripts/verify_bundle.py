@@ -42,7 +42,7 @@ def bundle_parts(bundle_name: str) -> tuple[str, str]:
 
     app is a single token (vllm); version is the last token; everything
     between is the {vendor}-{backend} key (which may itself carry hyphens,
-    e.g. nvidia-cuda12.8 or ascend-cann8.5.0-910c).
+    e.g. nvidia-cuda13.3 or ascend-cann8.5.0-910c).
     """
     parts = bundle_name.split("-")
     if len(parts) < 4 or parts[0] != "flagos":

@@ -16,7 +16,7 @@ label**——版本号就是 `0.18.2+0.3.0`（用户明示，不要 `fl`）。`v
 
 | 后端 | Python | wheel `0.18.2+0.3.0` |
 |---|---|---|
-| nvidia-cuda12.8 / 13.3 | cp312 | ✅ |
+| nvidia-cuda13.3 | cp312 | ✅ |
 | metax-maca3.8.1.3 | cp312 | ✅ |
 | cambricon-neuware4.7.2 | cp312 | ✅ |
 | hygon-dtk26.04 | cp310 | ✅ |
@@ -29,10 +29,11 @@ label**——版本号就是 `0.18.2+0.3.0`（用户明示，不要 `fl`）。`v
 第一批后端：nvidia-cuda12.8 / nvidia-cuda13.3 / hygon-dtk26.04 / metax-maca3.8.1.3 /
 cambricon-neuware4.7.2。app 镜像 tag `2.2.0-0.3.0`，5 行（training + rl）全量
 `push=true` 构建；cambricon 两行 verify 失败，最终未 push。
+（nvidia-cuda12.8 该线已退役，下表保留它当时的记录。）
 
 | 后端 | training-app | rl-app | 验证结论 |
 |---|---|---|---|
-| nvidia-cuda12.8 | generic-12.8 | generic-12.8 | ✅ E2E training（lm loss ~1.087）|
+| nvidia-cuda12.8（已退役） | generic-12.8 | generic-12.8 | ✅ E2E training（lm loss ~1.087）|
 | hygon-dtk26.04 | hygon-dtk26.04 | hygon-dtk26.04 | ✅ E2E training（~1.089）|
 | metax-maca3.8.1.3 | metax-maca3.8.1.3 | metax-maca3.8.1.3 | ✅ E2E training（~1.088）|
 | nvidia-cuda13.3 | generic-13.3 | generic-13.3 | ✅ E2E training（F/T，loss 1.087099E+01，需 `FLAGCX_BITCODE_PATH`，见下）|
@@ -83,5 +84,5 @@ cambricon-neuware4.7.2。app 镜像 tag `2.2.0-0.3.0`，5 行（training + rl）
   （迁移前的 0.3.0-rc2 制品，缺 #189），待删除。
 - **F/T 双路径**：CI verify 走 runtime 默认编译器（flagtree）。按纪律每后端另跑
   T（triton）路径 on-node 复验后，`backends/` 逐后端记录再补齐。
-- **app_public 命名**：nvidia 双后端以 app 层公开名发布（generic-12.8 / generic-13.3），
-  base/runtime/矩阵键仍用真实名 nvidia-cuda12.8/13.3。
+- **app_public 命名**：nvidia 以 app 层公开名发布（generic-13.3），base/runtime/矩阵键
+  仍用真实名 nvidia-cuda13.3。

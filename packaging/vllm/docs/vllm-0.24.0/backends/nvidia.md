@@ -1,4 +1,4 @@
-# vllm 0.24.0 — nvidia cuda12.8 / cuda13.3
+# vllm 0.24.0 — nvidia cuda13.3
 
 > 本文对应原报告 §6。标准流程见 [`playbook.md`](../playbook.md)，
 > 决策见 [`decisions.md`](../decisions.md)。
@@ -7,7 +7,10 @@
 > `…-nvidia-cuda13.3` → `…-generic-13.3`（runtime 镜像名与本文件其余记录不变；
 > 同一 tag、内容不变，非重建）。
 
-## 6. NVIDIA（CUDA 12.8 / 13.3）详细记录
+## 6. NVIDIA（CUDA 13.3）详细记录
+
+> cuda12.8 已于 2026-12-11 退役；下文凡以 12.8 为对象的环境与实测结果都是当时
+> 的历史记录，不是现役后端。
 
 日期：2026-08-16
 
@@ -70,7 +73,7 @@ tar.gz 解包到 `/app/vllm-plugin-FL`；与 main 分支的差异与合并路线
 `' Paris. The capital of Germany is Berlin. The capital of Italy is Rome.'`
 （finish=length，模型指纹 `vllm-0.24.0-423da8ca`）。
 
-### 6.3 跨 CUDA 版本复用（重要结论）
+### 6.3 跨 CUDA 版本复用（重要结论，历史）
 
 12.8 与 13.3 同为 python 3.12，**共用一个 cp312 empty wheel**
 （`vllm-0.24.0+flagos-cp312-cp312-linux_x86_64.whl`）。13.3 验证同时回答了

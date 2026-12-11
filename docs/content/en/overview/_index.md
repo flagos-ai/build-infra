@@ -28,7 +28,7 @@ distinct concern.
 A vendor's SDK/toolkit installed on an OS base. A base image is **only** about:
 
 - the **base operating system** (the containerfile's `FROM`),
-- the **supported SDK version** (the backend name, e.g. `cuda12.8`, `cann9.0.0`),
+- the **supported SDK version** (the backend name, e.g. `cuda13.3`, `cann9.0.0`),
 - and the **contents** installed on top (system packages + vendor SDK packages).
 
 It has **nothing to do** with Python, Torch, or Triton versions — those are a

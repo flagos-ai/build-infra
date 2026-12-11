@@ -99,7 +99,7 @@ kunlunxin klx_* + ascend sgl_kernel_npu（见 `../zero-sgl-kernel-feasibility-20
 
 **决策**：
 
-- cp312 → nvidia-cuda12.8 / nvidia-cuda13.3 / metax×2 / enflame / iluvatar
+- cp312 → nvidia-cuda13.3 / metax×2 / enflame / iluvatar
 - cp311 → ascend×2（aarch64，容器内编译）
 - cp310 → hygon / mthreads×2 / cambricon / kunlunxin / tsingmicro / sunrise
 
