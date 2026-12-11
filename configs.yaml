@@ -869,9 +869,13 @@ vendors:
       hardware: ["EVAS E200"]
       driver: "2.0.4"
       python: "3.10"
-      # No compiler yet: the vendor ships no triton (and upstream triton has no
-      # LPU backend), and FlagTree's evas backend is not on any index. Device
-      # code goes through torch_lpu until one of them lands.
+      # FlagTree's evas backend (third_party/evas) carries its own triton tree,
+      # so this is the compiler the image ships; the vendor's own triton would
+      # be the same upstream 3.6 with no LPU backend. The wheel is built by
+      # packaging/flagtree/evas and published to this vendor's index; the daily
+      # line rebuilds it from FlagTree main.
+      flagtree: flagtree==0.8.0+evas3.6
+      flagtree_daily: flagtree-evas
       env:
         base:
           # The vendor SDK env, as the image bakes it: set_env_hgss.sh's

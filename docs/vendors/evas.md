@@ -27,18 +27,20 @@ python 3.10（`cp310` wheel），torch 是 `torch_lpu` 的 CPU 构建 + LPU 设�
 
 ## 供应商工具链
 
-- **暂不装任何编译器**：厂商没有自己的 Triton；upstream 的 `triton==3.6.0`
-  backend 只有 amd/nvidia，对 LPU 完全无用。FlagTree 的 evas 后端已进上游
-  `main`（`third_party/evas`，2026-12-11 的 `c85deb78`），但还没有任何索引上的
-  wheel。设备代码暂时走 `torch_lpu`。
+- **编译器用 FlagTree**：`flagtree==0.8.0+evas3.6` 发布在
+  `flagos-pypi-evas` 上，evas 后端自带 Triton 3.6。厂商没有自己的 Triton；
+  upstream 的 `triton==3.6.0` backend 只有 amd/nvidia，对 LPU 完全无用。
+  wheel 由 `packaging/flagtree/evas` 构建（`flagtree-builder.yml` 发布 builder
+  阶段，`flagtree-wheel.yml` 出 wheel），daily 线从 FlagTree `main` 重建。
 - `torch_lpu` 引用 `packaging` 却没有声明（`lpu/streams.py`），是 runtime 的显式依赖。
 - **`flag_gems` 5.4.0 在本平台 import 即失败**：没有 `_evas` backend 目录、
   没有 `evas`/`lpu` extra，`DeviceDetector` 走遍所有厂商的设备探测命令都匹配不上，
   抛 `No device were detected`。5.5.0rc2 起有 `_evas`，设备探测也认（`evas` →
   `torch.lpu`），但它 import 时硬依赖 FlagTree 的 EVAS 后端
   （`_evas/utils/readonly_data.py`: `from triton.backends.evas.eager import …`），
-  它只随 FlagTree 的 evas 后端发布。所以 5.5.0rc2 在这里同样 import 不了，
-  缺的是 FlagTree，不是 torch_xla。
+  所以镜像必须同时装 FlagTree —— 这也是上面那条 compiler 声明的原因。
+  `flag_gems` 走 daily 线的 `5.6.0.dev<date>`（见 `flagos-pypi-daily`），
+  因为 evas 的代码只进了 FlagGems `main`，还没进 release 分支。
 - **`torch_xla` 不装**：`_XLAC*.so: undefined symbol
   c10::TensorImpl::is_non_overlapping_and_dense_custom()` —— 该 wheel 按未改名的
   旧符号构建，torch 2.11 的 `libc10.so` 只导出 `sym_` 前缀版本。厂商自己的
