@@ -23,6 +23,7 @@ vendors:
   ascend:     { en: Ascend,          zh: 昇腾 }
   cambricon:  { en: Cambricon,       zh: 寒武纪 }
   enflame:    { en: Enflame,         zh: 燧原 }
+  evas:       { en: Evas,            zh: 奕行智能 }
   hygon:      { en: Hygon,           zh: 海光 }
   iluvatar:   { en: Iluvatar,        zh: 天数智芯 }
   kunlunxin:  { en: Kunlunxin,       zh: 昆仑芯 }
