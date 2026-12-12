@@ -90,6 +90,10 @@ ev-smi
 
 ### 2.3.0
 
+*2026-12-12 00:06:19*
+
+- Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
+
 *2026-12-11 23:23:17*
 
 - First delivery: EVAS E200 SDK 0.2.6.65 on Ubuntu 24.04, x86_64.
