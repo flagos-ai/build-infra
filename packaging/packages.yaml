@@ -973,3 +973,156 @@ sources:
   notes_en: The upstream PyPI sdist, not the GitHub tag archive — the latter's csrc/cutlass
     is an empty submodule directory, and only the sdist vendors the cutlass the build
     needs.
+debs:
+- name: flagtree
+  short_name: FlagTree
+  versions:
+  - version: 0.7.0+triton3.6
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.7.0-2+ubuntu24.04
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 DEB 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler DEB package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 Ubuntu 24.04 系统 Python 3.12 环境。
+    notes_en: For Ubuntu 24.04 system Python 3.12 environments.
+    os: ubuntu24.04
+    arch: amd64
+- name: flag_gems
+  short_name: FlagGems
+  versions:
+  - version: 5.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.4.0-1
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 DEB 安装包。
+    desc_en: FlagGems high-performance operator library DEB package covering all backends.
+    notes: 纯 Python 系统包，需配合对应后端的 FlagTree 与 PyTorch 使用。
+    notes_en: Pure-Python DEB package; pair with backend-matched FlagTree and PyTorch.
+    os: ubuntu24.04
+    arch: all
+  - version: 5.4.0
+    apt_repo: flagos-apt-ubuntu22.04
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.4.0-1
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 DEB 安装包。
+    desc_en: FlagGems high-performance operator library DEB package covering all backends.
+    notes: 纯 Python 系统包，需配合对应后端的 FlagTree 与 PyTorch 使用。
+    notes_en: Pure-Python DEB package; pair with backend-matched FlagTree and PyTorch.
+    os: ubuntu22.04
+    arch: all
+- name: flagcx
+  short_name: FlagCX
+  versions:
+  - version: 0.14.0+cann9.0.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: libflagcx-ascend-cann9.0.0
+    pkg_version: 0.14.0-1
+    desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 FlagCX 集合通信共享库 DEB 安装包。
+    desc_en: FlagCX collective-communication shared library DEB package for Ascend
+      CANN 9.0.0.
+    notes: 开发头文件可额外安装伴生包 libflagcx-ascend-cann9.0.0-dev。
+    notes_en: Install companion package libflagcx-ascend-cann9.0.0-dev for C/C++ headers.
+    os: ubuntu24.04
+    arch: arm64
+  - version: 0.14.0+dtk2604
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: libflagcx-hygon-dtk26.04
+    pkg_version: 0.14.0-1
+    desc_zh: 面向海光（Hygon）DTK 26.04 的 FlagCX 集合通信共享库 DEB 安装包。
+    desc_en: FlagCX collective-communication shared library DEB package for Hygon
+      DTK 26.04.
+    notes: 开发头文件可额外安装伴生包 libflagcx-hygon-dtk26.04-dev。
+    notes_en: Install companion package libflagcx-hygon-dtk26.04-dev for C/C++ headers.
+    os: ubuntu24.04
+    arch: amd64
+- name: flag_attn
+  short_name: FlagAttention
+  versions:
+  - version: 0.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-attention
+    pkg_version: 0.4.0-1
+    desc_zh: FlagAttention 高性能注意力算子库 DEB 安装包。
+    desc_en: FlagAttention high-performance attention-operator library DEB package.
+    notes: 纯 Python 系统包。
+    notes_en: Pure-Python DEB package.
+    os: ubuntu24.04
+    arch: all
+rpms:
+- name: flagtree
+  short_name: FlagTree
+  versions:
+  - version: 0.7.0+triton3.6
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.7.0-2.oe2403
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 openEuler 24.03 LTS 系统 Python 3.11 环境。
+    notes_en: For openEuler 24.03 LTS system Python 3.11 environments.
+    os: openeuler24.03
+    arch: x86_64
+  - version: 0.7.0+triton3.6
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.7.0-2.fc43
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 Fedora 43 系统 Python 3.14 环境。
+    notes_en: For Fedora 43 system Python 3.14 environments.
+    os: fedora43
+    arch: x86_64
+- name: flag_gems
+  short_name: FlagGems
+  versions:
+  - version: 5.4.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.4.0-1.fc43
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 RPM 安装包。
+    desc_en: FlagGems high-performance operator library RPM package covering all backends.
+    notes: 架构无关 RPM 包（noarch）。
+    notes_en: Architecture-independent RPM package (noarch).
+    os: fedora43
+    arch: noarch
+- name: flagcx
+  short_name: FlagCX
+  versions:
+  - version: 0.14.0+cuda12.8
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: libflagcx-nvidia
+    pkg_version: 0.14.0-1.oe2403
+    desc_zh: 面向通用 GPU CUDA 12.8 平台的 FlagCX 集合通信共享库 RPM 安装包。
+    desc_en: FlagCX collective-communication shared library RPM package for Generic
+      GPU 12.8.
+    notes: 开发头文件可额外安装伴生包 libflagcx-nvidia-devel。
+    notes_en: Install companion package libflagcx-nvidia-devel for C/C++ headers.
+    os: openeuler24.03
+    arch: x86_64
+  - version: 0.14.0+cann9.0.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: libflagcx-ascend
+    pkg_version: 0.14.0-1.oe2403
+    desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 FlagCX 集合通信共享库 RPM 安装包。
+    desc_en: FlagCX collective-communication shared library RPM package for Ascend
+      CANN 9.0.0.
+    notes: 开发头文件可额外安装伴生包 libflagcx-ascend-devel。
+    notes_en: Install companion package libflagcx-ascend-devel for C/C++ headers.
+    os: openeuler24.03
+    arch: aarch64
+- name: flag_attn
+  short_name: FlagAttention
+  versions:
+  - version: 0.4.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flag-attention
+    pkg_version: 0.4.0-1.oe2403
+    desc_zh: FlagAttention 高性能注意力算子库 RPM 安装包。
+    desc_en: FlagAttention high-performance attention-operator library RPM package.
+    notes: 架构无关 RPM 包（noarch）。
+    notes_en: Architecture-independent RPM package (noarch).
+    os: openeuler24.03
+    arch: noarch
