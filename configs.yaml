@@ -883,12 +883,15 @@ vendors:
           RISCV_HGSS: /opt/evas/base_env/hgss
           VISA_PATH: /opt/evas/application/visa
           LD_LIBRARY_PATH: /opt/evas/base_env/hgss/lib
+          EVAS_SDK_ROOT: /opt/evas
           PATH: /opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:$PATH
           # libzop.so.0 wants more optional static TLS than glibc 2.39 reserves.
           GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x40000
       deps:
         - torch==2.11.0+cpu
         - torch_lpu==2.11.0+tag.cxx11.abi
+        - torchvision==0.26.0+cpu
+        - torchaudio==2.11.0+cpu
         - torch_c_dlpack_ext==0.1.4+lpu
         - apache-tvm-ffi==0.1.7+lpu
         # epu ships the fc-opt / fc-translate MLIR tools and is installed for
@@ -896,10 +899,6 @@ vendors:
         - epu==0.7.0+7da0a73c
         - flash-evo==2.6.64
         - numpy==1.26.4
-        # torch_lpu imports packaging (lpu/streams.py) without declaring it;
-        # flag_gems pulls one in transitively, but the import must not depend
-        # on that.
-        - packaging
       sdk:
         - EVAS Epoch SDK 0.2.6.65  # epoch-evas_e200_sdk_ubuntu2204_x86_0.2.6.65_sp8_release.tar.gz
 

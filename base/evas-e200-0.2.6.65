@@ -94,6 +94,7 @@ RUN env_before=$(env | sort) && \
 ENV RISCV_HGSS=/opt/evas/base_env/hgss \
     VISA_PATH=/opt/evas/application/visa \
     LD_LIBRARY_PATH=/opt/evas/base_env/hgss/lib \
+    EVAS_SDK_ROOT=/opt/evas \
     PATH=/opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # libzop.so.0 needs more optional static TLS than glibc 2.39 reserves, and
 # `import torch_lpu` dies on it unless the interpreter is started with this.
