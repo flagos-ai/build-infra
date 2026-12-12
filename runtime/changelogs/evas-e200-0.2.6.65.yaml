@@ -49,4 +49,4 @@ tags:
       - 新增 `torchvision==0.26.0+cpu` 与 `torchaudio==2.11.0+cpu`。
       - 去掉显式的 `packaging` 依赖。
     upstream_prs: []
-    date: ''
+    date: '2026-12-12T00:12:52.708Z'
