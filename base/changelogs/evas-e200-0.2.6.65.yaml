@@ -35,3 +35,9 @@ tags:
         glibc 2.39 的默认预留，不设置时 `import torch_lpu` 失败。
     upstream_prs: []
     date: '2026-12-11T23:23:17.150Z'
+  - reason: |-
+      - Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
+    reason_zh: |-
+      - 镜像级设置 `EVAS_SDK_ROOT=/opt/evas`。
+    upstream_prs: []
+    date: ''
