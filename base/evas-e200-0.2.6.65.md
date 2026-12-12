@@ -36,6 +36,7 @@ Explicitly installed; the version is the one baked into this image:
 - `RISCV_HGSS=/opt/evas/base_env/hgss`
 - `VISA_PATH=/opt/evas/application/visa`
 - `LD_LIBRARY_PATH=/opt/evas/base_env/hgss/lib`
+- `EVAS_SDK_ROOT=/opt/evas`
 - `PATH=/opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:$PATH`
 - `GLIBC_TUNABLES=glibc.rtld.optional_static_tls=0x40000`
 
@@ -61,11 +62,15 @@ Inside the container, confirm the accelerator is visible:
 ev-smi
 ```
 
-*Last updated: 2026-12-12 01:39:00 · `b0fea5e59256`*
+*Last updated: 2026-12-12 08:04:00 · `8ffe43a04946`*
 
 ## Changelog
 
 ### 2.3.0
+
+*2026-12-12 00:06:19*
+
+- Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
 
 *2026-12-11 23:23:17*
 
@@ -77,7 +82,3 @@ ev-smi
 - `GLIBC_TUNABLES` is set image-wide: `libzop.so.0` asks for more
   optional static TLS than glibc 2.39 reserves by default, and
   `import torch_lpu` fails without it.
-
-*2026-12-12 00:06:19*
-
-- Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
