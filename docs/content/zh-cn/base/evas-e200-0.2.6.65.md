@@ -84,3 +84,19 @@ ev-smi
 ```
 
 *更新时间: 2026-12-12 01:39:00 · `b0fea5e59256`*
+
+## 更新日志
+
+### 2.3.0
+
+*2026-12-11 23:23:17*
+
+- 首次交付：EVAS E200 SDK 0.2.6.65，Ubuntu 24.04，x86_64。
+- SDK 装在 `/opt/evas` 下. `set_env_hgss.sh` 从 `BASH_SOURCE` 推导自己的根目录。
+- `libuuid` 1.0.3 为 SDK 的 `libethrt.so` 提供发行版 `libuuid1` 不导出的符号。
+- 镜像级设置 `GLIBC_TUNABLES`：`libzop.so.0` 需要的可选静态 TLS 超出
+  glibc 2.39 的默认预留，不设置时 `import torch_lpu` 失败。
+
+*2026-12-12 00:06:19*
+
+- 镜像级设置 `EVAS_SDK_ROOT=/opt/evas`。
