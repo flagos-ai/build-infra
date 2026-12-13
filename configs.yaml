@@ -643,9 +643,12 @@ vendors:
         - flagcx==0.14.1+cann9.2.1
       deps_app:
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
-        # (activation/rotary/moe/mla); no runtime image ships it.
+        # (activation/rotary/moe/mla); no runtime image ships it. The V2
+        # sampling shim also needs v2_apply_penalties and friends, which the
+        # wheel only carries from dev20261203 on (upstream #1234) — the older
+        # pin failed at import.
         vllm0.32.0:
-          - flaggems_vllm==0.3.0.dev20261126
+          - flaggems_vllm==0.3.0.dev20261213
         vllm0.24.0: []
       sdk:
         - CANN Toolkit 9.2.1 (aarch64)  # Ascend-cann_9.2.1_linux-aarch64.run
@@ -686,6 +689,10 @@ vendors:
         # Shared with the 910B row of this CANN version -- see the block comment.
         - flagcx==0.14.1+cann9.2.1
       deps_app:
+        # Same pin as the 910B row: one FlagGems-vllm build serves both, and
+        # the 0.5.0-dev plugin's FlagGems provider hard-imports it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261213
         vllm0.24.0: []
       sdk:
         - CANN Toolkit 9.2.1 (aarch64)  # Ascend-cann_9.2.1_linux-aarch64.run
