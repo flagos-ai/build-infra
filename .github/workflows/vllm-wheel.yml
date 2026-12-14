@@ -165,6 +165,7 @@ jobs:
             -e pypi_repo="${pypi_repo}" \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
             -v "/tmp/vllm-repack-${vendor}-${backend}:/work" \
+            -v "$PWD/packaging/vllm/publish-set.sh:/publish-set.sh:ro" \
             "${img}" \
             bash -euo pipefail -c '
               # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
@@ -173,10 +174,13 @@ jobs:
               /flagos/bin/pip install --quiet --index-url "${EXTRA_PYPI}" --upgrade twine pkginfo
               export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
               export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
-              /flagos/bin/twine upload \
-                --repository-url "https://resource.flagos.net/repository/${pypi_repo}/" \
-                --non-interactive \
-                /work/output/*.whl
+              # The indirect deps carry versions an earlier vllm build already
+              # published here, and Nexus refuses a second upload of an
+              # existing name (400 "cannot be updated"), so the set is
+              # uploaded file by file, skipping the ones already there with
+              # these bytes.
+              bash /publish-set.sh /work/output \
+                "https://resource.flagos.net/repository/${pypi_repo}"
             '
 
       - name: Clean up the build container and work dir
