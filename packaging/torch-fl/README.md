@@ -32,6 +32,14 @@ CI uses for that platform, referenced exactly as upstream pins it.
 
 `tsingmicro` and `bpu` carry no `pypi_lane` upstream, so they have no row.
 
+The `image` dispatch input overrides the table for one run, one platform at a
+time. The metax row needs it: its pinned CI image bakes `FLAGOS_WHEEL_LOCAL` to
+`metax3.8.0` and ships MACA 3.8.0, so it can only produce `+metax3.8.0`. The
+MACA 3.8.1.3 wheel is built in that backend's own runtime image
+(`flagos-runtime/flagos-runtime-metax-maca3.8.1.3:2.2.0`), which carries the
+3.8.1.3 SDK and leaves `FLAGOS_WHEEL_LOCAL` unset — so `setup.py` takes
+`maca3.8.1.3` from the platform table above.
+
 ## Build
 
 Inside the platform image, from the cloned branch:
