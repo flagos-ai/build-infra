@@ -669,12 +669,12 @@ wheels:
     desc_zh: 面向沐曦（MetaX）MACA 3.8.1.3 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
     desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8.1.3, exposing the unified
       flagos device.
-    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA
-      3.8.1.3 后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
-    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label comes
-      from upstream's platform table wheel_local and serves the MACA 3.8.1.3 backend
-      line. The +metax3.8.0 beside it is the other SDK's build, from upstream's CI
-      image — they are not the same SDK.
+    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA 3.8.1.3
+      后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
+    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label
+      comes from upstream's platform table wheel_local and serves the MACA 3.8.1.3
+      backend line. The +metax3.8.0 beside it is the other SDK's build, from upstream's
+      CI image — they are not the same SDK.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -704,6 +704,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.3.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flag_blas
   short_name: FlagBLAS
   versions:
@@ -714,6 +723,15 @@ wheels:
       BLAS-standard vector and matrix computation.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.3.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -743,6 +761,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.2.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flaggems_vllm
   short_name: FlagGems-vllm
   versions:
@@ -753,6 +780,15 @@ wheels:
       implementations of vLLM-scenario operators.
     notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
     notes_en: Pure-Python package, used together with vllm-plugin-fl.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.2.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
