@@ -44,6 +44,10 @@ title: "vllm0.24.0-ascend-cann9.2.1"
 
 `vllm-plugin-fl==0.3.0`
 
+## Environment
+
+- `FLAGGEMS_ASCEND_TENSORVIEW=0`
+
 ## Launch
 
 **Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.2.1:2.3.0-0.3.0`

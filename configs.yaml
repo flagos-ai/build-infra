@@ -1195,6 +1195,13 @@ vendors:
         # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
         # the package's libflagcx.so, and a local label needs an exact pin.
         - flagcx==0.14.1+maca3.10.1.11
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it. Pinned to the
+        # only build this vendor index carries, which is also what the app
+        # image installs from (flagos-pypi-metax).
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - MetaX Driver 3.100.1    # metax-driver-3.100.1-deb-x86_64.run
         - MACA SDK 3.10.1.11      # maca-sdk-3.10.1.11-deb-x86_64.tar.xz
@@ -1332,6 +1339,12 @@ vendors:
         - mkl==2024.0.0
         - numpy==1.26.4
         - flagcx==0.14.1+musa5.3.0
+      deps_app:
+        # Same reason as the other 0.32 rows: the 0.5.0-dev plugin's FlagGems
+        # provider hard-imports flaggems_vllm, and this is the only build the
+        # mthreads index carries (flagos-pypi-mthreads).
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - MUSA Toolkits 5.3.0     # musa_toolkits_5.3.0.tar.gz
         - MCCL 2.5.0              # mccl.2.5.0.PH1.tar.gz
