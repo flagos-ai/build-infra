@@ -125,6 +125,17 @@ backends:
     # CUDA_PATH (its includes/libs are resolved inline from MACA_PATH).
     cuda_path: /opt/maca/tools/cu-bridge
 
+  # Same recipe as the 3.8.1.3 row (torch 2.13 here instead of 2.10; the
+  # toolchain layout and the site-packages prefix are identical). Both metax
+  # rows must be listed: the metax vendor index is excluded from the
+  # pure-python fan-out — every row of the vendor is native — so a row that is
+  # absent leaves that backend with no installable plugin wheel at all.
+  metax-maca3.10.1.11:
+    apt: [libgflags-dev, libgoogle-glog-dev]
+    metax_mxcc: true
+    torch_prefix: /flagos/lib/python3.12/site-packages/torch
+    cuda_path: /opt/maca/tools/cu-bridge
+
   nvidia-cuda13.3:
     wire_cuda_repo: true
     cuda_nvcc: cuda-nvcc-13-3
