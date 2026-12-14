@@ -1064,8 +1064,8 @@ spelling — that is what the `configs.yaml` pins and the backend docs reference
 while the file is named after the backend.
 
 **9.2.1 is the one cp312 line, and the only one on the triton 3.6 build line.**
-Its runtime pins python 3.12 (torch 2.13.0 is cp312-only), so it needs an LLVM
-whose mlir `python_packages` are built for cp312; the `f6ded0be` tree is. The
+Its runtime pins python 3.12 (torch 2.13.0 is cp312-only), and the `f6ded0be`
+tree is the one that line builds against. The
 3.6 line also carries the patched LLVM that lets this CANN's stock
 `bishengir-opt` 2.0.0 parse the MLIR the compiler writes for pointer-cast
 kernels — the 3.5 line's wheel cannot, which is what #1929 is. The tree ships
@@ -1075,6 +1075,22 @@ tree is mirrored onto `flagtree-deps` alongside the other two: its original
 bucket answers only on a direct route that no runner's proxy settings can
 express, and `check_flagtree_contract.py` can only compare what the filestore
 holds.
+
+**The wheel stage exports `LLVM_SYSPATH` (since 2026-12-14).** The staged tree
+alone reaches the build only through `PATH`, which FlagTree never reads for its
+LLVM: with `LLVM_SYSPATH` unset, `get_thirdparty_packages()` downloads
+`llvm-<hash>-ubuntu-arm64.tar.gz` (1.32 GB) from `oaitriton.blob.core.windows.net`
+on every build — ~0.9 MB/s through the runner proxy, so ~24 minutes — and
+compiles against *that* tree, not the triton-ascend one this row documents. It
+worked for two days and then failed: the 2026-12-13 RC run truncated the stream
+on all three attempts (`tarfile.ReadError: unexpected end of data`) and the row
+went red without ever touching the staged tree. `LLVM_SYSPATH` is the whole
+contract, the same knob `nvidia-cuda` uses: upstream then skips the download
+*and* its own `version.txt` check and derives the include/library flags from it.
+The stage also compares the ref's `cmake/llvm-hash.txt` against `LLVM_HASH`
+before compiling, so a ref that moved to another LLVM fails loudly instead of
+silently building against the staged tree.
+
 `TRITON_BUILD_NPUIR=OFF`: the 3.6 line's AscendNPU-IR comes from gitcode, and
 the runners reach that host directly too.
 
