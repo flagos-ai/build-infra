@@ -704,10 +704,30 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.3.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagSparse GPU 稀疏算子包安装包，用于稀疏计算与跨平台移植。
+    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform
+      porting.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
 - name: flag_blas
   short_name: FlagBLAS
   versions:
   - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library wheel providing
+      BLAS-standard vector and matrix computation.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
     desc_en: FlagBLAS high-performance numerical operator library wheel providing
@@ -743,10 +763,30 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.2.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
+    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
+      FFT kernels at runtime.
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flaggems_vllm
   short_name: FlagGems-vllm
   versions:
   - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
+    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
+      implementations of vLLM-scenario operators.
+    notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
+    notes_en: Pure-Python package, used together with vllm-plugin-fl.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.2.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
     desc_en: FlagGems-vllm high-performance operator library wheel with optimized
