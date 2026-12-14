@@ -136,24 +136,18 @@ jobs:
 
       # Runner guard: base-image builds run on self-hosted hardware runners,
       # which can be left with a nearly-full disk by a previous job. Fail fast
-      # here rather than silently dying mid-build. (Candidate for extraction to
-      # a composite action once the runtime/app image builds share it.)
+      # here rather than silently dying mid-build.
+      #
+      # The check asks Docker where its data root is rather than reading `df .`:
+      # on the runners whose data root is its own volume (`/data/docker`,
+      # `/flagos-cim/dockerRootDir`) the checkout's filesystem is nearly empty
+      # while layers and build cache fill another disk entirely.
       - name: Check disk space
         if: ${{ !inputs.record_only }}
         shell: bash
         run: |
-          # Check free space on the working-directory filesystem — this is where
-          # the checkout, docker build context, and layer cache live.  We avoid
-          # /var/lib/docker because some runners don't have it or use a different
-          # data-root; checking . is universal.
-          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
-          FREE_GB=$((FREE_KB / 1024 / 1024))
-          echo "Free disk space: ${FREE_GB}G"
-          if [ "$FREE_GB" -lt 10 ]; then
-            echo "ERROR: insufficient disk space (${FREE_GB}G < 10G). Docker needs cleanup."
-            df -h .
-            exit 1
-          fi
+          set -euo pipefail
+          python3 scripts/check_disk_space.py --min-gb 10 --workspace-min-gb 5
 
       - name: Env + parameters
         run: |

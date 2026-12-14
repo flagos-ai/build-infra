@@ -164,22 +164,11 @@ jobs:
       - name: Check disk space
         shell: bash
         run: |
-          # Check free space on the working-directory filesystem — this is where
-          # the checkout, docker build context, and layer cache live.  We avoid
-          # /var/lib/docker because some runners don't have it or use a different
-          # data-root; checking . is universal.
-          #
           # 30 GB: this build stages the CUDA SDK, python and torch from scratch
           # (no runtime base), and holds the LLVM tarball and the two NCCL .debs
-          # in the build container while it unpacks them.
-          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
-          FREE_GB=$((FREE_KB / 1024 / 1024))
-          echo "Free disk space: ${FREE_GB}G"
-          if [ "$FREE_GB" -lt 30 ]; then
-            echo "ERROR: insufficient disk space (${FREE_GB}G < 30G). Docker needs cleanup."
-            df -h .
-            exit 1
-          fi
+          # in the build container while it unpacks them. Docker's data root is
+          # what must hold them, so that is what the check measures.
+          python3 scripts/check_disk_space.py --min-gb 30 --workspace-min-gb 5
       - name: Harbor login (push only)
         if: ${{ inputs.push }}
         env:

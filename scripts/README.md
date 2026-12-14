@@ -10,6 +10,7 @@
 | `generate_matrix.py` | 从 configs.yaml 生成 CI matrix JSON（trigger/runtime/verify 等 workflow 的矩阵源） | ✅ |
 | `runner_info.py` | `build-config.yml runners` 的唯一读取处：`labels_for()` 取 `runs-on`，`alias_for()` 取同机 ssh 别名 | ✅ |
 | `backend_enabled.py` | configs.yaml `enabled: false`（冻结后端）的唯一判定处，build 侧与状态报告共用 | — |
+| `check_disk_space.py` | 每个镜像构建 workflow 的第一步：向 `docker info` 要 data root，按它所在文件系统的空闲量判定（`--min-gb`），并报告 workspace / containerd root；替代了只在 workspace 卷上看的 `df -P .` | ✅ |
 | `build_base.py` | 构建 base 镜像（`--dry-run` / `--push`） | ✅ |
 | `build_runtime.py` | 构建 runtime 镜像（解析 configs.yaml DEPS/编译器/FlagGems 版本 → build args） | — |
 | `base_image_status.py` | 读已推送 base 镜像 revision/version OCI label，判定镜像是否过期 | — |
