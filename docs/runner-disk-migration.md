@@ -56,19 +56,20 @@ df -h /
 
 ## 构建前检查
 
-在 `imagebuild.yml` 中添加磁盘检查步骤，空间不足时快速失败，而不是沉默中断：
+所有镜像构建 workflow 的第一步都调用 `scripts/check_disk_space.py`：它问
+`docker info` 要 data root，再对 data root 所在文件系统做门槛判断，同时报告
+workspace 与 containerd root。不要改回 `df -P .`——在本仓的节点上那是**另一个
+卷**（hygon25 的 `/data/docker`、hw03 的 `/flagos-cim/dockerRootDir`），
+2026-12-13 的 flagtree RC 就是这样在 workspace 显示 148G 空闲的情况下，
+在链接阶段撞上 data root 的 `No space left on device`。
 
-```yaml
-- name: Check disk space
-  shell: bash
-  run: |
-    FREE_GB=$(df -BG . | awk 'NR==2{print $4}' | sed 's/G//')
-    echo "Free disk space: ${FREE_GB}G"
-    if [ "$FREE_GB" -lt 10 ] 2>/dev/null; then
-      echo "ERROR: insufficient disk space (${FREE_GB}G < 10G)"
-      exit 1
-    fi
+```bash
+python3 scripts/check_disk_space.py --min-gb 60 --workspace-min-gb 5
 ```
+
+`--min-gb` 是 Docker 存储的门槛（flagtree 行来自 `backends.yaml` 的
+`disk_min_gb`）；containerd root 只在 Docker 不是经典的 `overlay2` graph
+driver 时才作为硬门槛——那时层数据落在它下面，data root 的空闲量说明不了什么。
 
 ## 构建后清理
 

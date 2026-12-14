@@ -148,14 +148,7 @@ jobs:
       - name: Check disk space
         run: |
           set -euo pipefail
-          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
-          FREE_GB=$((FREE_KB / 1024 / 1024))
-          echo "Free disk space: ${FREE_GB}G (this row wants ${{ matrix.disk_min_gb }}G)"
-          if [ "$FREE_GB" -lt "${{ matrix.disk_min_gb }}" ]; then
-            echo "ERROR: insufficient disk space (${FREE_GB}G < ${{ matrix.disk_min_gb }}G). Docker needs cleanup."
-            df -h .
-            exit 1
-          fi
+          python3 scripts/check_disk_space.py --min-gb "${{ matrix.disk_min_gb }}" --workspace-min-gb 5
 
       - name: Harbor login
         # Only to pull the builder stage. A bare docker-hub ref (`ubuntu:22.04`,

@@ -245,18 +245,9 @@ jobs:
       - name: Check disk space
         shell: bash
         run: |
-          # Check free space on the working-directory filesystem — this is where
-          # the checkout, docker build context, and layer cache live.  We avoid
-          # /var/lib/docker because some runners don't have it or use a different
-          # data-root; checking . is universal.
-          FREE_KB=$(df -P . | awk 'NR==2{print $4}')
-          FREE_GB=$((FREE_KB / 1024 / 1024))
-          echo "Free disk space: ${FREE_GB}G"
-          if [ "$FREE_GB" -lt 10 ]; then
-            echo "ERROR: insufficient disk space (${FREE_GB}G < 10G). Docker needs cleanup."
-            df -h .
-            exit 1
-          fi
+          # Docker's data root, not the checkout's filesystem: the row's build
+          # image and the wheel's scratch both land there.
+          python3 scripts/check_disk_space.py --min-gb 10 --workspace-min-gb 5
       # The build runs in `builder_image`, which is the row's builder where it
       # publishes one and the runtime image otherwise — the same value
       # build-flagcx-wheel.sh reads, so this step and the build cannot disagree.
