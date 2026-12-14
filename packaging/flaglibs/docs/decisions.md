@@ -54,6 +54,23 @@ flagtree/flaggems 同纪律。CI 用 `check-trigger-author` 守门。
 （`importlib.metadata.version`），与 pyproject 单一事实源对齐（避免 pyproject
 与硬编码字符串漂移）。此为**上游仓库的改动**（各 PR），本线只消费产物。
 
+### D8. 重建用 commit SHA，不用 tag 名
+
+tag 是一个可变引用：上游可以把 release tag 重新指到别的提交。2026-09-28 那批
+`v0.3.0`（FlagSparse / FlagBLAS）与 `v0.2.0`（FlagFFT / FlagGems-vllm）现在
+都指向带 dev 版本的后续提交，按名字重建会打出 0.4.0 / 0.1.0 / 0.2.3 / 0.1.0，
+而 2.2.0 发布的是 0.3.0 / 0.3.0 / 0.2.0 / 0.2.0。D2「tag 是版本」说的仍是
+发布时 tag 指向的那棵树；重建必须用那次构建日志里 `switching to` 的 commit。
+`REF_<lib>=<sha>` 与 workflow 的 `refs` 输入都接受 SHA。那次构建实际用到的
+提交（run 36425218655 的 `switching to` 行）：
+
+| 库 | tag | 发布时的 commit |
+|---|---|---|
+| flagsparse | v0.3.0 | `0654fe1fc65d69383c84e978f4782d4ad6979cad` |
+| flag_blas | v0.3.0 | `979ebb231a7a72255cff819f552876c1175960c7` |
+| flagfft-codegen | v0.2.0 | `1b7c47a52409d288fcf531d1a547c3bef0fafbdf` |
+| flaggems_vllm | v0.2.0 | `7511b21dbc7b2332fe0e8d10d652a03e2c62cfaa` |
+
 ## 验证
 
 1. CI 构建：6 个 `*-py3-none-any.whl`。✅（run 36421841849 / 36425218655）

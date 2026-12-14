@@ -29,6 +29,8 @@
 # Selection:   FLAGLIBS="flag_attn flagsparse"   (default: all seven)
 # Output:      OUTDIR=/tmp/wheels                 (default: ./wheels)
 # Ref override: REF_flag_attn=v0.4.0 per lib       (default: build-config.yaml)
+#               a commit SHA also works — it names the tree, a tag name only
+#               names whatever the tag points at today.
 #
 # Output: $OUTDIR/<pkg>-<version>-py3-none-any.whl per library.
 set -euo pipefail
@@ -145,8 +147,15 @@ for key in $FLAGLIBS; do
     git -C "$src" fetch --quiet --tags --force origin || true
     git -C "$src" checkout --quiet "$ref"
   else
-    # Static version in pyproject: a shallow tag checkout is enough.
-    git clone --quiet --depth 1 --branch "$ref" "$repo_url" "$src"
+    # Static version in pyproject: a shallow checkout of the ref is enough.
+    # Fetch by name rather than `clone --branch` so a ref may also be a commit
+    # SHA: upstream re-points a release tag after it is published (the four
+    # v0.3.0-era tags did), and rebuilding a lost artifact needs the commit
+    # that produced it, not the name that now points elsewhere.
+    git init --quiet "$src"
+    git -C "$src" remote add origin "$repo_url"
+    git -C "$src" fetch --quiet --depth 1 origin "$ref"
+    git -C "$src" checkout --quiet FETCH_HEAD
   fi
 
   echo "   version: $(cd "$src" && git describe --tags 2>/dev/null || echo "$ref")"

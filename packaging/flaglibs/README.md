@@ -30,6 +30,11 @@ REF_flag_attn=v0.4.0 \
 bash packaging/flaglibs/build.sh
 ```
 
+`REF_<lib>` 可以给 tag，也可以给 commit SHA。重建已发布过的 wheel 时必须给
+SHA：上游会重新指向 release tag（2026-09-28 那批四个 tag 都指到了别的提交，
+见 `docs/decisions.md` D8），tag 名今天指向的树不再是当初打包的那棵。
+CI 侧用 `refs` 输入传同样的 `REF_<lib>=<ref>` 对。
+
 构建只在 CI 跑（`.github/workflows/flaglibs-wheel.yml`，manual dispatch）——
 见 `docs/decisions.md` 的自动化边界。
 

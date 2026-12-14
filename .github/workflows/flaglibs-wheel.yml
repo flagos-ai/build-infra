@@ -42,6 +42,10 @@ on:
         description: 'Nexus PyPI-hosted repo to upload to'
         type: string
         default: flagos-pypi-hosted
+      refs:
+        description: 'Per-lib <lib>=<ref> override; blank = build-config.yaml. Give a commit SHA when rebuilding a wheel whose upstream tag has moved'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -77,7 +81,16 @@ jobs:
           python-version: '3.12'
 
       - name: Build the wheels
-        run: OUTDIR="${GITHUB_WORKSPACE}/wheels" bash packaging/flaglibs/build.sh
+        env:
+          REFS: ${{ inputs.refs }}
+        run: |
+          set -euo pipefail
+          # `<lib>=<ref>` pairs -> REF_<lib>=<ref>; build.sh already reads those.
+          for pair in $REFS; do
+            lib="${pair%%=*}"
+            export "REF_${lib//-/_}=${pair#*=}"
+          done
+          OUTDIR="${GITHUB_WORKSPACE}/wheels" bash packaging/flaglibs/build.sh
 
       - name: Verify the wheels
         run: |
