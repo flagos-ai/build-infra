@@ -622,6 +622,17 @@ vendors:
       flagtree_daily: flagtree-ascend-cann9-2-1
       triton_post_install:
         - triton_ascend==3.6.0
+      env:
+        app:
+          vllm:
+            # No ascend 3.6/3.5 FlagTree build provides the TLE view surface
+            # (make_partition_view & co: triton.backends raises for them, since
+            # the ascend backend's get_language_extension() is None), and
+            # flaggems_vllm's probe reads the absence as RuntimeError, which
+            # `getattr(..., None)` does not absorb — import dies before serve.
+            # Every ascend line already runs the generic kernels (the 9.0/8.5
+            # ones never had TLE), so this only states it explicitly.
+            FLAGGEMS_ASCEND_TENSORVIEW: "0"
       deps:
         - torch==2.13.0+cpu
         - torch-npu==2.13.0
@@ -670,6 +681,11 @@ vendors:
       flagtree_daily: flagtree-ascend-cann9-2-1
       triton_post_install:
         - triton_ascend==3.6.0
+      env:
+        app:
+          vllm:
+            # Same as the 910B row of this CANN version -- see the block comment.
+            FLAGGEMS_ASCEND_TENSORVIEW: "0"
       deps:
         - torch==2.13.0+cpu
         - torch-npu==2.13.0
