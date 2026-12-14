@@ -420,9 +420,21 @@ jobs:
           # container inherits it or the twine install below resolves nothing.
           # Named without a value, so no proxy value (and no credential in it)
           # reaches an argument list, a log or an image layer.
+          #
+          # Their runner's NO_PROXY also exempts .flagos.net, and the container
+          # inherits that verbatim — so the upload goes direct to a name these
+          # nodes cannot resolve (run 49186092465: NameResolutionError on both
+          # 910C rows). The exemption is dropped only on a node that cannot
+          # resolve the public name; over the proxy it does resolve. NO_PROXY
+          # only: the proxy itself is relayed unchanged, no value named here.
+          if ! getent hosts resource.flagos.net >/dev/null; then
+            v="$(printf '%s' "${no_proxy:-${NO_PROXY:-}}" \
+              | tr ',' '\n' | grep -vxE '\.?\*?flagos\.net' | paste -sd, - || true)"
+            export NO_PROXY="${v}" no_proxy="${v}"
+          fi
           docker run --rm \
             -e NEXUS_TOKEN \
-            -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
+            -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY -e no_proxy \
             -e pypi_repo="${pypi_repo}" \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
             -v "$PWD/packaging/flagcx/dist:/wheels:ro" \
@@ -453,6 +465,13 @@ jobs:
           FLAGOS_PYPI: ${{ matrix.flagos_pypi }}
         run: |
           set -euo pipefail
+          # Same reason as the publish step, and the verify script relays this
+          # verbatim into its container.
+          if ! getent hosts resource.flagos.net >/dev/null; then
+            v="$(printf '%s' "${no_proxy:-${NO_PROXY:-}}" \
+              | tr ',' '\n' | grep -vxE '\.?\*?flagos\.net' | paste -sd, - || true)"
+            export NO_PROXY="${v}" no_proxy="${v}"
+          fi
           : "${WHEEL_PIN:?the publish step recorded no pin}"
           : "${WHEEL_SHA256:?the publish step recorded no sha256}"
           packaging/flagcx/verify/verify-flagcx-wheel.sh \
