@@ -35,7 +35,7 @@
 
 image: vllm0.32.0-metax-maca3.10.1.11
 tags:
-- tag: 2.3.0-0.5.0.dev0_g843ed1d.d20261214
+- tag: 2.3.0-0.5.0rc1_g843ed1d.d20261214
   entries:
   - date: ''
     reason: |-
@@ -43,7 +43,7 @@ tags:
         stack: torch 2.13.0+metax3.10.1.3, triton 3.6.0, FlagTree
         0.7.0+metax3.6, FlagGems 5.4.0).
       - Installs the native plugin wheel
-        `0.5.0.dev0+g843ed1d.d20261214.maca3.10.1.11` (commit 843ed1d, the
+        `0.5.0rc1+g843ed1d.d20261214.maca3.10.1.11` (commit 843ed1d, the
         vllm-plugin-FL 0.5.0-dev head): it carries `vllm_fl._C`, whose
         `weak_ref_tensor` gives vLLM's cudagraph capture a real weak reference
         instead of leaking VRAM per graph.
@@ -54,7 +54,7 @@ tags:
       - metax-maca3.10.1.11 上 vllm 0.32.0 的首次交付（FlagOS 2.3.0 stack：
         torch 2.13.0+metax3.10.1.3、triton 3.6.0、FlagTree 0.7.0+metax3.6、
         FlagGems 5.4.0）。
-      - 安装原生插件 wheel `0.5.0.dev0+g843ed1d.d20261214.maca3.10.1.11`
+      - 安装原生插件 wheel `0.5.0rc1+g843ed1d.d20261214.maca3.10.1.11`
         （vllm-plugin-FL 0.5.0-dev 分支 head 843ed1d）：其中 `vllm_fl._C` 的
         `weak_ref_tensor` 为 vLLM 的 cudagraph 捕获提供真正的弱引用，不再按图
         泄漏显存。
