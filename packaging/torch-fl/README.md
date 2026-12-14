@@ -40,6 +40,13 @@ MACA 3.8.1.3 wheel is built in that backend's own runtime image
 3.8.1.3 SDK and leaves `FLAGOS_WHEEL_LOCAL` unset — so `setup.py` takes
 `maca3.8.1.3` from the platform table above.
 
+That image also needs the row's `vendor_torch_version`: the `2.10` hook lists
+`TORCH_FL_VENDOR_TORCH_VERSION` in its `export_ci_env` call but assigns it only
+on its `/opt/vendor-libtorch` branch, while the runtime image takes the
+`/flagos` branch — and `export_ci_env` reads every listed name through
+`${!name}`, which aborts under `set -u`. The row hands in `2.10.0`, the ABI the
+hook's other branch declares and the line the image's vendor torch asserts.
+
 ## Build
 
 Inside the platform image, from the cloned branch:
