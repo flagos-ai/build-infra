@@ -132,6 +132,12 @@ jobs:
                   "image": "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl:manual-20260731-metax-dev",
                   "device": "--device /dev/mxcd --device /dev/dri --group-add video",
                   "flagcx": "0.14.1+maca3.8.1.3",
+                  # The 2.10 hook lists this in export_ci_env but assigns it
+                  # only when the image carries /opt/vendor-libtorch. The
+                  # 3.8.1.3 runtime image takes the hook's /flagos branch
+                  # instead, and export_ci_env's `${!name}` then dies under
+                  # `set -u`. This is that image's vendor torch ABI.
+                  "vendor_torch_version": "2.10.0",
               },
               "musa": {
                   "lane": "mthreads", "python": "cp310",
@@ -213,6 +219,7 @@ jobs:
           FLAGCX_VERSION: ${{ matrix.flagcx }}
           PIP_INDEX: ${{ matrix.pip_index }}
           TRUSTED_HOST: ${{ matrix.trusted_host }}
+          VENDOR_TORCH_VERSION: ${{ matrix.vendor_torch_version }}
         run: |
           set -euo pipefail
           # The container inherits the daemon's resolv.conf but not the node's
@@ -245,6 +252,9 @@ jobs:
           fi
           if [ -n "${PIP_INDEX}" ]; then
             pass_env="$pass_env -e TORCH_FL_PIP_INDEX_URL=${PIP_INDEX}"
+          fi
+          if [ -n "${VENDOR_TORCH_VERSION}" ]; then
+            pass_env="$pass_env -e TORCH_FL_VENDOR_TORCH_VERSION=${VENDOR_TORCH_VERSION}"
           fi
           docker run --rm \
             ${{ matrix.device }} \
