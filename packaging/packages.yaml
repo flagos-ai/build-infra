@@ -669,12 +669,12 @@ wheels:
     desc_zh: 面向沐曦（MetaX）MACA 3.8.1.3 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
     desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8.1.3, exposing the unified
       flagos device.
-    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA 3.8.1.3
-      后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
-    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label
-      comes from upstream's platform table wheel_local and serves the MACA 3.8.1.3
-      backend line. The +metax3.8.0 beside it is the other SDK's build, from upstream's
-      CI image — they are not the same SDK.
+    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA
+      3.8.1.3 后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
+    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label comes
+      from upstream's platform table wheel_local and serves the MACA 3.8.1.3 backend
+      line. The +metax3.8.0 beside it is the other SDK's build, from upstream's CI
+      image — they are not the same SDK.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -706,10 +706,11 @@ wheels:
     arch: any
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
-    notes: ''
-    notes_en: ''
+    desc_zh: FlagSparse GPU 稀疏算子包安装包，用于稀疏计算与跨平台移植。
+    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform
+      porting.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
     python: py3
     os: any
     arch: any
@@ -728,10 +729,11 @@ wheels:
     arch: any
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
-    notes: ''
-    notes_en: ''
+    desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library wheel providing
+      BLAS-standard vector and matrix computation.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
     python: py3
     os: any
     arch: any
@@ -763,8 +765,9 @@ wheels:
     arch: any
   - version: 0.2.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
+    desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
+    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
+      FFT kernels at runtime.
     notes: ''
     notes_en: ''
     python: py3
@@ -785,10 +788,11 @@ wheels:
     arch: any
   - version: 0.2.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
-    notes: ''
-    notes_en: ''
+    desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
+    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
+      implementations of vLLM-scenario operators.
+    notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
+    notes_en: Pure-Python package, used together with vllm-plugin-fl.
     python: py3
     os: any
     arch: any
