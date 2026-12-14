@@ -35,7 +35,7 @@
 
 image: vllm0.32.0-mthreads-musa5.3.0
 tags:
-- tag: 2.3.0-0.5.0.dev0_g843ed1d.d20261214
+- tag: 2.3.0-0.5.0rc1_g843ed1d.d20261214
   entries:
   - date: ''
     reason: |-
@@ -43,7 +43,7 @@ tags:
         stack: torch 2.13.0.post1+musa20261110, triton-musa 3.6.0, FlagTree
         0.7.0+mthreads3.6, FlagGems 5.4.0).
       - Installs the pure-Python plugin wheel
-        `0.5.0.dev0+g843ed1d.d20261214` (commit 843ed1d, the vllm-plugin-FL
+        `0.5.0rc1+g843ed1d.d20261214` (commit 843ed1d, the vllm-plugin-FL
         0.5.0-dev head). MUSA is a PrivateUse1 device, not a CUDA alias, so it
         takes the pure wheel rather than the native `vllm_fl._C` one.
       - Adds `flaggems_vllm==0.3.0.dev20261126` as an app-layer dependency: the
@@ -53,7 +53,7 @@ tags:
       - mthreads-musa5.3.0 上 vllm 0.32.0 的首次交付（FlagOS 2.3.0 stack：
         torch 2.13.0.post1+musa20261110、triton-musa 3.6.0、FlagTree
         0.7.0+mthreads3.6、FlagGems 5.4.0）。
-      - 安装 pure-Python 插件 wheel `0.5.0.dev0+g843ed1d.d20261214`
+      - 安装 pure-Python 插件 wheel `0.5.0rc1+g843ed1d.d20261214`
         （vllm-plugin-FL 0.5.0-dev 分支 head 843ed1d）。MUSA 是 PrivateUse1
         设备而非 CUDA 别名，因此取纯 Python wheel 而非原生 `vllm_fl._C` 那只。
       - 新增 app 层依赖 `flaggems_vllm==0.3.0.dev20261126`：0.5.0-dev 插件的
