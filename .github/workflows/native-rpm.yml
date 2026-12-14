@@ -569,16 +569,35 @@ jobs:
         env:
           REPOS: ${{ matrix.repos }}
           FLAGOS_YUM: ${{ needs.build.outputs.deps != '' && format('{0}/flagos-yum-{1}', env.NEXUS_REPO_BASE, matrix.suite) || '' }}
+          FLAGOS_YUM_KEY: ${{ env.NEXUS_REPO_BASE }}/apt-keys/pub/flagos-yum-public-key.asc
+          FLAGOS_YUM_KEY_FPR: BAC59D4CD29DC04EBC87DB976F459D549AF10EA3
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts/verify-elf-links.sh:/verify-elf-links.sh:ro" -e REPOS -e FLAGOS_YUM ${{ matrix.image }} bash -c '
+          docker run --rm -v "$PWD/pkg:/pkg:ro" -v "$PWD/scripts/verify-elf-links.sh:/verify-elf-links.sh:ro" -e REPOS -e FLAGOS_YUM -e FLAGOS_YUM_KEY -e FLAGOS_YUM_KEY_FPR ${{ matrix.image }} bash -c '
             set -e
             if [ -n "${REPOS:-}" ]; then
               dnf install -y -q ${REPOS}
               case " ${REPOS} " in *" epel-release "*) dnf config-manager --set-enabled crb 2>/dev/null || true ;; esac
             fi
             if [ -n "${FLAGOS_YUM:-}" ]; then
-              printf "[flagos]\nname=FlagOS\nbaseurl=%s\nenabled=1\ngpgcheck=0\n" "${FLAGOS_YUM}" > /etc/yum.repos.d/flagos.repo
+              command -v curl >/dev/null 2>&1 || dnf install -y -q curl ca-certificates > /dev/null
+              command -v gpg >/dev/null 2>&1 || dnf install -y -q gnupg2 > /dev/null
+              install -d -m 0755 /etc/pki/rpm-gpg
+              tmp_gpg=$(mktemp -d) && chmod 0700 "${tmp_gpg}"
+              curl -fsSL "${FLAGOS_YUM_KEY}" -o "${tmp_gpg}/key.asc"
+              colons=$(GNUPGHOME="${tmp_gpg}" gpg --batch --show-keys --with-colons "${tmp_gpg}/key.asc" 2>/dev/null)
+              pub_count=$(printf "%s\n" "${colons}" | grep -c "^pub:" || true)
+              [ "${pub_count}" -eq 1 ] || { echo "expected 1 primary key in ${FLAGOS_YUM_KEY}, found ${pub_count}" >&2; exit 1; }
+              got_fpr=$(printf "%s\n" "${colons}" | grep "^fpr:" | head -n 1 | cut -d: -f10)
+              [ "${got_fpr}" = "${FLAGOS_YUM_KEY_FPR}" ] || { echo "unexpected YUM key fingerprint: ${got_fpr}" >&2; exit 1; }
+              install -m 0644 "${tmp_gpg}/key.asc" /etc/pki/rpm-gpg/RPM-GPG-KEY-flagos
+              rm -rf "${tmp_gpg}"
+              if command -v rpmkeys >/dev/null 2>&1; then
+                rpmkeys --import /etc/pki/rpm-gpg/RPM-GPG-KEY-flagos
+              else
+                rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-flagos
+              fi
+              printf "[flagos]\nname=FlagOS\nbaseurl=%s\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-flagos\n" "${FLAGOS_YUM}" > /etc/yum.repos.d/flagos.repo
             fi
             dnf install -y -q --setopt=install_weak_deps=False /pkg/*.rpm
             dnf install -y -q binutils > /dev/null 2>&1 || true

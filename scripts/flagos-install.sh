@@ -32,6 +32,9 @@ BASE=${FLAGOS_REPO_BASE:-https://resource.flagos.net/repository}
 KEY_URL=${FLAGOS_KEY_URL:-$BASE/apt-keys/pub/flagos-apt-public-key.asc}
 KEY_FPR=C487A636179B0780A77E3B65CA80C6CA3E9AE441
 KEYRING=/etc/apt/keyrings/flagos.asc
+YUM_KEY_URL=${FLAGOS_YUM_KEY_URL:-$BASE/apt-keys/pub/flagos-yum-public-key.asc}
+YUM_KEY_FPR=BAC59D4CD29DC04EBC87DB976F459D549AF10EA3
+YUM_KEYRING=/etc/pki/rpm-gpg/RPM-GPG-KEY-flagos
 
 KNOWN_VENDORS='nvidia ascend ascend-910c metax amd enflame ppu thead tileir hygon hcu du mthreads musa tsingmicro tsm kunlunxin xpu klx cambricon iluvatar iluvatar-corex sunrise cpu'
 
@@ -184,19 +187,46 @@ catalog_candidates() {
   done
 }
 
-configure_deb() {
-  command -v curl >/dev/null || die "curl is required; apt-get install -y curl ca-certificates"
-  install -d -m 0755 "$(dirname "$KEYRING")"
-  tmp=$(mktemp)
-  curl -fsSL "$KEY_URL" -o "$tmp" || die "cannot fetch the repository key from $KEY_URL"
-  if command -v gpg >/dev/null; then
-    got=$(gpg --show-keys --with-colons "$tmp" | awk -F: '$1=="fpr"{print $10; exit}')
-    [ "$got" = "$KEY_FPR" ] || die "repository key fingerprint is $got, expected $KEY_FPR"
-  else
-    warn "gpg not installed; cannot check the key fingerprint (expected $KEY_FPR)"
+# Download an ASCII-armored repository public key and verify that it carries
+# exactly one OpenPGP primary key matching expected_fpr before installing it.
+fetch_verified_key() {
+  key_url=$1
+  expected_fpr=$2
+  dest_path=$3
+  if ! command -v curl >/dev/null || ! command -v gpg >/dev/null; then
+    if [ "$FAMILY" = deb ]; then
+      die "curl and gpg are required; apt-get install -y curl ca-certificates gnupg"
+    fi
+    die "curl and gpg are required; $DNF install -y curl ca-certificates gnupg2"
   fi
-  install -m 0644 "$tmp" "$KEYRING"
-  rm -f "$tmp"
+  install -d -m 0755 "$(dirname "$dest_path")"
+  tmp_dir=$(mktemp -d)
+  chmod 0700 "$tmp_dir"
+  tmp="$tmp_dir/key.asc"
+  if ! curl -fsSL "$key_url" -o "$tmp"; then
+    rm -rf "$tmp_dir"
+    die "cannot fetch the repository key from $key_url"
+  fi
+  if ! colons=$(GNUPGHOME="$tmp_dir" gpg --batch --show-keys --with-colons "$tmp" 2>/dev/null); then
+    rm -rf "$tmp_dir"
+    die "cannot parse OpenPGP repository key from $key_url"
+  fi
+  pub_count=$(printf '%s\n' "$colons" | grep -c '^pub:' || true)
+  if [ "$pub_count" -ne 1 ]; then
+    rm -rf "$tmp_dir"
+    die "expected 1 primary key in $key_url, found $pub_count"
+  fi
+  got=$(printf '%s\n' "$colons" | awk -F: '$1=="fpr"{print $10; exit}')
+  if [ "$got" != "$expected_fpr" ]; then
+    rm -rf "$tmp_dir"
+    die "repository key fingerprint is $got, expected $expected_fpr"
+  fi
+  install -m 0644 "$tmp" "$dest_path"
+  rm -rf "$tmp_dir"
+}
+
+configure_deb() {
+  fetch_verified_key "$KEY_URL" "$KEY_FPR" "$KEYRING"
   printf 'deb [signed-by=%s] %s/flagos-apt-%s %s main\n' \
     "$KEYRING" "$BASE" "$SUITE" "$CODENAME" > /etc/apt/sources.list.d/flagos.list
   say "configured /etc/apt/sources.list.d/flagos.list (signed-by $KEYRING)"
@@ -204,15 +234,21 @@ configure_deb() {
 }
 
 configure_rpm() {
+  fetch_verified_key "$YUM_KEY_URL" "$YUM_KEY_FPR" "$YUM_KEYRING"
+  if command -v rpmkeys >/dev/null; then
+    rpmkeys --import "$YUM_KEYRING"
+  elif command -v rpm >/dev/null; then
+    rpm --import "$YUM_KEYRING"
+  fi
   cat > /etc/yum.repos.d/flagos.repo <<EOF
 [flagos]
 name=FlagOS ($SUITE)
 baseurl=$BASE/flagos-yum-$SUITE
 enabled=1
-gpgcheck=0
+gpgcheck=1
+gpgkey=file://$YUM_KEYRING
 EOF
-  say "configured /etc/yum.repos.d/flagos.repo"
-  warn "the yum repositories are not signed yet (build-infra#1424), so this repository is configured with gpgcheck=0"
+  say "configured /etc/yum.repos.d/flagos.repo (gpgcheck=1, key $YUM_KEYRING)"
 }
 
 repo_has() {
@@ -330,12 +366,25 @@ apt-get update && apt-get install -y <package>
 EOF
   else
     cat <<EOF
+install -d -m 0755 $(dirname "$YUM_KEYRING")
+tmp_dir=\$(mktemp -d) && chmod 0700 "\$tmp_dir"
+curl -fsSL $YUM_KEY_URL -o "\$tmp_dir/key.asc"
+if [ "\$(GNUPGHOME="\$tmp_dir" gpg --batch --show-keys --with-colons "\$tmp_dir/key.asc" | awk -F: '\$1=="pub"{c++} \$1=="fpr"&&!f{f=\$10} END{if(c==1)print f}')" = $YUM_KEY_FPR ]; then
+  install -m 0644 "\$tmp_dir/key.asc" $YUM_KEYRING
+  rpmkeys --import $YUM_KEYRING
+  rm -rf "\$tmp_dir"
+else
+  rm -rf "\$tmp_dir"
+  echo "error: unexpected FlagOS YUM key fingerprint" >&2
+  false
+fi
 cat > /etc/yum.repos.d/flagos.repo <<'REPO'
 [flagos]
 name=FlagOS ($SUITE)
 baseurl=$BASE/flagos-yum-$SUITE
 enabled=1
-gpgcheck=0
+gpgcheck=1
+gpgkey=file://$YUM_KEYRING
 REPO
 dnf install -y <package>
 EOF
