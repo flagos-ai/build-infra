@@ -44,7 +44,22 @@ python3 -m venv "$workdir/venv"
 py="$workdir/venv/bin/python"
 
 echo ">>> cloning FlagGems @ ${FLAGGEMS_REF} (with tags, for setuptools_scm)"
-git clone --quiet "$FLAGGEMS_REPO" "$src"
+# A full-history clone of this repo is ~570 MB and takes minutes over the
+# runners' proxy, and on the self-hosted nodes it sometimes dies mid-pack
+# (`GnuTLS recv error (-110)`). Only the tags are needed to derive the version,
+# so clone blobless (blobs come on checkout) over HTTP/1.1, and retry — the
+# same mitigations as the transformer-engine clone.
+for i in 1 2 3 4 5; do
+  rm -rf "$src"
+  if git -c http.version=HTTP/1.1 clone --quiet --filter=blob:none \
+       "$FLAGGEMS_REPO" "$src"; then
+    git -C "$src" config http.version HTTP/1.1
+    break
+  fi
+  echo ">>> clone attempt $i failed, retrying in 5s..." >&2
+  sleep 5
+done
+test -d "$src/.git" || { echo "ERROR: clone of $FLAGGEMS_REPO failed" >&2; exit 1; }
 git -C "$src" fetch --quiet --tags --force origin || true
 git -C "$src" checkout --quiet "$FLAGGEMS_REF"
 
