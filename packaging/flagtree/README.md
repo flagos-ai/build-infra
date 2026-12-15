@@ -22,7 +22,7 @@ wheel is self-owned and reproducible — and an A/B baseline against the vendor'
 The `nvidia-cuda` / `amd` / `metax` / `sunrise` / `iluvatar` / `enflame` /
 `mthreads` / `kunlunxin` / `evas` builders start from a plain Ubuntu 22.04
 (old glibc: the resulting `libtriton.so` must load on 22.04 nodes).
-The `ascend-cann9.0.0` / `ascend-cann9.2.1` / `ascend-cann8.5.0` set's builder
+The `ascend-cann9.0.0` / `ascend-cann9.2.1` set's builder
 stage instead starts from **the backend's runtime image**, because FlagTree's
 Ascend build needs CANN on the build machine — see the section below.
 `ppu` is a plain Ubuntu **24.04**: its vendor wheel is a 24.04 build already, so
@@ -46,7 +46,6 @@ there is no older floor to buy (see its section).
 | `evas`       | FlagTree for EVAS E200, builder + wheel | Ubuntu 22.04 (glibc 2.35, cp310) |
 | `ascend-cann9.0.0` | FlagTree for Ascend, CANN 9.0.0 (aarch64 / cp311), builder + wheel | `flagos-runtime-ascend-cann9.0.0` |
 | `ascend-cann9.2.1` | FlagTree for Ascend, CANN 9.2.1 (aarch64 / cp312), builder + wheel | `flagos-runtime-ascend-cann9.2.1` |
-| `ascend-cann8.5.0` | FlagTree for Ascend, CANN 8.5.0 (aarch64 / cp311), builder + wheel | `flagos-runtime-ascend-cann8.5.0` |
 
 The `metax` builder was written because MetaX's own wheel
 (`flagtree==0.6.1+metax3.6` on the host index) is built on Ubuntu 24.04 and links
@@ -1026,7 +1025,7 @@ Release build). The script reproduces its sound half — install outside the
 checkout, assert the backend registers, lower a TTIR module to linalg/memref —
 and adds the `Source-Commit` carrier and version checks.
 
-## Ascend builders (`ascend-cann9.0.0` / `ascend-cann9.2.1` / `ascend-cann8.5.0`)
+## Ascend builders (`ascend-cann9.0.0` / `ascend-cann9.2.1`)
 
 The Ascend lines differ from the builders above in one structural way: **their
 builder stage's cold base is the backend's own runtime image**, not a plain
@@ -1040,12 +1039,12 @@ FlagTree's Ascend build reads the CANN version *on the build machine* and uses i
 to select the AscendNPU-IR branch/commit (`python/setup_tools/utils/ascend.py`,
 `ASCEND_NPU_IR_PINS`); AscendNPU-IR is then compiled from source into the build
 and the Ascend plugin links CANN's BiShengIR dialects. Building on
-`flagos-runtime-ascend-cann{9.0.0,9.2.1,8.5.0}` makes that pairing automatic —
+`flagos-runtime-ascend-cann{9.0.0,9.2.1}` makes that pairing automatic —
 the pin follows the CANN the wheel will actually run against — and the image is
 already a complete toolchain for the build (a 3.11 or 3.12 venv with
 pip/ninja/pybind11, gcc/make/cmake/binutils, git/curl/tar, torch + torch_npu).
-The `9.0.0` and `8.5.0` stages therefore add no apt step; `9.2.1` adds exactly
-one (`libzstd-dev`, see the table's note below). Same rule as the Megatron wheel
+The `9.0.0` stage therefore adds no apt step; `9.2.1` adds exactly one
+(`libzstd-dev`, see the table's note below). Same rule as the Megatron wheel
 builder: build env == delivery env.
 
 **Two stages, one file**, the shape the other four have. `--target builder` is
@@ -1063,28 +1062,25 @@ Manifest digests, as the registry reported them on push:
 ```
 flagos-dev/flagtree-builder-ascend-cann9.0.0:2.3.0  sha256:c8ec13f3b309902bbfddcbc02929e93b81d9de863da325af033d8f5cfe7a006c
 flagos-dev/flagtree-builder-ascend-cann9.2.1:2.3.0  sha256:0ff5feb379c4b01271f76346890e20f36e6d1e69e75aa5c97395c30afc0f4f75
-flagos-dev/flagtree-builder-ascend-cann8.5.0:2.3.0  sha256:26398afb000b13ec24e9418b5722deafcb1ada244dc31d29906be7ac59efe6fa
 ```
 
 The push step then reads each ref back and compares the served image against the
 local one, so what a wheel line pulls is the image this repo built.
 
-| | `ascend-cann9.0.0` | `ascend-cann9.2.1` | `ascend-cann8.5.0` |
-|---|---|---|---|
-| Base image | `flagos-runtime-ascend-cann9.0.0:{version}` | `flagos-runtime-ascend-cann9.2.1:{version}` | `flagos-runtime-ascend-cann8.5.0:{version}` |
-| Interpreter | py3.11 (`cp311`) | py3.12 (`cp312`) | py3.11 (`cp311`) |
-| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `de535dd8` on the 3.6 line (build dir = repo root) | `triton_v3.2.x` (build dir = `python/`) |
-| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-f6ded0be-4ca23101-ubuntu-arm64` | `llvm-a66376b0-…-compat_v0.3.0` (python311) |
-| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | none (the 3.6 line provisions its own) | `build-deps-triton_3.2.x-linux-aarch64` |
-| Wheel version | `0.7.0+ascend3.5` | `0.7.0+ascend3.6` | `0.6.0+ascend3.2` |
+| | `ascend-cann9.0.0` | `ascend-cann9.2.1` |
+|---|---|---|
+| Base image | `flagos-runtime-ascend-cann9.0.0:{version}` | `flagos-runtime-ascend-cann9.2.1:{version}` |
+| Interpreter | py3.11 (`cp311`) | py3.12 (`cp312`) |
+| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `de535dd8` on the 3.6 line (build dir = repo root) |
+| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-f6ded0be-4ca23101-ubuntu-arm64` |
+| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | none (the 3.6 line provisions its own) |
+| Wheel version | `0.7.0+ascend3.5` | `0.7.0+ascend3.6` |
 
 The default ref is a **vendor release branch, not `main`**: each CANN line
-tracks its own (3.5 for CANN 9.0.0, 3.6 for CANN 9.2.1, 3.2 for CANN 8.5.0) and
-none follows upstream's tip, which is what the layout note in the table reflects
-— 3.5 keeps `setup.py` at the repo root, 3.2 keeps it in `python/`. The wheel's
-version label keeps the vendor's `+ascend3.5` / `+ascend3.6` / `+ascend3.2`
-spelling — that is what the `configs.yaml` pins and the backend docs reference —
-while the file is named after the backend.
+tracks its own (3.5 for CANN 9.0.0, 3.6 for CANN 9.2.1) and none follows
+upstream's tip. The wheel's version label keeps the vendor's `+ascend3.5` /
+`+ascend3.6` spelling — that is what the `configs.yaml` pins and the backend
+docs reference — while the file is named after the backend.
 
 **9.2.1 is the one cp312 line, and the only one on the triton 3.6 build line.**
 Its runtime pins python 3.12 (torch 2.13.0 is cp312-only), and the `f6ded0be`
@@ -1157,13 +1153,12 @@ Notes that apply only here:
   relies on.
 - **The prebuilt LLVM bundles are newer than the source they compile.** Each
   builder carries a `TRITON_APPEND_CMAKE_ARGS` workaround for a hard error that
-  comes from the bundle rather than from flagtree: 3.2's clang 21 fires
-  `-Wdangling-assignment-gsl` on the bundle's own MLIR headers, and 3.5's FlagPrism
+  comes from the bundle rather than from flagtree: 3.5's FlagPrism
   does not compile without `<cstdint>`. See the Containerfiles for the specifics.
 - One wheel serves both 910B and 910C per CANN version: only the ops package
   differs between the chips, and the AscendNPU-IR pin depends on the toolkit
   version alone — matching the vendor, which ships a single `+ascend3.5` /
-  `+ascend3.2` wheel.
+  `+ascend3.6` wheel.
 - The wheel version is **ours**, not the vendor's release label: it says which
   FlagTree line the wheel came from. A release publishes the clean version (no
   date), which is what `configs.yaml`'s `==` pin selects; the daily line carries
@@ -1189,8 +1184,8 @@ Notes that apply only here:
   `open` follows symlinks on its own.
 - Both builders share `verify_ascend_wheel.py`, COPYed into the build rather than
   a heredoc: the CANN nodes still run Docker's legacy builder.
-- Build cost on the CANN nodes: ~26 min for `ascend-cann9.0.0` and ~14 min for
-  `ascend-cann8.5.0`, most of it compiling AscendNPU-IR and triton at `MAX_JOBS=32`.
+- Build cost on the CANN nodes: ~26 min per backend, most of it compiling
+  AscendNPU-IR and triton at `MAX_JOBS=32`.
   The github clone is the variable part — when it retries, the run is that much
   longer, whatever the egress was doing.
 - `upload=true` works from the CANN nodes (exercised 2026-09-17: both wheels are in
@@ -1199,7 +1194,7 @@ Notes that apply only here:
   pkginfo` fallback is the branch that actually runs there.
 - **Both rows are on the daily line, each tracking its own branch.** The daily
   does not build upstream's `main` here: ascend has not moved to triton 3.6, so
-  the 3.5 and 3.2 lines are where this backend's fixes land, and each `daily:`
+  the 3.5 line is where this backend's fixes land, and each `daily:`
   row names its branch as `ref`. That is the same shape as every other backend's
   row — what differs is only that the ref is a vendor line rather than `main`.
   A date-stamped wheel of a branch that did not move is still a wheel of a new
@@ -1391,7 +1386,7 @@ Three knobs per backend, all in `packaging/flagtree/backends.yaml`'s `daily:`
 block: `version_base` (the release this daily leads — move it when `configs.yaml`
 moves on), `dist_name` (names the wheel) and `ref` (the FlagTree line that row
 tracks — upstream's `main` everywhere but the ascend pair, which tracks its own
-`triton_v3.5.x` / `triton_v3.2.x`). `ref` is declared rather than taken from the
+`triton_v3.5.x` (9.0.0) and the 3.6 line (9.2.1)). `ref` is declared rather than taken from the
 Containerfile's own default, which is the vendor release a local build
 reproduces. `wheel_tag` is the interpreter and platform the wheel wears: `cp312`
 on the deadsnakes stages, `cp310` on sunrise (its 22.04 system python) and
@@ -1486,8 +1481,7 @@ flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
   `release/v0.8.0-triton3.6` like most of the lane; 9.0.0 is on
   `release/v0.8.0-triton3.5`, because the 3.5 line is where its fixes land and
   upstream cut that cycle's branch from it. Their wheel tags stay `cp311` /
-  `aarch64` as on the daily. 8.5.0 is not on the line: its 3.2 line has no 0.8.0
-  branch. `base_image: runtime` is no obstacle — those rows publish a builder
+  `aarch64` as on the daily. `base_image: runtime` is no obstacle — those rows publish a builder
   stage like every other row, and the rc line pulls the same one the daily does.
 
 Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.

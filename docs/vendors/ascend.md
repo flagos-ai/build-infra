@@ -1,9 +1,20 @@
 # ascend（昇腾）
 
-backend key：`ascend-cann8.5.0` / `ascend-cann9.0.0`（910B）以及各自的
-`ascend-cann8.5.0-910c` / `ascend-cann9.0.0-910c`（910C），外加 910B 的
-`ascend-cann9.2.1`。全部 aarch64；除 9.2.1 外都是 python 3.11 + wheel tag
-`cp311-cp311-linux_aarch64`，**9.2.1 是 python 3.12（`cp312`）**。
+backend key：`ascend-cann9.0.0`（910B）及其 `ascend-cann9.0.0-910c`（910C），
+外加 910B 的 `ascend-cann9.2.1` 与 910C 的 `ascend-cann9.2.1-910c`。全部 aarch64；
+9.0.0 是 python 3.11 + wheel tag `cp311-cp311-linux_aarch64`，**9.2.1 是 python
+3.12（`cp312`）**。
+
+## CANN 8.5.0 已退役（2026-12-15）
+
+- CANN 8.5.0 的两个后端（`ascend-cann8.5.0` / `ascend-cann8.5.0-910c`）整体从
+  `configs.yaml` 移除。它是家族里最旧的一条线（torch 2.9 + triton-ascend 3.2 +
+  flagtree 0.6.0+ascend3.2），退役后 910B 由 `ascend-cann9.0.0` / `ascend-cann9.2.1`
+  承载，910C 由 `ascend-cann9.0.0-910c` / `ascend-cann9.2.1-910c` 承载。
+  base Containerfile、三个层的 changelog 与 configs 行都在 `attic/`，已推的镜像
+  与 `flagos-pypi-ascend` 上的 `0.14.1+cann8.5.0*` wheel 仍可拉取。
+- hw26（`cann850` / `910b`）随之从 runner 覆盖表移除；910B 线现在由 hw25
+  （`cann900`）与 hw03（`cann921`）承载。
 
 ## 平台与设备
 
@@ -14,8 +25,8 @@ backend key：`ascend-cann8.5.0` / `ascend-cann9.0.0`（910B）以及各自的
   完整 die 对**（任何一对都行），单 die / 半板报 `-9005`，无 davinci 报 `-8005`，
   设备被占用报 `-8020`。
 - **910C 是独立后端，不是 910B 的 tag 后缀**：只有 ops 包按芯片拆（token `910b` vs `A3`），
-  但 CANN / flagtree / torch / flag_gems 在各条线之间都不同，**四条线（910B-8.5.0 /
-  910B-9.0.0 / 910B-9.2.1 / 910C 对）的结论不得互相套用**；跨变体差异多数源于 flagtree 版本。
+  但 CANN / flagtree / torch / flag_gems 在各条线之间都不同，**每条线（910B 的 9.0.0 /
+  9.2.1 与 910C 对）的结论不得互相套用**；跨变体差异多数源于 flagtree 版本。
 - **910C 节点上容器 toolkit 已不再映射 davinci die**：非 privileged 启动
   `torch.npu.device_count()=0`（drvRetCode 87 / aclInit 507899），**`--privileged` 必需**；
   910B 上加它不回退。

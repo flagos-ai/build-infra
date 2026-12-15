@@ -45,8 +45,6 @@ registry:
 # the daemon's resolv.conf but not its /etc/hosts.
 nexus_overrides:
   # The 910c runners cannot reach resource.flagos.net.
-  ascend-cann8.5.0-910c:
-    host: http://resource-inner.flagos.net:20800
   ascend-cann9.0.0-910c:
     host: http://resource-inner.flagos.net:20800
   ascend-cann9.2.1-910c:
@@ -68,15 +66,9 @@ runners:
     amd-rocm7.2.4:
       labels: [self-hosted, amd]
       alias: amd
-    ascend-cann8.5.0:
-      labels: [self-hosted, cann850, 910b]
-      alias: hw26
     ascend-cann9.0.0:
       labels: [self-hosted, cann900, 910b]
       alias: hw25
-    ascend-cann8.5.0-910c:
-      labels: [self-hosted, cann850, 910c]
-      alias: hw114
     ascend-cann9.0.0-910c:
       labels: [self-hosted, cann900, 910c]
       alias: hw115

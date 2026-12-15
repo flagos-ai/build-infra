@@ -194,7 +194,7 @@ build workflows (checked by `authorize` in each workflow).
 ### Runners
 
 All self-hosted: default is `[self-hosted, h20]` (x86_64).
-Ascend backends override to aarch64 CANN nodes (`cann850` / `cann9`). Each `runners.overrides` row in
+Ascend backends override to aarch64 CANN nodes (`cann900` / `cann921`). Each `runners.overrides` row in
 `build-config.yml` carries two fields — `labels` (the `runs-on` array) and `alias` (the same machine's
 ssh alias) — read only through `scripts/runner_info.py`.
 

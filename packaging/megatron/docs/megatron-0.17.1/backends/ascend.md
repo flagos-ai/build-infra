@@ -1,5 +1,8 @@
 # Megatron-LM-FL ascend E2E 验证记录
 
+> CANN 8.5.0（`ascend-cann8.5.0` / `ascend-cann8.5.0-910c`）已于 2026-12-15 退役；
+> 文中涉及它的环境与实测结果是当时的历史记录，不是现役后端。
+
 验证在 910B4（aarch64，CANN 9.0.0）上进行，单卡
 （ASCEND_VISIBLE_DEVICES=0），runtime 镜像
 `flagos-runtime-ascend-cann9.0.0`，Python 3.11，torch 2.10.0+cpu +

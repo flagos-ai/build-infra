@@ -12,15 +12,6 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.6.0+ascend3.2
-    pypi_index: flagos-pypi-ascend
-    desc_zh: 面向昇腾（Ascend）的 FlagTree 编译器安装包，基于 Triton 3.2。
-    desc_en: FlagTree compiler wheel for Ascend, built against Triton 3.2.
-    notes: 适用于 CANN 8.5.0 环境。
-    notes_en: For CANN 8.5.0 environments.
-    python: cp311
-    os: linux
-    arch: linux_aarch64
   - version: 0.7.0+ascend3.5
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）的 FlagTree 编译器安装包，基于 Triton 3.5。
@@ -193,24 +184,6 @@ wheels:
 - name: flagcx
   short_name: FlagCX
   versions:
-  - version: 0.14.1+cann8.5.0.910c
-    pypi_index: flagos-pypi-ascend
-    desc_zh: 面向昇腾（Ascend）910C CANN 8.5.0 的 FlagCX 集合通信安装包。
-    desc_en: FlagCX collective-communication wheel for Ascend 910C CANN 8.5.0.
-    notes: ''
-    notes_en: ''
-    python: cp311
-    os: linux
-    arch: linux_aarch64
-  - version: 0.14.1+cann8.5.0
-    pypi_index: flagos-pypi-ascend
-    desc_zh: 面向昇腾（Ascend）CANN 8.5.0 的 FlagCX 集合通信安装包。
-    desc_en: FlagCX collective-communication wheel for Ascend CANN 8.5.0.
-    notes: ''
-    notes_en: ''
-    python: cp311
-    os: linux
-    arch: linux_aarch64
   - version: 0.14.1+cann9.0.0.910c
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）910C CANN 9.0.0 的 FlagCX 集合通信安装包。

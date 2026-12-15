@@ -33,7 +33,6 @@ scenarios:
     label: "0.5.18"
     verification:
       nvidia-cuda13.3:       {T: "⬜", F: "⬜"}
-      ascend-cann8.5.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
       cambricon-neuware4.7.2: {T: "✅", F: "—"}
       enflame-tops1.9.10:    {T: "✅", F: "✅"}
@@ -57,12 +56,6 @@ backends:
   nvidia-cuda13.3:
     deps_app: true
     launch_docs: false
-  ascend-cann8.5.0:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.1.2-0.1.dev1_g0f98ddc20"
-    prs:
-      - https://github.com/flagos-ai/sglang-plugin-FL/pull/84
   ascend-cann9.0.0:
     deps_app: true
     launch_docs: true

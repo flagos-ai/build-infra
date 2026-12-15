@@ -35,10 +35,10 @@
 #
 # TOOLKIT_PRODUCT is stated rather than derived for the same reason OPS_PRODUCT
 # is: CANN renamed the toolkit bundle between the versions this family spans.
-# 8.5.0 ships `Ascend-cann-toolkit_<ver>_…run`; from 9.0.0 the toolkit also
-# arrives inside `Ascend-cann_<ver>_…run`; and by 9.2.1 the `-toolkit` spelling
-# is gone (that file 404s), so the token between `Ascend-` and the version is the
-# rename itself. PYTHON_VERSION is per-row because the wheel is a cp3X extension
+# 9.0.0 answers to both `Ascend-cann-toolkit_<ver>_…run` and
+# `Ascend-cann_<ver>_…run` (the toolkit inside it); on 9.2.1 the `-toolkit`
+# spelling is gone (that file 404s), so the token between `Ascend-` and the
+# version is the rename itself. PYTHON_VERSION is per-row because the wheel is a cp3X extension
 # and has to match the interpreter the row's runtime image runs: 3.11 through
 # 9.0.0, 3.12 from 9.2.1. Both come from deadsnakes on jammy.
 
@@ -91,7 +91,7 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # The CANN toolkit, one installer per row. The filename's middle token is the
-# row's toolkit_product (8.5.0: cann-toolkit; 9.2.1: cann, the bundle that ships
+# row's toolkit_product (9.0.0: cann-toolkit; 9.2.1: cann, the bundle that ships
 # the toolkit inside it). The toolkit alone does not ship hccl: the next step
 # installs the chip ops package, which is what provides libhccl.so, the
 # canonical <hccl/hccl.h> and the arch-rooted lib64/devlib/include links —
@@ -151,7 +151,7 @@ RUN env | LC_ALL=C sort > /tmp/_v_before && \
 # pins torch exactly (Requires-Dist: torch==<ver>), and PEP 440's == ignores the
 # local part, so torch==<ver>+cpu satisfies it — the same joint install the
 # runtime's deps list makes. cann-shmem rides along only where the row's deps
-# list carries it (9.0.0 and 9.2.1; the 8.5.0 rows have no such token).
+# list carries it (9.0.0 and 9.2.1).
 ENV VIRTUAL_ENV=/flagos \
     PATH="/flagos/bin:${PATH}"
 RUN set -eux; \

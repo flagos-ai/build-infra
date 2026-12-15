@@ -44,8 +44,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 厂商 | 后端 | 强化学习(T) | 强化学习(F) |
 |---|---|---|---|
 | 英伟达 | CUDA 13.3 | ⬜ | ⬜ |
-| 昇腾 | CANN 8.5.0 | ⬜ | ⬜ |
-| 昇腾 | CANN 8.5.0-910c | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ |
 | 寒武纪 | NEUWARE 4.7.2 | ⬜ | ⬜ |
@@ -76,8 +74,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 厂商 | 后端 | 训练(T) | 训练(F) | 后训练(T) | 后训练(F) | 推理(T) | 推理(F) |
 |---|---|---|---|---|---|---|---|
 | 英伟达 | CUDA 13.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0-910c | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 寒武纪 | NEUWARE 4.7.2 | ✅ | — | ✅ | — | ✅ | — |
@@ -99,8 +95,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 厂商 | 后端 | 训练(T) | 训练(F) | 后训练(T) | 后训练(F) | 推理(T) | 推理(F) |
 |---|---|---|---|---|---|---|---|
 | 英伟达 | CUDA 13.3 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 昇腾 | CANN 8.5.0 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 昇腾 | CANN 8.5.0-910c | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 寒武纪 | NEUWARE 4.7.2 | ⬜ | — | ⬜ | — | ⬜ | — |
@@ -120,12 +114,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/119 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_rl0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 昇腾 | CANN 8.5.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
-| 昇腾 | CANN 8.5.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
-| 昇腾 | CANN 8.5.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/124 | 已合并 |
-| 昇腾 | CANN 8.5.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1025 | 已合并 |
-| 昇腾 | CANN 8.5.0-910c | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
-| 昇腾 | CANN 8.5.0-910c | megatron_rl0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/124 | 已合并 |
@@ -196,8 +184,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ✅ | ✅ | — |
@@ -235,8 +221,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
 | CUDA 13.3 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
-| CANN 8.5.0 | ✅ | ✅ | ✅ | RL 未实测；NPU 平台自带 paged attention 并关闭 flash-attn 门控（#188 后分派按能力查询，NPU 行为不变） |
-| CANN 8.5.0-910c | ✅ | ✅ | ✅ | RL E2E 已在 910C 上跑通（hw114，TRAIN_RL_EXIT=0，GRPO 全链 rollout→训练步 2 轮）；CANN paged attention 路径实测可用，无需容器侧补丁 |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | RL 未实测；NPU 平台自带 paged attention 并关闭 flash-attn 门控（#188 后分派按能力查询，NPU 行为不变） |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | RL E2E 已在 910C 上跑通（hw115，TRAIN_RL_EXIT=0，GRPO 全链 rollout→训练步 2 轮）；CANN paged attention 路径实测可用，无需容器侧补丁 |
 | NEUWARE 4.7.2 | ✅ | ✅ | ✅ | RL 未实测；阻塞同 #188（paged 分派写死 npu，非 NPU 平台到不了自带 paged 实现），wheel 未带该修复 |
@@ -274,8 +258,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
 | CUDA 13.3 | ✅ | ✅ | ✅ | 0.18.2 成功配方（2026-09-26 on-node）：F/T 双路径设 FLAGCX_BITCODE_PATH=/opt/flagtree/triton/backends/nvidia/lib/libflagcx_device.bc （flagtree 自带 .bc）后 E2E 通过，loss 1.087099E+01 与 cuda12.8 逐位一致。env 已固化 configs.yaml env.runtime，runtime+app 镜像 rebuild 后默认可用；现推 2.2.0-0.3.0 未含 env，F 路径需显式注入，T 路径无此问题 |
-| CANN 8.5.0 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ⬜ | ⬜ | wheel(v0.3.0) platform_register 无 MLU 登记，device_count=0 致 pp group 未初始化；CI+on-node 均失败。MLU 平台（#125/#188/#190）只进了 release/0.2，v0.3.0 / 0.3.0-rc2 / main 均无此文件， MLF 也无在途移植 PR；按 release/0.2 重建 0.18.2 wheel 后重启本线 |

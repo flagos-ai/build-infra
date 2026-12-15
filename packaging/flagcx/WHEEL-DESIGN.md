@@ -103,17 +103,17 @@ step would add), so its verification is the torch import (see
 arm64: its vendor torch is `torch==<ver>+cpu` plus the `torch-npu` bridge, so `import torch` is
 pure-CPU and the SDK-floor proof is `import torch_npu`, which dlopens the CANN toolkit libs. One
 recipe (`Containerfile.builder-ascend`) serves the family because flagcx links only
-`-ltorch_npu -lascendcl -lhccl`; the two 8.5.0 rows are off the wheel channel until the
-adaptor stops calling APIs that SDK lacks. The toolkit alone does not ship those link-time presences —
+`-ltorch_npu -lascendcl -lhccl`. The toolkit alone does not ship those link-time presences —
 `libhccl.so` and the canonical `<hccl/hccl.h>` come in the chip ops package, which also wires the
 arch-rooted `lib64/devlib/include` links — so the recipe installs toolkit **plus** the ops package
 (no nnal/ATB: the import never reaches it), and the 910b/910c split reaches the builder as the ops
 installer's chip token (`builder.ops_product`, 910b vs A3). Two rows of one CANN version still
 build the same wheel bytes, since the wheel links the sonames only, never the ops binaries. Four
 inputs differ across rows: `sdk_version`, `toolkit_product` and `ops_product`, which together spell
-the two installer filenames — the toolkit's own name changed (`Ascend-cann-toolkit_<ver>_…run` on
-8.5.0, `Ascend-cann_<ver>_…run` from 9.0.0 with the toolkit inside and no separate `-toolkit` file),
-so that token is stated per row like the chip token is — and `python_version`, the row's own:
+the two installer filenames — 9.0.0 answers to both `Ascend-cann-toolkit_<ver>_…run` and
+`Ascend-cann_<ver>_…run`, and on 9.2.1 only the latter resolves, the toolkit bundled inside and no
+separate `-toolkit` file — so that token is stated per row like the chip token is — and
+`python_version`, the row's own:
 3.11 through 9.0.0, 3.12 on 9.2.1, because the wheel is a `cp3X` extension and the tag has to
 match the runtime image it is delivered to. sunrise is the same
 shape back on amd64, python 3.10 from jammy itself, torch `2.11.0+cpu` plus the `torch-ptpu` bridge:
@@ -394,7 +394,7 @@ built.
 - **Whether Nexus, or whatever fronts it, decodes a literal `+` in a filename to a space.** Private
   registry, so the public PyPI rule does not bind it — but it has to be observed.
 - **The runtime layer, if a wheel's `.so` is ever asked to cross a vendor's SDKs.** Whether one
-  SDK's `.so` loads against another's vendor library (e.g. CANN 8.5.0 vs 9.0.0's `libhccl.so`) is a
+  SDK's `.so` loads against another's vendor library (e.g. CANN 9.0.0 vs 9.2.1's `libhccl.so`) is a
   per-vendor ABI claim that field inspection cannot answer, and it is not assumed safe. Establishing
   it for a vendor is what would let that vendor's wheel count drop; nothing here depends on it,
   because one wheel per backend routes around the question entirely.

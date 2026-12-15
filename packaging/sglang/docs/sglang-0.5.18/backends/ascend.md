@@ -1,4 +1,7 @@
-# sglang 0.5.18 — Ascend CANN 9.0.0 / CANN 8.5.0 验证记录
+# sglang 0.5.18 — Ascend CANN 9.0.0 / CANN 8.5.0 验证记录（后者已退役）
+
+> CANN 8.5.0（`ascend-cann8.5.0` / `ascend-cann8.5.0-910c`）已于 2026-12-15 退役；
+> 文中涉及它的环境与实测结果是当时的历史记录，不是现役后端。
 
 > **零 sgl_kernel_npu 路线实证**（用户定案：全后端统一 flag_gems 算子库，不构建
 > 原生 sgl_kernel_npu）。E2E 揭示 shim `_Dummy` 对**真调用点**会崩

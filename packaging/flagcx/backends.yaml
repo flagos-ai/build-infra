@@ -152,10 +152,9 @@
 #   builder.toolkit_product
 #                 the Ascend toolkit bundle's middle token, ascend only. CANN
 #                 changed the filename across the versions this family spans:
-#                 8.5.0 ships `Ascend-cann-toolkit_<ver>_linux-aarch64.run`,
-#                 9.0.0 answers to both that and `Ascend-cann_<ver>_…run`, and
-#                 on 9.2.1 the -toolkit spelling 404s — `Ascend-cann_<ver>_…run`
-#                 is the only one. Stated rather than derived from sdk_version
+#                 9.0.0 answers to both `Ascend-cann-toolkit_<ver>_linux-aarch64.run`
+#                 and `Ascend-cann_<ver>_…run`, while on 9.2.1 the -toolkit
+#                 spelling 404s — `Ascend-cann_<ver>_…run` is the only one. Stated rather than derived from sdk_version
 #                 for the same reason as ops_product: the rename is the fact,
 #                 and a derivation would have to encode which versions answer
 #                 to which spelling.
@@ -401,55 +400,6 @@ enflame-tops4.1.6:
     sdk_version: "4.1.6"
     aten_version: "4.1.20261111"
     eccl_version: "4.1.4"
-
-ascend-cann8.5.0:
-  vendor: ascend
-  make_flag: USE_ASCEND
-  arch: arm64
-  glibc_floor: "2.39"
-  apt: []
-  make_env: {}
-  vendor_libs: [ascendcl, hccl]
-  assert: [/usr/local/Ascend/ascend-toolkit/latest/include/hccl/hccl.h]
-  deb: {enabled: true, default_for_vendor: false}
-  rpm: {enabled: true, base_image: ascendai/cann}
-  # Off the wheel channel: v0.15's cann_adaptor.cc calls
-  # aclrtMemGetAddressRange, which CANN 8.5.0's headers do not declare, so the
-  # build stops at the .cc rather than producing an artifact. The 0.14.1 wheel
-  # on the vendor index stays installable and is what the row's deps pin.
-  wheel: {enabled: false}
-  # Off with the wheel — the wheel is the builder's only consumer. The recipe
-  # and the reason it is a 22.04 one are stated on the 9.0.0 rows, which are
-  # the enabled users of the same containerfile.
-  builder:
-    enabled: false
-    containerfile: Containerfile.builder-ascend
-    sdk_version: "8.5.0"
-    toolkit_product: cann-toolkit
-    ops_product: 910b
-
-ascend-cann8.5.0-910c:
-  vendor: ascend
-  make_flag: USE_ASCEND
-  arch: arm64
-  glibc_floor: "2.39"
-  apt: []
-  make_env: {}
-  vendor_libs: [ascendcl, hccl]
-  assert: [/usr/local/Ascend/ascend-toolkit/latest/include/hccl/hccl.h]
-  deb: {enabled: true, default_for_vendor: false}
-  rpm: {enabled: true, base_image: ascendai/cann}
-  # Same reason as the 910B row: CANN 8.5.0 has no aclrtMemGetAddressRange.
-  wheel: {enabled: false}
-  # Same 22.04 builder as the 910b row, off with it; ops_product is A3, the
-  # 910C ops chip token — the only per-row difference, and it names the ops
-  # installer.
-  builder:
-    enabled: false
-    containerfile: Containerfile.builder-ascend
-    sdk_version: "8.5.0"
-    toolkit_product: cann-toolkit
-    ops_product: A3
 
 ascend-cann9.0.0:
   vendor: ascend
