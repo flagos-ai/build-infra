@@ -24,6 +24,7 @@
 #
 #   vX.Y.Z                  -> X.Y.Z-1
 #   vX.Y.Z-rcN[.M][.postP]  -> X.Y.Z~rcN[.M][.postP]-1
+#   vX.Y.Z.devN             -> X.Y.Z~~devN-1
 #
 # Anything else exits non-zero rather than guessing.
 
@@ -32,20 +33,22 @@ set -euo pipefail
 PKG="${1:?usage: changelog.sh <package> [output]}"
 OUT="${2:-debian/changelog}"
 MAINT='FlagOS Contributors <flagos@baai.ac.cn>'
-VER_RE='^[0-9]+\.[0-9]+\.[0-9]+(~[0-9A-Za-z.+]+)?-1$'
+VER_RE='^[0-9]+\.[0-9]+\.[0-9]+(~[0-9A-Za-z.+]+)?(~~dev[0-9]+)?-1$'
 
 deb_version() {
     local tag="${1#v}"
     if [[ "$tag" == *-* ]]; then
-        printf '%s~%s-1\n' "${tag%%-*}" "${tag#*-}"
-    else
-        printf '%s-1\n' "$tag"
+        tag="${tag%%-*}~${tag#*-}"
     fi
+    if [[ "$tag" =~ ^(.*)\.dev([0-9]+)$ ]]; then
+        tag="${BASH_REMATCH[1]}~~dev${BASH_REMATCH[2]}"
+    fi
+    printf '%s-1\n' "$tag"
 }
 
-mapfile -t tags < <(git tag --sort=-creatordate)
+mapfile -t tags < <(git tag --merged HEAD --sort=-creatordate)
 if [[ ${#tags[@]} -eq 0 ]]; then
-    echo "changelog.sh: $(pwd) has no tags — clone without --depth" >&2
+    echo "changelog.sh: $(pwd) has no reachable tags — clone without --depth" >&2
     exit 1
 fi
 
