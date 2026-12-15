@@ -20,8 +20,8 @@
 #
 # Each block is the row verbatim as it last stood in configs.yaml, with the
 # commit that still carried it and the PR that removed it:
-#   ascend-cann8.5.0: 158ea5ae1f (#NNNN)
-#   ascend-cann8.5.0-910c: 158ea5ae1f (#NNNN)
+#   ascend-cann8.5.0: 158ea5ae1f (#2390)
+#   ascend-cann8.5.0-910c: 158ea5ae1f (#2390)
 #   cambricon-neuware4.4.3: 612b2c8d1f (#1930)
 #   enflame-tops1.9.10: f76497a093 (#1852)
 #   enflame-tops1.10.6: f76497a093 (#1852)
