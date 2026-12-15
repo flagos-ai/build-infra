@@ -49,7 +49,7 @@
 | MetaX maca3.7.2.1 / maca3.8.1.3 | [metax.md](backends/metax.md) | §4–§5；四环境矩阵（×双编译器）全通过 |
 | NVIDIA cuda13.3 | [nvidia.md](backends/nvidia.md) | §6；空模式零 patch 双编译器全通过 |
 | mthreads musa5.2.0 | [mthreads.md](backends/mthreads.md) | §8 |
-| ascend cann9.0.0 / cann8.5.0 | [ascend.md](backends/ascend.md) | §10；CANN 双栈双编译器 + app 镜像 |
+| ascend cann9.0.0 | [ascend.md](backends/ascend.md) | §10；CANN 双栈双编译器 + app 镜像（§10.3/§10.6 的 cann8.5.0 已于 2026-12-15 退役） |
 | sunrise tangrt1.2.0 | [sunrise.md](backends/sunrise.md) | §11；cp310 + CUSTOM 移植；FlagTree 挂死已修复 |
 | hygon dtk26.04 | [hygon.md](backends/hygon.md) | §12；F/T 双编译器 + app 镜像（flagtree 0.6.2a1+hcu3.6）；§12.3 新 tag 复验 |
 | kunlunxin xre5.37.1 | [kunlunxin.md](backends/kunlunxin.md) | §13；cp310 + [VPF #401](https://github.com/flagos-ai/vllm-plugin-FL/pull/401) + app 镜像 serve |

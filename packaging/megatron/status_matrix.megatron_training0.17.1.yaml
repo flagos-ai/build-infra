@@ -25,8 +25,6 @@ scenarios:
     label: 训练
     verification:
       nvidia-cuda13.3:       {T: "✅", F: "✅"}
-      ascend-cann8.5.0:      {T: "✅", F: "✅"}
-      ascend-cann8.5.0-910c: {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0-910c: {T: "✅", F: "✅"}
       cambricon-neuware4.7.2: {T: "✅", F: "—"}
@@ -46,8 +44,6 @@ scenarios:
     label: 后训练
     verification:
       nvidia-cuda13.3:       {T: "✅", F: "✅"}
-      ascend-cann8.5.0:      {T: "✅", F: "✅"}
-      ascend-cann8.5.0-910c: {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0-910c: {T: "✅", F: "✅"}
       cambricon-neuware4.7.2: {T: "✅", F: "—"}
@@ -67,8 +63,6 @@ scenarios:
     label: 推理
     verification:
       nvidia-cuda13.3:       {T: "✅", F: "✅"}
-      ascend-cann8.5.0:      {T: "✅", F: "✅"}
-      ascend-cann8.5.0-910c: {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0-910c: {T: "✅", F: "✅"}
       cambricon-neuware4.7.2: {T: "✅", F: "—"}
@@ -95,18 +89,6 @@ backends:
     image_tag: "2.2.0-0.2.3"
     prs:
       - https://github.com/NVIDIA/Megatron-LM/pull/6709
-  ascend-cann8.5.0:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.2.3"
-    prs:
-      - https://github.com/flagos-ai/FlagTree/pull/1023
-  ascend-cann8.5.0-910c:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.2.3"
-    prs:
-      - https://github.com/flagos-ai/FlagTree/pull/1023
   ascend-cann9.0.0:
     deps_app: true
     launch_docs: true

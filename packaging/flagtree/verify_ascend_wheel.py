@@ -12,8 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Build gates for the ascend FlagTree wheels (ascend-cann9.0.0, ascend-cann9.2.1,
-ascend-cann8.5.0): fail the build on a wheel the ascend backends cannot use.
+"""Build gates for the ascend FlagTree wheels (ascend-cann9.0.0, ascend-cann9.2.1):
+fail the build on a wheel the ascend backends cannot use.
 
 A file rather than a Dockerfile heredoc: the CANN build nodes still run Docker's
 legacy builder, which has no heredoc support.
@@ -45,7 +45,7 @@ EXTRA_TREES = (
 # The wheel must wear the tag of the interpreter that will install it. This gate
 # runs under the runtime image's own python3, so the expectation is derived from
 # the running interpreter rather than pinned: the CANN lines differ (3.11 on
-# 9.0.0/8.5.0, 3.12 on 9.2.1), and a fixed tag fails the other line. A wrong tag
+# 9.0.0, 3.12 on 9.2.1), and a fixed tag fails the other line. A wrong tag
 # still means the build ran with the wrong interpreter or on the wrong runner.
 _CP = f"cp{sys.version_info[0]}{sys.version_info[1]}"
 ARCH_TAG = f"-{_CP}-{_CP}-linux_{platform.machine()}"
@@ -80,7 +80,8 @@ def cann_version():
 
     Both names: flagtree reads ascend_toolkit_install.info, which a CANN 9.0.0
     install does not ship (it ships ascend_all_cann_install.info, and flagtree
-    therefore falls back to its default pin), while 8.5.0 ships the toolkit file.
+    therefore falls back to its default pin), while older CANN lines ship the
+    toolkit file.
     The version is the contract here, not the file name.
     """
     arch = platform.machine()

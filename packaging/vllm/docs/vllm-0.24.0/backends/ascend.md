@@ -1,4 +1,7 @@
-# vllm 0.24.0 — ascend cann9.0.0 / cann8.5.0
+# vllm 0.24.0 — ascend cann9.0.0 / cann8.5.0（后者已退役）
+
+> CANN 8.5.0（`ascend-cann8.5.0` / `ascend-cann8.5.0-910c`）已于 2026-12-15 退役；
+> 文中涉及它的环境与实测结果是当时的历史记录，不是现役后端。
 
 > 本文对应原报告 §10。标准流程见 [`playbook.md`](../playbook.md)，
 > 决策见 [`decisions.md`](../decisions.md)。

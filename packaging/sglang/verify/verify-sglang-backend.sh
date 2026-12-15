@@ -677,7 +677,7 @@ else
     log_info "Starting sglang serve on ${SERVE_CONTAINER} (this may take several minutes)..."
 
     # The serve shell must run under the env the backend's app image bakes
-    # (configs.yaml env.app.sglang — see the cann8.5.0 block; absent key =
+    # (configs.yaml env.app.sglang — see the cann9.0.0 block; absent key =
     # empty, SGLANG_SWITCHES above still applies either way).
     APP_ENV=$(python3 -c "
 import yaml

@@ -31,7 +31,6 @@ Megatron 的 `--transformer-impl transformer_engine` 走哪条路、拿到的 TE
 | 厂商 | 后端 | Python | 可用包 | 已验证 | 备注 |
 |---|---|---|---|---|---|
 | AMD | amd-rocm7.2.4 | 3.12 | ✅ | ？ | `2.19.0+5035366`，自己从 ROCm/TransformerEngine v2.19 源码制作；公域无 gfx1100 厂商包（源码制作见 `docs/vendors/amd.md`） |
-| 昇腾 | ascend-cann8.5.0 / -910c | 3.11 | ❌ | — | |
 | 昇腾 | ascend-cann9.0.0 / -910c | 3.11 | ❌ | — | 之前 RL 走 `local` 验证成功 |
 | 昇腾 | ascend-cann9.2.1 / -910c | 3.12 | ❌ | — | |
 | 寒武纪 | cambricon-neuware4.7.2 | 3.12 | ✅ | ？ | `2.11.0+mlu0.15.0.pt2.11.0`，cp312 |

@@ -678,27 +678,3 @@ backends:
       # included; the daily's pin is a commit of the same line.
       ref: release/v0.8.0-triton3.6
       label: ascend3.6
-
-  ascend-cann8.5.0:
-    containerfile: ascend-cann8.5.0
-    builder_image: flagtree-builder-ascend-cann8.5.0
-    runners_from: ascend-cann8.5.0
-    disk_min_gb: 60
-    builder:
-      verify_stage: ascend
-      base_image: runtime
-      # The 3.2 line's python311-compat tree (clang driver included) and its
-      # shared triton deps -- same shape as 9.0.0, different tree names.
-      verify:
-        files:
-          - /root/.triton/json/include/nlohmann/json.hpp
-          - /root/.flagtree/ascend/llvm-a66376b0-ubuntu-aarch64-python311-compat/bin/clang
-        dirs:
-          - /root/.flagtree/ascend/llvm-a66376b0-ubuntu-aarch64-python311-compat/lib/cmake/mlir
-    daily:
-      enabled: true
-      dist_name: flagtree-ascend-cann8.5.0
-      version_base: "0.6.0"
-      # The triton 3.2 line, same reason as the 9.0.0 row above.
-      ref: triton_v3.2.x
-      wheel_tag: cp311-cp311-linux_aarch64

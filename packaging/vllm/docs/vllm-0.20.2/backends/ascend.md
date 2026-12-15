@@ -2,6 +2,9 @@
 
 > 本文对应原报告第 2 部分 §2.8（含 2026-08-24 双后端 F/T 全通后续、
 > 2026-09-11 910C 双后端 app 镜像 E2E 后续）。
+>
+> CANN 8.5.0（`ascend-cann8.5.0` / `ascend-cann8.5.0-910c`）已于 2026-12-15 退役；
+> 文中涉及它的环境与实测结果是当时的历史记录，不是现役后端。
 > 标准流程见 [`playbook.md`](../playbook.md)，决策见 [`decisions.md`](../decisions.md)。
 
 ## 2.8 ascend-cann9.0.0（Ascend 910B4 aarch64：✅ E2E 通过，2026-08-10）

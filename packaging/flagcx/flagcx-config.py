@@ -707,9 +707,10 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             entry["builder_ops_product"] = (spec.get("builder") or {}).get(
                 "ops_product"
             ) or ""
-            # CANN renamed the toolkit bundle between 8.5.0 and 9.x — the file
-            # is `Ascend-cann-toolkit_<ver>_…run` on 8.5.0 and `Ascend-cann_<ver>_…run`
-            # (toolkit inside it) from 9.0.0 — so the token between `Ascend-` and
+            # CANN renamed the toolkit bundle across 9.x — 9.0.0 answers to both
+            # `Ascend-cann-toolkit_<ver>_…run` and `Ascend-cann_<ver>_…run`
+            # (toolkit inside it), and on 9.2.1 only the latter resolves — so the
+            # token between `Ascend-` and
             # the version is a per-row input for exactly the reason ops_product
             # is: deriving it from the version would restate the rename here.
             entry["builder_toolkit_product"] = (spec.get("builder") or {}).get(
@@ -767,8 +768,7 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             # The ascend bridge (torch_npu) is the same shape as torch_mlu/
             # torch_gcu: `import torch_npu` dlopens the CANN toolkit libs, so it
             # is the SDK-floor proof `import torch` (pure cpu) is not. cann-shmem
-            # rides the 9.0.0 deps list only, where the import may pull it in
-            # transitively; it is empty on the 8.5.0 rows.
+            # rides the deps list where the import may pull it in transitively.
             entry["builder_torch_npu"] = _deps_pin(entry["deps"], "torch-npu")
             entry["builder_cannshmem"] = _deps_pin(entry["deps"], "cann-shmem")
             # torch-ptpu is the sunrise bridge, the same shape as torch_gcu/

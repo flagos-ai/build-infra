@@ -173,9 +173,9 @@ measurement. A consumer that wants only the bitcode can locate the package with
 
 ### State
 
-Enablement is a field per row in `backends.yaml` (`wheel.enabled`) — off today on the two 8.5.0
-rows, whose SDK lacks an API the v0.15 adaptor calls — so the two columns here are what has
-actually run, and they answer different questions. **Built + verified** is the wheel installed from
+Enablement is a field per row in `backends.yaml` (`wheel.enabled`) — off today on
+`ascend-cann9.2.1-910c`, which would build a second artifact for one pin — so the two columns here
+are what has actually run, and they answer different questions. **Built + verified** is the wheel installed from
 the file alone into a container of the row's builder image,
 on the row's own node, by the same CI job that built it unless the entry says otherwise.
 **Published** is the pin the vendor index serves, which is the only column a user's `pip install`
@@ -187,8 +187,6 @@ Every published pin is a build off the release tag `v0.14.1` — the version str
 | Row | Built + verified | Published |
 |---|---|---|
 | `amd-rocm7.2.4` | 2026-11-02 | `0.14.1+rocm7.2.4` |
-| `ascend-cann8.5.0` | 2026-10-28 | `0.14.1+cann8.5.0` |
-| `ascend-cann8.5.0-910c` | 2026-10-28 | `0.14.1+cann8.5.0.910c` |
 | `ascend-cann9.0.0` | 2026-11-04 | `0.14.1+cann9.0.0` |
 | `ascend-cann9.0.0-910c` | 2026-10-28 | `0.14.1+cann9.0.0.910c` |
 | `ascend-cann9.2.1` | 2026-11-04 | `0.14.1+cann9.2.1` |

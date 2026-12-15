@@ -28,7 +28,7 @@ layer addresses the backend by it: the runner label, the Containerfile name,
 alias. Picking it is step zero, because renaming it later is not an edit — it
 strands the key in a dozen files that must all be swept in lockstep (see
 "Replace, don't strand"). A vendor that ships more than one SDK line gets one
-key per line (as ascend keeps cann8.5.0 / cann9.0.0 side by side); the key is
+key per line (as ascend keeps cann9.0.0 / cann9.2.1 side by side); the key is
 the SDK line, not the vendor.
 
 **Verify-first, record-after, layer by layer.** base ← runtime ← app is a

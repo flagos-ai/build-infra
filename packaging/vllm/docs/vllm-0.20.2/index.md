@@ -69,8 +69,6 @@ Wheel）上传到 resource.flagos.net 的 Vendor PyPI 服务器，供流程化�
 | 后端 | FlagTree | image tag | 镜像+验证 |
 |---|---|---|---|
 | nvidia-cuda13.3 | 0.6.1 | 2.2.0-0.2.2rc2.post2 | ✅ |
-| ascend-cann8.5.0 | 0.6.0+ascend3.2 | 2.2.0-0.2.2rc2.post2 | ✅ |
-| ascend-cann8.5.0-910c | 0.6.0+ascend3.2 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | ascend-cann9.0.0 | 0.7.0rc2+ascend3.5 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | ascend-cann9.0.0-910c | 0.7.0rc2+ascend3.5 | 2.2.0-0.2.2rc2.post2 | ✅ |
 | cambricon-neuware4.7.2 | —（无 FlagTree） | 2.2.0-0.2.2rc2.post2 | ✅ |

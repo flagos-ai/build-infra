@@ -31,8 +31,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 厂商 | 后端 | 0.24.0(T) | 0.24.0(F) |
 |---|---|---|---|
 | 英伟达 | CUDA 13.3 | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0 | ✅ | ✅ |
-| 昇腾 | CANN 8.5.0-910c | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ |
 | 昇腾 | CANN 9.2.1 | ⬜ | ⬜ |
@@ -72,7 +70,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | App | PR | 状态 |
 |---|---|---|---|---|
-| 昇腾 | CANN 8.5.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
 | 昇腾 | CANN 9.0.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
 | 寒武纪 | NEUWARE 4.7.2 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/431 | 已合并 |
 | 燧原 | TOPS 1.9.10 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
@@ -111,8 +108,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0 | ✅ | ✅ | ✅ | — |
-| CANN 8.5.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1 | ✅ | ✅ | ✅ | — |
@@ -180,8 +175,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 - **3.12**（11 backend）：nvidia×2, cambricon-neuware4.7.2, enflame×2, iluvatar×2,
   metax×2, spacemit, thead
-- **3.11**（4 backend）：ascend-cann8.5.0, ascend-cann8.5.0-910c,
-  ascend-cann9.0.0, ascend-cann9.0.0-910c
+- **3.11**（2 backend）：ascend-cann9.0.0, ascend-cann9.0.0-910c
 - **3.10**（6 backend）：hygon, kunlunxin, mthreads×2,
   sunrise, tsingmicro
 
@@ -231,8 +225,10 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
   验证模型为 DeepSeek-R1-0528-Qwen3-8B-FlagOS（该平台无 Qwen3-4B，矩阵
   "Qwen3-4B"约定在此单元格不适用）——
   [0.24.0 §8](vllm-0.24.0/backends/mthreads.md)。
-- **ascend-cann9.0.0 / cann8.5.0**：✅✅（2026-08-17~18，插件 [VPF #387](https://github.com/flagos-ai/vllm-plugin-FL/pull/387) 移植，
-  双编译器 + app 镜像）—— [0.24.0 §10](vllm-0.24.0/backends/ascend.md)。
+- **ascend-cann9.0.0**：✅✅（2026-08-17~18，插件 [VPF #387](https://github.com/flagos-ai/vllm-plugin-FL/pull/387) 移植，
+  双编译器 + app 镜像；同一轮也在 cann8.5.0 上通过，该后端 2026-12-15 退役，
+  cann8.5.0 的实现在 [0.24.0 §10.3](vllm-0.24.0/backends/ascend.md) 留档）——
+  [0.24.0 §10](vllm-0.24.0/backends/ascend.md)。
 - **sunrise-tangrt1.2.0**：✅（2026-08-19，cp310 wheel + CUSTOM 移植；
   T 路径 + F 路径（rebuilt flagtree wheel）+ app 镜像）——
   [0.24.0 §11](vllm-0.24.0/backends/sunrise.md)。
@@ -254,8 +250,9 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 - **cambricon-neuware4.7.2**：✅（仅 triton，无 F 列）
   （2026-09-04，app 镜像 E2E 于插件 [VPF #431](https://github.com/flagos-ai/vllm-plugin-FL/pull/431)
   head gea38c86）—— [0.20.2 §2.7](vllm-0.20.2/backends/cambricon.md)。
-- **ascend-cann9.0.0-910c / cann8.5.0-910c**：✅✅（2026-09-11，910C 双栈
-  app 镜像 serve E2E）—— [0.24.0 §10.7](vllm-0.24.0/backends/ascend.md)。
+- **ascend-cann9.0.0-910c**：✅✅（2026-09-11，910C 双栈 app 镜像 serve E2E；
+  cann8.5.0-910c 于同一轮通过，2026-12-15 退役）——
+  [0.24.0 §10.7](vllm-0.24.0/backends/ascend.md)。
 
 **跨版本事实**
 

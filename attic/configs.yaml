@@ -20,6 +20,8 @@
 #
 # Each block is the row verbatim as it last stood in configs.yaml, with the
 # commit that still carried it and the PR that removed it:
+#   ascend-cann8.5.0: 158ea5ae1f (#NNNN)
+#   ascend-cann8.5.0-910c: 158ea5ae1f (#NNNN)
 #   cambricon-neuware4.4.3: 612b2c8d1f (#1930)
 #   enflame-tops1.9.10: f76497a093 (#1852)
 #   enflame-tops1.10.6: f76497a093 (#1852)
@@ -31,6 +33,105 @@
 #   tsingmicro-tsm260610: fdf70e763c (#2015)
 
 vendors:
+  ascend:
+    cann8.5.0:
+      extras: ascend-cann850
+      hardware: ["Ascend 910B"]   # TODO: confirm 910C
+      driver: "25.5.0"
+      python: "3.11"
+      cmake_backend: NPU
+      triton: triton-ascend==3.2.0
+      flagtree: flagtree==0.6.0+ascend3.2
+      flagtree_daily: flagtree-ascend-cann8-5-0
+      env:
+        app:
+          sglang:
+            # flag_gems OFF for cann8.5.0, measured 2026-09-07: the per-op
+            # blacklist (21 ops in plugin ascend.yaml incl. the pow family)
+            # clears every crash/compile-error path, but with flag_gems ON
+            # generation stays pathologically slow (~0.05 tok/s vs ~10.2 OFF;
+            # AICore ~83% busy, no named kernel) — a flagtree 0.6.0+ascend3.2
+            # codegen efficiency defect with no discrete op left to blacklist.
+            # So cann8.5.0 follows the cann9.0.0 baseline (USE_FLAGGEMS=0).
+            USE_FLAGGEMS: "0"
+            TORCHINDUCTOR_COMPILE_THREADS: "1"
+            SGLANG_IS_FLASHINFER_AVAILABLE: "false"
+            SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+      deps:
+        - torch==2.9.0+cpu
+        - torch-npu==2.9.0
+        - torchvision==0.24.0
+        - torchaudio==2.9.0
+        - numpy==1.26.4
+        # tbe imports these at module load and CANN does not declare them.
+        - ml-dtypes==0.4.1
+        - scipy==1.17.1
+        # ms-service-profiler's vllm plugin needs these; the SDK omits them.
+        - opentelemetry-exporter-otlp-proto-grpc==1.45.2
+        - opentelemetry-exporter-otlp-proto-http==1.45.2
+        - attrs==24.2.0
+        - decorator==5.1.1
+        - psutil==6.0.0
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.1+cann8.5.0
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_training0.18.2: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention)
+        vllm0.24.0: []
+        sglang0.5.18:
+          # Serve hard-dep: the plugin load path imports compressed_tensors
+          # unconditionally (see cann9.0.0 #710); not in the +flagos Requires-Dist.
+          - compressed-tensors==0.17.0+flagos
+      sdk:
+        - CANN Toolkit 8.5.0 (aarch64)     # Ascend-cann-toolkit_8.5.0_linux-aarch64.run
+        - CANN 910B Ops 8.5.0 (aarch64)    # Ascend-cann-910b-ops_8.5.0_linux-aarch64.run
+        - CANN NNAL 8.5.0 (aarch64)        # Ascend-cann-nnal_8.5.0_linux-aarch64.run
+
+    # 910C twin of cann8.5.0. The ops package is the only chip-split piece
+    # (Ascend-cann-A3-ops_<ver>_linux-aarch64.run); toolkit/NNAL/deps/toolchain
+    # are identical to the 910B line. deps_app carries only the apps actually
+    # verified on 910C (key presence = verified): the vllm line as of the app
+    # layer opening; sglang0.5.18 stays absent on purpose — a key here would
+    # pull 910C into its build matrix.
+    cann8.5.0-910c:
+      extras: ascend-cann850-910c
+      hardware: ["Ascend 910C"]
+      driver: "25.5.0"
+      python: "3.11"
+      cmake_backend: NPU
+      triton: triton-ascend==3.2.0
+      flagtree: flagtree==0.6.0+ascend3.2
+      flagtree_daily: flagtree-ascend-cann8-5-0
+      deps:
+        - torch==2.9.0+cpu
+        - torch-npu==2.9.0
+        - torchvision==0.24.0
+        - torchaudio==2.9.0
+        - numpy==1.26.4
+        # tbe imports these at module load and CANN does not declare them.
+        - ml-dtypes==0.4.1
+        - scipy==1.17.1
+        # ms-service-profiler's vllm plugin needs these; the SDK omits them.
+        - opentelemetry-exporter-otlp-proto-grpc==1.45.2
+        - opentelemetry-exporter-otlp-proto-http==1.45.2
+        - attrs==24.2.0
+        - decorator==5.1.1
+        - psutil==6.0.0
+        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
+        # the package's libflagcx.so, and a local label needs an exact pin.
+        - flagcx==0.14.1+cann8.5.0.910c
+      deps_app:
+        megatron_training0.17.1: []
+        megatron_training0.18.2: []
+        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention). RL E2E verified on hw114 (see backends/ascend.md).
+        vllm0.24.0: []
+      sdk:
+        - CANN Toolkit 8.5.0 (aarch64)     # Ascend-cann-toolkit_8.5.0_linux-aarch64.run
+        - CANN 910C Ops 8.5.0 (aarch64)    # Ascend-cann-A3-ops_8.5.0_linux-aarch64.run
+        - CANN NNAL 8.5.0 (aarch64)        # Ascend-cann-nnal_8.5.0_linux-aarch64.run
+
   cambricon:
     neuware4.4.3:
       extras: cambricon

@@ -25,8 +25,6 @@ scenarios:
     label: "0.24.0"
     verification:
       nvidia-cuda13.3:       {T: "✅", F: "✅"}
-      ascend-cann8.5.0:      {T: "✅", F: "✅"}
-      ascend-cann8.5.0-910c: {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "✅", F: "✅"}
       ascend-cann9.0.0-910c: {T: "✅", F: "✅"}
       ascend-cann9.2.1:      {T: "⬜", F: "⬜"}
@@ -51,14 +49,6 @@ scenarios:
 # across scenarios). deps_app key presence (configs.yaml) = buildable.
 backends:
   nvidia-cuda13.3:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.3.0-0.3.0"
-  ascend-cann8.5.0:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.3.0-0.3.0"
-  ascend-cann8.5.0-910c:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.3.0"
