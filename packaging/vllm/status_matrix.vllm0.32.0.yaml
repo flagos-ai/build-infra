@@ -77,7 +77,8 @@ backends:
     launch_docs: false
   metax-maca3.10.1.11:
     deps_app: true
-    launch_docs: false
+    launch_docs: true
+    image_tag: "2.3.0-0.5.0rc1_g843ed1d.d20261214"
   mthreads-musa5.3.0:
     deps_app: true
     launch_docs: false
