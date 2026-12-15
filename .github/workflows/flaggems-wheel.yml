@@ -91,23 +91,24 @@ jobs:
           REPO_OVERRIDE: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
+          # The candidate lane is derived in one place (scripts/pypi_lane.py)
+          # so this workflow and the FlagTree rc line cannot disagree about
+          # which repo the cycle publishes into.
+          lane="$(python3 scripts/pypi_lane.py --repo)"
           # Assigned first: `echo "matrix=$(...)"` would discard a python
           # failure and leave a green run with an empty matrix.
-          matrix="$(python3 - <<'PY'
+          matrix="$(LANE="$lane" python3 - <<'PY'
           import json
           import os
           import yaml
 
           rc = yaml.safe_load(open("packaging/flaggems/rc.yaml"))
-          stack = yaml.safe_load(open("configs.yaml"))["version"]
-          # The candidate lane follows the stack version: 2.3.0 -> flagos-pypi-230.
-          major, minor, _ = stack.split(".")
           rows = [
               {"line": "daily", "ref": "master", "version_base": "",
                "repo": "flagos-pypi-daily"},
               {"line": "rc", "ref": rc["ref"],
                "version_base": str(rc["version_base"]),
-               "repo": f"flagos-pypi-{major}{minor}0"},
+               "repo": os.environ["LANE"]},
           ]
           selected = os.environ.get("LINES", "").split()
           unknown = set(selected) - {r["line"] for r in rows}

@@ -44,6 +44,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from pypi_lane import lane_repo  # noqa: E402
 from runner_info import DEFAULT_KEY, labels_for  # noqa: E402
 
 NEXUS = os.environ.get("NEXUS_BASE", "https://resource.flagos.net/repository")
@@ -101,9 +102,7 @@ def main() -> int:
     backends = _load("packaging/flagtree/backends.yaml")["backends"]
 
     if args.line == "rc":
-        # The candidate lane follows the stack version: 2.3.0 -> flagos-pypi-230.
-        major, minor, _ = stack.split(".")
-        repo = f"flagos-pypi-{major}{minor}0"
+        repo = lane_repo(stack)
     else:
         repo = os.environ.get("PYPI_REPO") or "flagos-pypi-daily"
     if args.emit == "repo":
