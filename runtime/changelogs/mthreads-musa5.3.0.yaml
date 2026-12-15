@@ -21,7 +21,7 @@ image: flagos-runtime-mthreads-musa5.3.0
 tags:
 - tag: 2.3.0
   entries:
-  - date: ''
+  - date: '2026-12-15T05:46:25.928Z'
     reason: |-
       - FlagTree moves from `0.7.0+mthreads3.6` to `0.8.0rc1+mthreads3.6`.
         It is the default compiler; triton-musa 3.6.0 stays the fallback,
