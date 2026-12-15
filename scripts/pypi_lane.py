@@ -27,6 +27,15 @@ is substituted into the row's own index, never spelled as a URL by hand.
     -> https://resource.flagos.net/repository/flagos-pypi-230/simple
 
 Empty repo -> empty output (no lane requested, nothing to add to an index pool).
+
+The lane's repo name is itself derived from configs.yaml ``version:`` — see
+``lane_repo()`` — so a caller never has to be told which cycle it is in:
+
+    python scripts/pypi_lane.py --lane amd-rocm7.2.4   # install URL for a row
+    -> https://resource.flagos.net/repository/flagos-pypi-230/simple
+
+    python scripts/pypi_lane.py --repo
+    -> flagos-pypi-230
 """
 
 from __future__ import annotations
@@ -43,6 +52,25 @@ from build_base import rewrite_host  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _configs(repo_root: Path = REPO_ROOT) -> dict:
+    with open(repo_root / "configs.yaml") as f:
+        return yaml.safe_load(f) or {}
+
+
+def lane_repo(version: str) -> str:
+    """The candidate lane for a stack version: 2.3.0 -> flagos-pypi-230.
+
+    The lane is per release cycle, not per patch release: the name is the
+    major and minor digits with a trailing 0, so 2.3.0 and 2.3.1 publish into
+    the same repo and the lane moves with configs.yaml ``version:`` alone. A
+    pre-release suffix (``2.3.0rc1``) belongs to the same cycle and is dropped.
+    """
+    m = re.match(r"\s*(\d+)\.(\d+)", version)
+    if not m:
+        raise ValueError(f"lane_repo: '{version}' is not a version")
+    return f"flagos-pypi-{m.group(1)}{m.group(2)}0"
+
+
 def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> str:
     """Index URL for `repo` on the Nexus row `name` builds against.
 
@@ -51,8 +79,7 @@ def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> 
     """
     if not repo:
         return ""
-    with open(repo_root / "configs.yaml") as f:
-        configs = yaml.safe_load(f) or {}
+    configs = _configs(repo_root)
     base = (configs.get("pypi_base") or "").format(vendor=vendor)
     if not base:
         return ""
@@ -61,9 +88,22 @@ def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> 
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
+    argv = sys.argv[1:]
+    if argv == ["--repo"]:
+        # The cycle's repo name on its own, for callers that publish into it
+        # rather than install from it (the wheel lines' plan jobs).
+        print(lane_repo(_configs()["version"]))
+        return
+    if argv[:1] == ["--lane"]:
+        # `--lane <backend>`: the index URL of the cycle's lane for that row.
+        if len(argv) != 2:
+            sys.exit(__doc__)
+        backend = argv[1]
+        repo = lane_repo(_configs()["version"])
+    elif len(argv) == 2:
+        backend, repo = argv
+    else:
         sys.exit(__doc__)
-    backend, repo = sys.argv[1], sys.argv[2]
     vendor = backend.split("-", 1)[0]
     print(lane_url(repo, vendor, backend))
 
