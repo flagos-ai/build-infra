@@ -223,11 +223,13 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
 ## 8c. RC 候选镜像（不发版，只交付给测试）
 
 周期内要拿 RC 分支的 FlagGems / FlagTree / 插件跑起来的镜像，走**单独的 tag**，
-正式 tag 不受影响：
+正式 tag 不受影响（分支与 tag 阶梯见 §9）：
 
 - runtime 打 `:2.3.0rc1` 这类 tag（`runtime-image.yml` 的 `version` 输入），
   app 打 `:2.3.0rc1-<插件版本>`（`vllm-app-image.yml` 的 `version` 输入）；
   base 层没有 RC —— 它照旧用 `configs.yaml version:` 的正式 tag。
+- 这些镜像从 `release-2.3` 分支构建（`--ref release-2.3`），这样交付给测试的
+  就是这条线冻结下来的内容，而不是一直在动的 main。
 - RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。它作为**额外**
   索引接进来（`rc_repo` 输入 → `scripts/pypi_lane.py`），要装的包全部精确
   pin，所以普通构建选不到它，也就不受影响。
@@ -238,23 +240,39 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
   push 后 record 照常回填日期并把 `image_tag` 写成 RC tag —— 之后正式版重建时
   record 会把它写回正式 tag，页面上的 Changelog 因此保留一条带日期的 RC 记录。
 
-## 9. 打 release tag
+## 9. release 分支与 tag 阶梯
 
-全部验证通过后：
+发版线是一个**维护分支 + 逐级新建的 tag**，不是 main 上移动的 tag：
 
 ```bash
+# 切分支（每个 minor 一条，从 main 头切）
 git checkout main && git pull
-git tag -f vX.Y.Z HEAD
-git push -f origin vX.Y.Z
+git push origin main:release-2.3
+
+# RC 与正式 tag 都打在分支头上，逐个新建
+git checkout release-2.3 && git pull
+git tag v2.3.0rc1 && git push origin v2.3.0rc1
+# … 修完、重验 …
+git tag v2.3.0rc2 && git push origin v2.3.0rc2
+# … 全套验证通过 …
+git tag v2.3.0 && git push origin v2.3.0
 ```
 
-tag 含义：**这个 commit 上的整套 FlagOS 软件栈（base → runtime → FlagGems → runtime 重建）已经过验证。**
+**main 不停。** 切分支之后 main 照常合入下一周期的工作；`release-2.3` 只收这一版
+发得出去所必需的修复（回港的 fix、RC 期发现的问题）。两者分叉是正常的，不是需要
+消除的漂移。
 
-用 `-f` 移动 tag 而不是每次新建，是这套多后端多层的结构决定的：一次发版里，
-base / runtime / FlagGems / app 各自的验证是分别落地再合进 main 的，中间允许改动，
-没有哪一刻能对应"全套冻结"。与其为每层各发一个 tag，不如让 `vX.Y.Z` 始终指向
-"当前这一整套"，靠 reflog 留改动轨迹。所以**读一个 tag 时要读它指到的 commit，
-不要假设 tag 之后目标没动过**。
+**RC tag 不可变。** 每个 `v2.3.0rcN` 是一个快照，指向它的镜像与 wheel 集合；发现
+问题就发 `rcN+1`，不改旧的。这与 `2.3.0rc1` 这类**镜像** tag 是一对：镜像 tag
+可以在同一 RC 内被重建覆盖（flat tag 语义，见 `CLAUDE.md`），git tag 不会。
+
+**正式版靠 RC 期收敛出来。** 定 `v2.3.0` 之前，各组件仓库的 wheel 大都还是 RC
+（`flagos-pypi-230` 候选车道，见 §8c），由这些 RC 包构成的 app 镜像是**交付给
+其他团队测试**的产物 —— 镜像能跑通不构成发版，只是 RC 期的验证手段。
+
+tag 含义：**这个 commit 上的整套 FlagOS 软件栈（base → runtime → FlagGems →
+runtime 重建）已经过验证。** 读 tag 时读它指到的 commit；`release-2.3` 上 tag 之后
+还会继续落修复，不要把分支头当成 tag 的内容。
 
 ## 未决改进
 
