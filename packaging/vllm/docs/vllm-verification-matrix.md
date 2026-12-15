@@ -160,7 +160,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | COREX 5.0.1 | ✅ | ✅ | ✅ | — |
 | XRE 5.37.1 | ✅ | ⬜ | ⬜ | — |
 | MACA 3.10.1.11 | ✅ | ✅ | ✅ | — |
-| MUSA 5.3.0 | ✅ | ⬜ | ⬜ | — |
+| MUSA 5.3.0 | ✅ | ✅ | ✅ | — |
 | PPU 2.1.0 | ✅ | ✅ | ✅ | — |
 | PPU 2.2.1 | ✅ | ✅ | ✅ | Triton 路径需 flag_gems ≥ 5.5.0。runtime 钉的 5.4.0 在 libentry 里调厂商 triton 的 ppu driver 时少传一个参数（driver.py:678 TypeError: 16 arguments, 15 given）；裸 kernel 与 FlagTree 路径均正常。 换 flag_gems 5.5.0.dev20261128 后同一镜像 serve 通过、补全命中 Paris， 故待 pin 上抬并重建 runtime 后重验。 |
 
