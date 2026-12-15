@@ -37,7 +37,7 @@ image: vllm0.32.0-amd-rocm7.2.4
 tags:
 - tag: 2.3.0rc1-0.5.0rc1
   entries:
-  - date: ''
+  - date: '2026-12-15T11:37:01.787Z'
     reason: |-
       - Candidate image of the 2.3.0 line on amd-rocm7.2.4: runtime `2.3.0rc1`
         (FlagGems 5.5.0rc1, FlagTree 0.8.0rc1+amd3.6) with plugin `0.5.0rc1`

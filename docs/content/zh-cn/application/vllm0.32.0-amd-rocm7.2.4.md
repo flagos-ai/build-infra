@@ -31,7 +31,7 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 
 ### 基于
 
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0</code> <a href="../../runtime/amd-rocm7.2.4/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0rc1</code> <a href="../../runtime/amd-rocm7.2.4/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
@@ -42,16 +42,16 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0.dev0+g814b6d3.d20261117`
+`vllm-plugin-fl==0.5.0rc1`
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0.dev0_g814b6d3.d20261117`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0.dev0_g814b6d3.d20261117
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1
 ```
 
 以下两种方式任选其一：
@@ -124,6 +124,14 @@ docker run --rm -it \
 ```
 
 ## 更新日志
+
+### 2.3.0rc1-0.5.0rc1
+
+*2026-12-15 11:37:01*
+
+- 2.3.0 线在 amd-rocm7.2.4 上的候选镜像：runtime `2.3.0rc1`（FlagGems
+  5.5.0rc1、FlagTree 0.8.0rc1+amd3.6），插件 `0.5.0rc1`、
+  `flaggems_vllm==0.3.0rc1`，均取自候选索引。
 
 ### 2.3.0-0.5.0.dev0_g814b6d3.d20261117
 
