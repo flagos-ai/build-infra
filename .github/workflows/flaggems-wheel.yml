@@ -139,11 +139,16 @@ jobs:
     # 12 kB/s on 2026-12-13, 34 minutes for one upload and 105 for the other.
     # The wheel itself is py3-none-any and the interpreter comes from
     # setup-python, so the label is a scheduling choice, not a toolchain one.
-    # `maca381` is the label the FlagGems-vllm daily already builds on: any
-    # x86_64 node will do, and it queues for seconds, where `h20` — the image
-    # builds' default — sat 120 min at p90 in the same window.
+    #
+    # `cambricon` is the least contended x86_64 node: four jobs in the two weeks
+    # to 2026-12-14, queued 0-2 min, where `h20` — the image builds' default —
+    # sat 120 min at p90 in the same window. It carries a pre-seeded 3.12
+    # toolcache under the runner's `_work/_tool` on purpose: from that node
+    # raw.githubusercontent.com crawls (19 s for the manifest alone, 5-50 kB/s
+    # for the asset), so a cold setup-python costs more than the build. A
+    # missing seed degrades to a slow run, not a failure.
     # `plan` and `authorize` stay on ubuntu-latest: they only read the repo.
-    runs-on: [self-hosted, maca381]
+    runs-on: [self-hosted, cambricon]
     env:
       FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
       FLAGGEMS_REF: ${{ matrix.ref }}
