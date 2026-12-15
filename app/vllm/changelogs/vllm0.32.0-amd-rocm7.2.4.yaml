@@ -35,6 +35,18 @@
 
 image: vllm0.32.0-amd-rocm7.2.4
 tags:
+- tag: 2.3.0rc1-0.5.0rc1
+  entries:
+  - date: ''
+    reason: |-
+      - Candidate image of the 2.3.0 line on amd-rocm7.2.4: runtime `2.3.0rc1`
+        (FlagGems 5.5.0rc1, FlagTree 0.8.0rc1+amd3.6) with plugin `0.5.0rc1`
+        and `flaggems_vllm==0.3.0rc1`, all from the candidate index.
+    reason_zh: |-
+      - 2.3.0 线在 amd-rocm7.2.4 上的候选镜像：runtime `2.3.0rc1`（FlagGems
+        5.5.0rc1、FlagTree 0.8.0rc1+amd3.6），插件 `0.5.0rc1`、
+        `flaggems_vllm==0.3.0rc1`，均取自候选索引。
+    upstream_prs: []
 - tag: 2.3.0-0.5.0.dev0_g814b6d3.d20261117
   entries:
   - date: '2026-11-17T11:47:58.239Z'

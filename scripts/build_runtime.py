@@ -44,6 +44,7 @@ from version import image_version
 # whose Nexus name lives only in its nodes' /etc/hosts is invisible inside a
 # build container, which inherits the daemon's resolv.conf but not its hosts.
 from build_base import internal_hosts, rewrite_host
+from pypi_lane import lane_url
 
 import yaml
 
@@ -185,6 +186,7 @@ def resolve_build_args(
     base_image_override: str | None = None,
     extra_pypi_override: str | None = None,
     include_tests_override: str | None = None,
+    rc_repo: str = "",
 ) -> dict[str, str]:
     """Resolve all docker build-arg values for a given backend."""
 
@@ -244,6 +246,10 @@ def resolve_build_args(
         "TRITON_EXTRA_PKGS": triton_extra,
         "INCLUDE_TESTS": include_tests_override or "false",
         "RUNTIME_ENV": runtime_env_lines,
+        # The release cycle's candidate lane, empty on every ordinary build.
+        # An RC image installs its pinned compilers and FlagGems from it, which
+        # is why the tag it carries is an RC tag and not the release one.
+        "RC_PYPI": lane_url(rc_repo, vendor, row, repo_root),
     }
 
     return args
@@ -264,6 +270,13 @@ def main():
         default="",
         help="FlagGems wheel version override (default: from configs.yaml)",
     )
+    parser.add_argument(
+        "--flagtree",
+        default="",
+        help="FlagTree wheel pin override, the whole requirement line "
+             "(default: from configs.yaml). An RC line's wheels carry a dated "
+             "version the config does not know.",
+    )
     parser.add_argument("--base-image", help="Override base image")
     parser.add_argument("--extra-pypi", help="Override extra PyPI mirror URL")
     parser.add_argument(
@@ -280,6 +293,14 @@ def main():
     parser.add_argument("--no-cache", action="store_true", help="Build without layer cache")
     parser.add_argument(
         "--skip-cpp", action="store_true", help="Leave out the C++ extension wheel"
+    )
+    parser.add_argument(
+        "--rc-repo",
+        default="",
+        help="Also search this Nexus repo (the release cycle's candidate lane, "
+             "e.g. flagos-pypi-230) for the compilers and FlagGems. The wheels "
+             "are pinned exactly, so only a version the lane alone carries can "
+             "be selected. Empty = the ordinary lanes.",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="Print command without executing"
@@ -312,8 +333,11 @@ def main():
         base_image_override=args.base_image,
         extra_pypi_override=args.extra_pypi,
         include_tests_override=args.include_tests,
+        rc_repo=args.rc_repo,
     )
     build_args["FLAGGEMS_VERSION"] = args.flaggems or configs.get("flaggems", "")
+    if args.flagtree:
+        build_args["FLAGTREE_PKG"] = args.flagtree
     if args.skip_cpp:
         build_args["CPP_EXTRA"] = ""
 
@@ -329,13 +353,18 @@ def main():
             registry = runtime_registry(repo_root)
             tag = f"{registry}/{image_name}:{version}" if registry else f"{image_name}:{version}"
 
+    # The version label follows the tag actually built, not configs.yaml: an RC
+    # build tags the image `:2.3.0rc1` while the stack version stays `2.3.0`,
+    # and runtime_image_status.py compares this label against the tag.
+    label_version = tag.rpartition(":")[2] or version
+
     # OCI provenance stamped onto the built image (git is the source of truth),
     # mirroring scripts/build_base.py. `flagos.flaggems` records the wheel
     # version that was actually installed.
     commit = git(repo_root, "rev-parse", "HEAD") or ""
     created = git(repo_root, "show", "-s", "--format=%cI", "HEAD") or ""
     labels = {
-        "org.opencontainers.image.version": version,
+        "org.opencontainers.image.version": label_version,
         "org.opencontainers.image.revision": commit,
         "org.opencontainers.image.created": created,
         "last-updated": created,

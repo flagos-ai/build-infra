@@ -13,6 +13,7 @@
 | `check_disk_space.py` | 每个镜像构建 workflow 的第一步：向 `docker info` 要 data root，按它所在文件系统的空闲量判定（`--min-gb`），并报告 workspace / containerd root；替代了只在 workspace 卷上看的 `df -P .` | ✅ |
 | `build_base.py` | 构建 base 镜像（`--dry-run` / `--push`） | ✅ |
 | `build_runtime.py` | 构建 runtime 镜像（解析 configs.yaml DEPS/编译器/FlagGems 版本 → build args） | — |
+| `pypi_lane.py` | 把一个 Nexus 仓名解析成该行节点能访问的索引 URL（候选车道 `flagos-pypi-230` 用；宿主按 build-config.yml `nexus_overrides` 走） | ✅ |
 | `base_image_status.py` | 读已推送 base 镜像 revision/version OCI label，判定镜像是否过期 | — |
 | `runtime_image_status.py` | runtime 镜像状态对比（`HARBOR_USER`/`HARBOR_PW` 环境变量） | — |
 | `build_cpp_wheel.sh` | 在 runtime 镜像内构建 `flag-gems-cpp-<vendor>` wheel（env: `FLAGGEMS_REF`/`FLAGGEMS_CPP_VENDOR`/`FLAGGEMS_CMAKE_ARGS`/`SETUPTOOLS_SCM_PRETEND_VERSION`/`FLAGGEMS_BUILD_DEPS`） | — |
