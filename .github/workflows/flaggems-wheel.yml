@@ -134,7 +134,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    runs-on: ubuntu-latest
+    # Self-hosted: the upload is a push to the in-country Nexus.
+    # `cambricon` is the least contended x86_64 node.
+    runs-on: [self-hosted, cambricon]
     env:
       FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
       FLAGGEMS_REF: ${{ matrix.ref }}
@@ -174,10 +176,13 @@ jobs:
 
       # The upload step resolves the uploader image with image-ref.sh, which
       # reads configs.yaml/build-config.yml via python3's yaml module.
+      # No --user: setup-python's interpreter is a standalone build, and
+      # ~/.local/lib/python3.X is not on its sys.path, so the install would land
+      # where the interpreter cannot see it (same fix as flagcx-wheel.yml).
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \
-            || python3 -m pip install --user --break-system-packages pyyaml
+            || python3 -m pip install --break-system-packages pyyaml
 
       # Upload on the schedule, or when manually requested. Manual dispatch
       # defaults upload=false so building from a branch is safe.
