@@ -1170,6 +1170,11 @@ vendors:
           # contract, and a partial flagtune puts its errors outside the fallback
           # set, aborting the operator instead of degrading.
           USE_FLAGTUNE_COST_MODEL: "0"
+        app:
+          vllm:
+            # Without it the plugin's three metax probes all miss, the `_C`
+            # schemas go undefined and serve dies at `torch.ops._C.silu_and_mul`.
+            GEMS_VENDOR: metax
       # The vendor's wheel line is 3.10.1.3 while the SDK tarball is 3.10.1.11:
       # the same split the retiring 3.7.2.1 row had (key/SDK 3.7.2.x, wheels
       # +metax3.7.2.0). The deps pins take the wheel spelling; the backend key
