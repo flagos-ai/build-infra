@@ -1323,7 +1323,11 @@ vendors:
       python: "3.12"
       cmake_backend: MUSA
       triton: triton-musa==3.6.0+musa5.3.0
-      flagtree: flagtree==0.7.0+mthreads3.6
+      # 0.8.0rc1, not the 0.7.0 the cp310 line keeps: the cp312 wheel of
+      # 0.7.0+mthreads3.6 cannot compile `tl.dot` on this line at all (LLVM
+      # rejects `llvm.musa.sqmma.desc.half`'s operand type). See the 0.8.0rc1
+      # line in packaging/flagtree/README.md.
+      flagtree: flagtree==0.8.0rc1+mthreads3.6
       flagtree_daily: flagtree-mthreads-musa5.3.0
       env:
         base:

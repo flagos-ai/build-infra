@@ -32,8 +32,10 @@ name: FlagTree Wheel
 # a clang-18 that takes one `numRecords` width in make.buffer.rsrc.
 #
 # The two mthreads targets are the same split: `mthreads` is the 5.2.0 line's
-# cp310 and `mthreads-musa5.3.0` the 5.3.0 line's cp312, at the same version, so
-# a `==` pin tells them apart by interpreter alone.
+# cp310 and `mthreads-musa5.3.0` the 5.3.0 line's cp312. They publish different
+# versions (0.7.0 vs 0.8.0rc1): the 0.7.0 cp312 wheel cannot compile `tl.dot`
+# on that line, so the 5.3.0 runtime pins the 0.8.0rc1 one. Both versions stay
+# on the index, so a `==` pin still selects by interpreter alone.
 
 on:
   workflow_dispatch:

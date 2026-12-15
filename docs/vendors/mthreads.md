@@ -60,6 +60,11 @@ backend key：`mthreads-musa5.2.0` / `mthreads-musa5.3.0`。
   vendor triton 下 0.0055；基本算子都精确）：FlagTree fork 的 mthreads 后端问题，
   走 vendor triton（T 路径）规避，0.6.1 之后未复验。
 - flagtree 0.6.0 还把 `base ** freqs` 编成 `fexp2` 的 SIGABRT（0.6.1 已修）。
+- **5.3.0 线（cp312）的 flagtree 0.7.0 编不了 `tl.dot`**：`llvm.musa.sqmma.desc.half`
+  要 `ptr addrspace(3)`、staged llc 看到的是 `i16`，`failed to translate module to
+  LLVM IR`——指针式与 descriptor 式、有无插件都一样，所以任何 GEMM 都过不去，
+  黑名单救不了。0.8.0rc1（或 daily `0.7.1.dev<date>`）已修；5.2.0 线的 cp310 0.7.0
+  wheel 不受影响。
 - **补丁后必须清 `__pycache__`**，否则 serve 读到旧字节码。换插件要
   `pip install -e . --no-build-isolation`，否则 pip 拉公共源 torch 覆盖厂商矩阵。
 - fork 后不可重初始化 MUSA：每个 serve 都打一条 `Cannot re-initialize MUSA in forked

@@ -467,12 +467,16 @@ prebuilt inputs into FlagTree's offline cache — with these differences.
 `mthreads` file is the 4.3.6/5.2.0 lines' `cp310` (the 22.04 system python, and
 what `configs.yaml` pins for both), and `mthreads-musa5.3.0` is the 5.3.0
 line's `cp312` (torch 2.13.0 is cp312-only) — the same split, and the same
-reason, as the `hcu`/`hcu-dtk2610` pair above. Both build the same version
-`0.7.0+mthreads3.6`: on this index the two lines' `pip install flagtree==` has
-to resolve the file whose interpreter tag matches, and only that distinguishes
-them. The `cp310` wheel installs on neither 5.3.0 runtime — pip refuses it with
-"not a supported wheel on this platform" — so the `cp312` file is not an
-upgrade of it but the only one that line can use.
+reason, as the `hcu`/`hcu-dtk2610` pair above. The two files do **not** publish
+the same version: the cp310 file stays on `0.7.0+mthreads3.6`, while the cp312
+file publishes `0.8.0rc1+mthreads3.6` because the cp312 wheel of 0.7.0 cannot
+compile `tl.dot` on this line at all — its LLVM rejects
+`llvm.musa.sqmma.desc.half`'s operand type, so every matmul fails to translate
+to LLVM IR (the pointer and tensor-descriptor forms alike, in the plain runtime
+with no plugin loaded). Both versions stay on the index, so a `==` pin still
+selects by interpreter: the `cp310` wheel installs on neither 5.3.0 runtime —
+pip refuses it with "not a supported wheel on this platform" — and the `cp312`
+file of 0.7.0 is the broken one that 5.3.0 must not install.
 
 **Two prebuilt trees, and the local binary moves on its own.** `mthreads.py`
 registers `mthreads-llvm22` and `mthreads_local_binary`. The first is the LLVM
@@ -507,28 +511,47 @@ for this vendor); the driver imports no MUSA library at module scope, so the
 import alone does not need them, but the kernel launch does.
 
 **The `cp312` release wheel comes from `flagtree-wheel.yml` with
-`target=mthreads-musa5.3.0`**, which builds `0.7.0+mthreads3.6` as plain
+`target=mthreads-musa5.3.0`**, which builds `0.8.0rc1+mthreads3.6` as plain
 `flagtree` into `flagos-pypi-mthreads` — the name and version `configs.yaml`
 pins for the 5.3.0 runtime. The sibling `target=mthreads` builds the cp310 file
-of the same version into the same index for the 5.2.0 line, off this file. Both
+of the 0.7.0 line into the same index for the 5.2.0 line, off this file. Both
 `prepare`-map to a runtime row for their runner labels and vendor index, and
 pass no `BUILDER_IMAGE`, so each cold-builds from bare `ubuntu:22.04`.
 
+The ref is upstream's `0.8.0rc1+triton3.6` tag (commit `6454fed4`), passed as
+the dispatch's `flagtree_version`; the wheel version is
+`0.8.0rc1+mthreads3.6`, i.e. our own label, not the ref's name. Both the
+Containerfile default and the dispatch spell them separately — a ref string is
+not a wheel version (`get_flagtree_version` would append `+git<sha>` to it).
+
 **Verified on the same MTT S5000 node** (2026-11-15), at the version this line
-publishes rather than the release the cp310 row carries. The wheel built from
-the cold `ubuntu:22.04` stage — `flagtree-0.7.0+mthreads3.6-cp312-cp312-linux_x86_64.whl`,
-117,754,837 B, gate green (`libtriton.so` 22.04-clean at max GLIBC_2.34, pybind11
-internals v12 uniform across `_C`) — and on the `flagos-runtime-mthreads-musa5.3.0`
-image it installs under the 3.12 interpreter the runtime carries, `import triton`
+published then. The wheel built from the cold `ubuntu:22.04` stage —
+`flagtree-0.7.0+mthreads3.6-cp312-cp312-linux_x86_64.whl`, 117,754,837 B, gate
+green (`libtriton.so` 22.04-clean at max GLIBC_2.34, pybind11 internals v12
+uniform across `_C`) — and on the `flagos-runtime-mthreads-musa5.3.0` image it
+installs under the 3.12 interpreter the runtime carries, `import triton`
 reports triton 3.6.0 with `backends == ['mthreads']`, and the same vector-add
 kernel returns `max abs err: 0.0` on an `MTT S5000`. Same wheel-to-its-own-directory
 install and same `--device /dev/mtgpu.0 --device /dev/dri` flags as the cp310 row.
 
+**That wheel cannot compile `tl.dot`, which is why 0.8.0rc1 replaced it**
+(probed 2026-12-14). A 20-line ptr-dot kernel and its tensor-descriptor form
+both die on the 5.3.0 runtime at IR translation, with or without the plugin
+loaded: `llvm.musa.sqmma.desc.half` expects `ptr addrspace(3)` while the staged
+llc sees an `i16`. The 0.8.0rc1 wheel built from the same staging
+(`flagtree-0.8.0rc1.post20261214+mthreads3.6-cp312-cp312-linux_x86_64.whl`,
+candidate lane) compiles both forms, and the daily `0.7.1.dev20261214` fixes it
+too — so the tag itself moved, not our staging. `0.8.0rc1+mthreads3.6` is the
+same ref, built through `flagtree-wheel.yml` into the vendor index, with the
+gate above green (`flagtree-0.8.0rc1+mthreads3.6-cp312-cp312-linux_x86_64.whl`,
+128,276,380 B). vLLM 0.32.0's F path then served Qwen3-4B to `" Paris. ..."`
+on the rebuilt runtime.
+
 **On the daily line**, under its own dist_name `flagtree-mthreads-musa5.3.0` so
 the 5.3.0 line never collides with the `cp310` `flagtree-mthreads` project. It
 builds on the published stage (`flagtree-builder-mthreads-musa5.3.0`, pushed
-2026-11-16), which stages the v0.7.1 pair above; the verification above predates
-that pair, having been built from the v0.6.1 tree.
+2026-11-16), which stages the v0.7.1 pair above; the cp312 release wheel is
+built cold, from the same v0.7.1 pair.
 
 ## Kunlunxin builder (`kunlunxin`)
 

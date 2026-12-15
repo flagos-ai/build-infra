@@ -117,8 +117,19 @@ wheels:
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
-    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。
-    notes_en: For MUSA 5.3.x environments (python 3.12).
+    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。该版本的 cp312 wheel 无法编译 `tl.dot`，5.3.0 线请用 0.8.0rc1。
+    notes_en: For MUSA 5.3.x environments (python 3.12). Its cp312 wheel cannot compile
+      `tl.dot`; the 5.3.0 line uses 0.8.0rc1 instead.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0rc1+mthreads3.6
+    pypi_index: flagos-pypi-mthreads
+    desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
+    notes: 适用于 MUSA 5.3.x 环境（python 3.12），是 5.3.0 runtime 当前固定的版本。
+    notes_en: For MUSA 5.3.x environments (python 3.12); the version the 5.3.0 runtime
+      pins.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -910,6 +921,7 @@ sources:
   - 0.7.0+iluvatar3.6
   - 0.7.0+metax3.6
   - 0.7.0+mthreads3.6
+  - 0.8.0rc1+triton3.6
   - 0.7.0+ppu3.6
   - 0.7.0+sunrise3.6
   - 0.7.0+tsingmicro3.6
