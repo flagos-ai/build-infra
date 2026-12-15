@@ -25,7 +25,7 @@ scenarios:
     label: "0.32.0"
     verification:
       nvidia-cuda13.3:       {T: "⬜", F: "⬜"}
-      amd-rocm7.2.4:         {T: "⬜", F: "—"}
+      amd-rocm7.2.4:         {T: "✅", F: "✅"}
       ascend-cann9.2.1:      {T: "⬜", F: "⬜"}
       ascend-cann9.2.1-910c: {T: "⬜", F: "⬜"}
       iluvatar-corex5.0.1:   {T: "⬜", F: "⬜"}
