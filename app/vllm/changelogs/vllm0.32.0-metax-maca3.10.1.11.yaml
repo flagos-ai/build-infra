@@ -37,7 +37,7 @@ image: vllm0.32.0-metax-maca3.10.1.11
 tags:
 - tag: 2.3.0-0.5.0rc1_g843ed1d.d20261214
   entries:
-  - date: ''
+  - date: '2026-12-15T06:45:41.051Z'
     reason: |-
       - First vllm 0.32.0 app image on metax-maca3.10.1.11 (FlagOS 2.3.0
         stack: torch 2.13.0+metax3.10.1.3, triton 3.6.0, FlagTree
