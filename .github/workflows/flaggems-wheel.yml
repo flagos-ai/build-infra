@@ -134,7 +134,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    runs-on: ubuntu-latest
+    # Self-hosted: the upload is a push to the in-country Nexus, and from a
+    # GitHub-hosted runner that crosses the public network — 26 MB crawled in at
+    # 12 kB/s on 2026-12-13, 34 minutes for one upload and 105 for the other.
+    # The wheel itself is py3-none-any and the interpreter comes from
+    # setup-python, so the label is a scheduling choice, not a toolchain one.
+    # `maca381` is the label the FlagGems-vllm daily already builds on: any
+    # x86_64 node will do, and it queues for seconds, where `h20` — the image
+    # builds' default — sat 120 min at p90 in the same window.
+    # `plan` and `authorize` stay on ubuntu-latest: they only read the repo.
+    runs-on: [self-hosted, maca381]
     env:
       FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
       FLAGGEMS_REF: ${{ matrix.ref }}
@@ -174,10 +183,13 @@ jobs:
 
       # The upload step resolves the uploader image with image-ref.sh, which
       # reads configs.yaml/build-config.yml via python3's yaml module.
+      # No --user: setup-python's interpreter is a standalone build, and
+      # ~/.local/lib/python3.X is not on its sys.path, so the install would land
+      # where the interpreter cannot see it (same fix as flagcx-wheel.yml).
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \
-            || python3 -m pip install --user --break-system-packages pyyaml
+            || python3 -m pip install --break-system-packages pyyaml
 
       # Upload on the schedule, or when manually requested. Manual dispatch
       # defaults upload=false so building from a branch is safe.
