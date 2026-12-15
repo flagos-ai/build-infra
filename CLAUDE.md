@@ -140,6 +140,9 @@ resolves build args from `configs.yaml`:
 - `CPP_EXTRA` — e.g. `cpp-cuda`, derived from `cmake_backend`
 - `FLAGTREE_PKG` / `TRITON_PKG` — compiler packages
 - `FLAGGEMS_VERSION` — from `configs.yaml` `flaggems:`, override with `--flaggems`
+- `RC_PYPI` — the release cycle's candidate lane (`--rc-repo`, resolved by
+  `scripts/pypi_lane.py`), an extra index for the two wheels an RC build exists
+  to carry; empty on every ordinary build
 
 Two stages: **builder** (installs uv, venv, deps, compilers, FlagGems wheel) → **runtime** (copies venv + uv).
 When both compilers are configured, FlagTree is default (`/flagos`) and Triton is a side install (`/opt/triton`),

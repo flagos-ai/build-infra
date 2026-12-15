@@ -28,6 +28,10 @@ ARG INCLUDE_TESTS=true
 ARG PYTHON_VERSION=3.12
 ARG FLAGOS_PYPI=""
 ARG DAILY_PYPI=""
+# The release cycle's candidate lane (build_runtime.py --rc-repo), empty on
+# every ordinary build. It joins the index pool for the two wheels an RC image
+# exists to carry (FlagTree, FlagGems), where they are pinned exactly.
+ARG RC_PYPI=""
 # Common packages from configs.yaml runtime_prereqs — needed before FlagGems
 # is installed (pybind11 for flagtree, ninja for C++ extension builds,
 # PyYAML/numpy for vendor torch packages that import without declaring).
@@ -71,6 +75,7 @@ FROM ${BASE_IMAGE} AS builder
 ARG PYTHON_VERSION
 ARG FLAGOS_PYPI
 ARG DAILY_PYPI
+ARG RC_PYPI
 ARG EXTRA_PYPI
 ARG DEPS
 ARG RUNTIME_PREREQS
@@ -170,12 +175,20 @@ ENV PIP_RESUME_RETRIES=100
 # Every install below puts the vendor index LAST on purpose: pip merges both
 # indexes into one pool, and at an exact version tie the index listed last
 # wins. Vendor last is what keeps vendor wheels on the LAN (~200x faster).
+#
+# The candidate lane joins that pool for the two wheels an RC image exists to
+# carry (FlagTree, FlagGems). It joins as an extra rather than replacing the
+# vendor index: the version is pinned exactly, so only a wheel the lane alone
+# provides can be picked, while a dependency of it still resolves from the
+# mirror.
 RUN mkdir -p /opt/flagtree
 RUN if [ -n "${FLAGTREE_PKG}" ]; then \
+      _indexes="${FLAGOS_PYPI}"; \
+      [ -n "${RC_PYPI}" ] && _indexes="${_indexes} ${RC_PYPI}"; \
       _installed=1; \
       for i in 1 2 3; do \
         if PIP_INDEX_URL="${EXTRA_PYPI}" \
-           PIP_EXTRA_INDEX_URL="${FLAGOS_PYPI}" \
+           PIP_EXTRA_INDEX_URL="${_indexes}" \
            pip install --no-cache-dir --target /opt/flagtree \
           ${FLAGTREE_PKG}; then \
           _installed=0; break; \
@@ -275,10 +288,12 @@ RUN if [ -n "${RUNTIME_PREREQS}" ]; then \
 # ── FlagGems — always installed; the runtime image is the deliverable.
 
 ARG FLAGGEMS_VERSION
-RUN _installed=1; \
+RUN _extra="${DAILY_PYPI} ${EXTRA_PYPI}"; \
+    [ -n "${RC_PYPI}" ] && _extra="${RC_PYPI} ${_extra}"; \
+    _installed=1; \
     for i in 1 2 3; do \
       if PIP_INDEX_URL="${FLAGOS_PYPI}" \
-         PIP_EXTRA_INDEX_URL="${DAILY_PYPI} ${EXTRA_PYPI}" \
+         PIP_EXTRA_INDEX_URL="${_extra}" \
          pip install --no-cache-dir --pre \
         "flag_gems==${FLAGGEMS_VERSION}"; then \
         _installed=0; break; \
@@ -288,7 +303,7 @@ RUN _installed=1; \
     [ "$_installed" -eq 0 ] || { echo "ERROR: FlagGems install failed after 3 attempts"; exit 1; }; \
     if [ -n "${CPP_EXTRA}" ]; then \
       PIP_INDEX_URL="${FLAGOS_PYPI}" \
-      PIP_EXTRA_INDEX_URL="${DAILY_PYPI} ${EXTRA_PYPI}" \
+      PIP_EXTRA_INDEX_URL="${_extra}" \
       pip install --no-cache-dir --pre \
         "flag-gems-${CPP_EXTRA}==${FLAGGEMS_VERSION}" 2>/dev/null \
         && echo "cpp extension ${CPP_EXTRA} installed" \

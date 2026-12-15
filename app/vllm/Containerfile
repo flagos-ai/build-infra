@@ -55,6 +55,11 @@ ARG VLLM_VERSION=0.24.0
 # Repacked vllm wheel lives here — searched first.
 ARG FLAGOS_PYPI=""
 
+# The release cycle's candidate lane, empty on every ordinary build. An RC
+# image installs its plugin and its FlagGems-backed deps from here; vllm itself
+# stays on the vendor index, which is where the repacked wheel is published.
+ARG RC_PYPI=""
+
 # Fallback for all other dependencies.
 ARG EXTRA_PYPI="https://mirrors.cloud.tencent.com/pypi/simple"
 
@@ -99,13 +104,17 @@ RUN pip install \
 # --- Install vllm-plugin-FL (wheel) --------------------------
 
 # Clean single-step install of the audited plugin wheel — same index pair as
-# vllm. The wheel's Requires-Dist is audited to be empty of the runtime's
-# critical packages (audit-deps.py), so pip has no reason to touch the baked
-# matrix.
+# vllm, plus the candidate lane when this is an RC build (there the wheel is
+# published under the RC line, not on the vendor index). The wheel's
+# Requires-Dist is audited to be empty of the runtime's critical packages
+# (audit-deps.py), so pip has no reason to touch the baked matrix.
 RUN if [ -n "${PLUGIN_FL_VERSION}" ]; then \
+    _lane=""; \
+    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
     pip install \
       --index-url "${FLAGOS_PYPI}" \
       --extra-index-url "${EXTRA_PYPI}" \
+      ${_lane} \
       "vllm-plugin-fl==${PLUGIN_FL_VERSION}" ; \
   fi
 
@@ -140,9 +149,12 @@ RUN if [ -n "${APP_ENV}" ]; then \
 # --- Vendor-conditional app deps -----------------------------
 
 RUN if [ -n "${APP_DEPS}" ]; then \
+    _lane=""; \
+    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
     pip install \
       --index-url "${FLAGOS_PYPI}" \
       --extra-index-url "${EXTRA_PYPI}" \
+      ${_lane} \
       ${APP_DEPS} ; \
   fi
 

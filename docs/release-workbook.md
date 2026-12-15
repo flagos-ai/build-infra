@@ -220,6 +220,24 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
 > 落在同一个分支 `auto/<layer>-changelog-<tag>`：两者都要重写同一批页面，
 > 分成两个 PR 必然冲突（#1570）。PR 合入后该分支由 `pubdoc-*.yml` 清理。
 
+## 8c. RC 候选镜像（不发版，只交付给测试）
+
+周期内要拿 RC 分支的 FlagGems / FlagTree / 插件跑起来的镜像，走**单独的 tag**，
+正式 tag 不受影响：
+
+- runtime 打 `:2.3.0rc1` 这类 tag（`runtime-image.yml` 的 `version` 输入），
+  app 打 `:2.3.0rc1-<插件版本>`（`vllm-app-image.yml` 的 `version` 输入）；
+  base 层没有 RC —— 它照旧用 `configs.yaml version:` 的正式 tag。
+- RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。它作为**额外**
+  索引接进来（`rc_repo` 输入 → `scripts/pypi_lane.py`），要装的包全部精确
+  pin，所以普通构建选不到它，也就不受影响。
+- 要装的 RC 版本按行传入：runtime 用 `flaggems=` / `flagtree=`（整条
+  requirement，如 `flagtree==0.8.0rc1.post20261214+amd3.6`），app 用
+  `plugin_fl_version=` / `app_deps=`（如 `flaggems_vllm==0.3.0rc1`）。
+- changelog 同样要过门禁，tag 写 RC tag（`2.3.0rc1` / `2.3.0rc1-0.5.0rc1`）；
+  push 后 record 照常回填日期并把 `image_tag` 写成 RC tag —— 之后正式版重建时
+  record 会把它写回正式 tag，页面上的 Changelog 因此保留一条带日期的 RC 记录。
+
 ## 9. 打 release tag
 
 全部验证通过后：

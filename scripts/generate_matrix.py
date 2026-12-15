@@ -201,11 +201,17 @@ def _runtime_matrix(
     repo_root: Path,
     selected: list[str],
     app: str | None = None,
+    tag_override: str = "",
 ) -> dict:
     """Extended matrix for runtime builds: includes all docker build args.
 
     All values come from configs.yaml + build-config.yml.  No git tag
     dependency — the version is read directly from configs.yaml ``version:``.
+
+    ``tag_override`` names the runtime tag to build instead (an RC image, e.g.
+    ``2.3.0rc1``). Only the runtime tag and the row's ``version`` move with it:
+    there is no RC base image, so ``base_image`` keeps the release version, and
+    the release tag itself is never written by an RC build.
 
     When ``app`` is given, the matrix is the same superset plus the
     per-backend app env vars from configs.yaml env.app.{app}, serialized
@@ -232,14 +238,16 @@ def _runtime_matrix(
         vendor, backend = name.split("-", 1)
         backend_info = configs["vendors"][vendor][backend]
 
-        # Image refs — version from configs.yaml
+        # Image refs — version from configs.yaml, or the RC tag when one is
+        # named. The base image is never overridden: an RC image is a build of
+        # the runtime layer, so it sits on the release base.
         base_img = (
             f"{host}/{base_prefix}/flagos-base-{name}:{stack_version}"
             if host else f"flagos-base-{name}:{stack_version}"
         )
         runtime_tag = (
-            f"{host}/{runtime_prefix}/flagos-runtime-{name}:{stack_version}"
-            if host else f"flagos-runtime-{name}:{stack_version}"
+            f"{host}/{runtime_prefix}/flagos-runtime-{name}:{tag_override or stack_version}"
+            if host else f"flagos-runtime-{name}:{tag_override or stack_version}"
         )
 
         # Per-backend build args. The vendor index and the daily index live on
@@ -300,7 +308,7 @@ def _runtime_matrix(
             # the real backend key: it drives the runtime image, the runner
             # label, the status-matrix key and the Containerfile.
             "app_name": public_name(configs, vendor, backend),
-            "version": stack_version,
+            "version": tag_override or stack_version,
             "runson": runson_for(name, runners),
             "image_tag": runtime_tag,
             "flaggems_version": flaggems_ver,
@@ -358,6 +366,13 @@ def main():
         "backends", nargs="*",
         help="Optional subset of backend names",
     )
+    parser.add_argument(
+        "--tag",
+        default="",
+        help="Runtime/app: build this image tag instead of configs.yaml "
+             "version: (an RC image, e.g. 2.3.0rc1). Only the runtime tag and "
+             "the row's version move; the base image and the release tag do not.",
+    )
     args = parser.parse_args()
 
     repo_root = find_repo_root()
@@ -409,10 +424,17 @@ def main():
         if not selected:
             print(f"warning: no backend in deps_app carries app key '{app_key}', "
                   f"matrix is empty", file=sys.stderr)
-        matrix = _runtime_matrix(configs, runners, repo_root, selected, app=app_key)
+        matrix = _runtime_matrix(
+            configs, runners, repo_root, selected, app=app_key,
+            tag_override=args.tag,
+        )
     elif args.runtime:
-        matrix = _runtime_matrix(configs, runners, repo_root, selected)
+        matrix = _runtime_matrix(
+            configs, runners, repo_root, selected, tag_override=args.tag
+        )
     else:
+        if args.tag:
+            parser.error("--tag is a runtime/app tag; the base layer has none")
         matrix = _base_matrix(configs, runners, repo_root, selected)
 
     print(json.dumps(matrix))

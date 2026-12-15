@@ -13,7 +13,7 @@
 # limitations under the License.
 
 name: vLLM App Image
-run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backend || 'all' }}
+run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backend || 'all' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}
 
 # Builds flagos-app/vllm{vllm_version}-{app_name}:{version}[-{plugin}]
 # ({app_name} = the app-layer public name of the backend, matrix.app_name —
@@ -78,6 +78,27 @@ on:
         description: 'Push image(s) to the registry'
         type: boolean
         default: false
+      version:
+        description: >-
+          Image tag version to build, e.g. 2.3.0rc1. Empty = configs.yaml
+          version:. Setting it builds an RC image beside the release tag
+          instead of overwriting it, on the runtime image carrying the same tag.
+        type: string
+        default: ''
+      rc_repo:
+        description: >-
+          Resolve the plugin and this app's vendor deps from this Nexus repo
+          (the release cycle's candidate lane, e.g. flagos-pypi-230) instead of
+          only the vendor index. Empty = the vendor index alone.
+        type: string
+        default: ''
+      app_deps:
+        description: >-
+          Space-separated app-layer packages to install instead of configs.yaml
+          deps_app.<app>. For an RC image, whose vendor deps are the RC line's
+          wheels rather than the release pins. Empty = configs.yaml.
+        type: string
+        default: ''
       verify:
         description: 'Run the on-node verification step (matrix + import check)'
         type: boolean
@@ -124,10 +145,14 @@ jobs:
       - id: set-matrix
         shell: bash
         run: |
+          # --tag after the backend name: the positional list is nargs="*", and
+          # argparse stops at the first option after it.
+          tag_arg=""
+          [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
           if [[ "${{ inputs.backend }}" == "all" ]]; then
-            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" > matrix.json
+            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${tag_arg} > matrix.json
           else
-            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${{ inputs.backend }} > matrix.json
+            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${{ inputs.backend }} ${tag_arg} > matrix.json
           fi
           cat matrix.json
           echo "matrix=$(jq -c . matrix.json)" >> "$GITHUB_OUTPUT"
@@ -204,8 +229,10 @@ jobs:
           # arrive already labelled (the verify driver forwards a cell's own
           # pin), so pin() is idempotent and public() strips the label.
           plugin="${{ inputs.plugin_fl_version }}"
+          lane_arg=""
+          if [[ -n "${{ inputs.rc_repo }}" ]]; then lane_arg="--lane ${{ inputs.rc_repo }}"; fi
           if [[ -n "${plugin}" ]]; then
-            plugin=$(norm "$(python3 scripts/vllm_plugin.py pin "${{ matrix.name }}" "${plugin}")")
+            plugin=$(norm "$(python3 scripts/vllm_plugin.py pin "${{ matrix.name }}" "${plugin}" ${lane_arg})")
             tag_plugin=$(python3 scripts/vllm_plugin.py public "${{ matrix.name }}" "${plugin}")
             app_tag="${host}/${app_prefix}/vllm${{ inputs.vllm_version }}-${{ matrix.app_name }}:${{ matrix.version }}-$(printf '%s' "${tag_plugin}" | tr '+' '_')"
           else
@@ -230,13 +257,22 @@ jobs:
         # otherwise expand any variable reference inside them.
         env:
           APP_ENV: ${{ matrix.app_env }}
-          APP_DEPS: ${{ matrix.app_deps }}
+          APP_DEPS: ${{ inputs.app_deps || matrix.app_deps }}
+          # Candidate lane for an RC build; empty otherwise. Resolved on the
+          # runner because the Nexus host is per-row (build-config.yml
+          # nexus_overrides) — the same reason FLAGOS_PYPI comes from the matrix.
+          RC_REPO: ${{ inputs.rc_repo }}
         run: |
           set -euo pipefail
           # App's own build provenance; without it the image only shows the
           # runtime/base labels and the app layer is untraceable.
           commit="$(git rev-parse HEAD)"
           created="$(git show -s --format=%cI HEAD)"
+
+          RC_PYPI=""
+          if [ -n "${RC_REPO}" ]; then
+            RC_PYPI=$(python3 scripts/pypi_lane.py "${{ matrix.name }}" "${RC_REPO}")
+          fi
 
           # A build container inherits the daemon's resolv.conf but not its
           # /etc/hosts, so a Nexus name the 910C nodes carry only there
@@ -280,6 +316,7 @@ jobs:
             --build-arg "FLAGCX_VERSION=${{ inputs.flagcx_version }}" \
             --build-arg "FLAGOS_PYPI=${{ matrix.flagos_pypi }}" \
             --build-arg "EXTRA_PYPI=${{ matrix.extra_pypi }}" \
+            --build-arg "RC_PYPI=${RC_PYPI}" \
             --build-arg "APP_ENV=${APP_ENV}" \
             --build-arg "APP_DEPS=${APP_DEPS}" \
             --label "org.opencontainers.image.version=${{ matrix.version }}" \
@@ -324,6 +361,7 @@ jobs:
             --plugin-fl-version "${PLUGIN_FL_VERSION}" \
             --flagcx-version "${{ inputs.flagcx_version }}" \
             --app-image "${APP_TAG}" \
+            ${{ inputs.version != '' && format('--stack-version {0}', inputs.version) || '' }} \
             ${expect_native}
 
       # Content gate: the tag's plugin suffix must name what is actually
@@ -366,6 +404,8 @@ jobs:
       # app launch pages and opens a review-gated PR (scripts/
       # record_image.py --layer app). Idempotent: same tag → no-op.
       # Also runs in record_only — that mode exists to re-run this step.
+      # An RC build records its RC tag the same way: the matrix names the tag
+      # that is actually in Harbor, and the release build overwrites it.
       - name: Record app image tag
         if: ${{ success() && (inputs.record_only || inputs.push) }}
         uses: ./.github/actions/record-image
