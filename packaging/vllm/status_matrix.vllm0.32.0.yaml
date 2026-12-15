@@ -13,7 +13,7 @@ type: vllm
 app: vllm0.32.0
 description: vLLM 0.32.0 app image — repacked vllm +flagos wheel installed
   single-step on the vendor runtime.
-last_updated: "2026-11-17"
+last_updated: "2026-12-15"
 
 # App-level facility (shared across all backends of this app).
 facility:
@@ -33,8 +33,8 @@ scenarios:
       thead-ppu2.2.1:        {T: "⛔", F: "✅"}
       hygon-dtk26.04:        {T: "⬜", F: "⬜"}
       kunlunxin-xre5.37.1:   {T: "⬜", F: "⬜"}
-      metax-maca3.10.1.11:   {T: "⬜", F: "⬜"}
-      mthreads-musa5.3.0:    {T: "⬜", F: "⬜"}
+      metax-maca3.10.1.11:   {T: "✅", F: "✅"}
+      mthreads-musa5.3.0:    {T: "✅", F: "✅"}
 
 backends:
   nvidia-cuda13.3:
