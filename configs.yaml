@@ -127,7 +127,8 @@
 # This version seeds all base image tags and the runtime Containerfile OCI labels.
 # Runtime images also pull the corresponding FlagGems wheel version below.
 #
-# At release: bump both fields → git tag v<VERSION> → done.
+# At release: bump both fields → tag vX.Y.ZrcN on main per RC, then vX.Y.Z;
+# release-X.Y is cut from that tag (docs/release-workbook.md §9).
 version: "2.3.0"
 flaggems: "5.4.0"
 
