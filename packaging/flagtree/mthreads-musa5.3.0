@@ -16,7 +16,7 @@
 # this line's runtime pins: torch 2.13.0 is cp312-only, and pip refuses the two
 # published lines' cp310 wheels there.
 #   docker build --target builder -t flagtree-builder-mthreads-musa5.3.0:ci -f mthreads-musa5.3.0 .
-#   docker build -t flagtree-mthreads-musa5.3.0:0.7.0 -f mthreads-musa5.3.0 .
+#   docker build -t flagtree-mthreads-musa5.3.0:0.8.0rc1 -f mthreads-musa5.3.0 .
 
 ARG BUILDER_IMAGE=ubuntu:22.04
 FROM ${BUILDER_IMAGE} AS builder
@@ -119,16 +119,22 @@ ARG https_proxy=
 ARG no_proxy=
 
 # FlagTree ref, the single version knob; the backend is selected at build time via
-# FLAGTREE_BACKEND, not by source. The default is the release the 4.3.6 and 5.2.0
-# lines pin in configs.yaml, and this file publishes the SAME version for the
-# 5.3.0 line's cp312: a `==` pin selects the file by interpreter, so one version
-# and two wheels is the intended shape (the hygon pair is the precedent).
-ARG FLAGTREE_VERSION=0.7.0+mthreads3.6
+# FLAGTREE_BACKEND, not by source. 0.8.0rc1 rather than the 0.7.0 the cp310 file
+# builds: 0.7.0's cp312 wheel cannot compile `tl.dot` on this line (see the
+# 0.8.0rc1 section of README.md). The two mthreads files therefore publish
+# different versions to one index, and the `==` pin still selects by interpreter.
+#
+# This ref is upstream's TAG name, which carries the triton line, not our label:
+# the rc line has no `+mthreads3.6` tag (the 0.7.0 line did, which is why the
+# sibling file's ref doubles as its version). So the two args are spelled
+# separately here -- the wheel version below is ours.
+ARG FLAGTREE_VERSION=0.8.0rc1+triton3.6
 
-# Wheel version, defaulting to the ref so one arg drives both. FlagTree appends a
-# dirty "+git<sha>" unless it holds the vendor's FLAGTREE_PYPI_KEY or finds no
-# .git dir, so the build removes .git before `pip wheel`.
-ARG FLAGTREE_WHEEL_VERSION=${FLAGTREE_VERSION}
+# Wheel version, defaulting to the ref only where the ref IS a release tag. Here
+# it is not, so it is a constant: FlagTree appends a dirty "+git<sha>" unless it
+# holds the vendor's FLAGTREE_PYPI_KEY or finds no .git dir, and the build removes
+# .git before `pip wheel`, so a clean version is what this must state.
+ARG FLAGTREE_WHEEL_VERSION=0.8.0rc1+mthreads3.6
 ARG FLAGTREE_WHEEL_NAME=flagtree
 ARG FLAGTREE_PYPI_KEY=
 
