@@ -217,7 +217,8 @@ until on-node dual-compiler verification passes.
 
 - **Version from configs.yaml.** `configs.yaml` `version:` is the single stack-wide release version;
   all images share it as their flat tag.
-  At release: bump `version:` and `flaggems:` in one place → `git tag vX.Y.Z`.
+  At release: bump `version:` and `flaggems:` in one place → tag `vX.Y.ZrcN` on `main` per RC,
+  then `vX.Y.Z`; `release-X.Y` is cut from that tag (`docs/release-workbook.md` §9).
 
 - **FlagGems version from configs.yaml.** `configs.yaml` `flaggems:` sets the wheel version for runtime builds.
   Override with `--flaggems` CLI flag when needed.

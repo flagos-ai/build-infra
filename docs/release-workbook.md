@@ -223,11 +223,14 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
 ## 8c. RC 候选镜像（不发版，只交付给测试）
 
 周期内要拿 RC 分支的 FlagGems / FlagTree / 插件跑起来的镜像，走**单独的 tag**，
-正式 tag 不受影响：
+正式 tag 不受影响（tag 阶梯见 §9）：
 
 - runtime 打 `:2.3.0rc1` 这类 tag（`runtime-image.yml` 的 `version` 输入），
   app 打 `:2.3.0rc1-<插件版本>`（`vllm-app-image.yml` 的 `version` 输入）；
   base 层没有 RC —— 它照旧用 `configs.yaml version:` 的正式 tag。
+- 构建 ref 取对应的 RC tag（`--ref v2.3.0rc1`），不取移动的 main：RC 期的镜像
+  要能对上测试团队拿到的那份代码。tag 尚未打出时，从当前 main 头构建并在交付说明
+  里写明 commit。
 - RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。它作为**额外**
   索引接进来（`rc_repo` 输入 → `scripts/pypi_lane.py`），要装的包全部精确
   pin，所以普通构建选不到它，也就不受影响。
@@ -238,23 +241,45 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
   push 后 record 照常回填日期并把 `image_tag` 写成 RC tag —— 之后正式版重建时
   record 会把它写回正式 tag，页面上的 Changelog 因此保留一条带日期的 RC 记录。
 
-## 9. 打 release tag
+## 9. RC tag 阶梯与 release 分支
 
-全部验证通过后：
+RC 期**main 就是 `X.Y.0` 这条线**，tag 逐个打在 main 的历史上；`release-X.Y`
+是定版那一刻才从 `vX.Y.Z` 切出来的维护线：
 
 ```bash
+# RC 期：tag 打在 main 上，逐个新建（不改旧的）
 git checkout main && git pull
-git tag -f vX.Y.Z HEAD
-git push -f origin vX.Y.Z
+git tag v2.3.0rc1 && git push origin v2.3.0rc1
+# … 修完、重验 …
+git tag v2.3.0rc2 && git push origin v2.3.0rc2
+
+# 定版：先打正式 tag，再从它切维护分支
+git tag v2.3.0 && git push origin v2.3.0
+git push origin v2.3.0:release-2.3
 ```
 
-tag 含义：**这个 commit 上的整套 FlagOS 软件栈（base → runtime → FlagGems → runtime 重建）已经过验证。**
+**为什么 RC 期不提前切分支。** 提前切等于让 main 立刻进 `X.(Y+1).0` 的开发周期，
+而 RC 期是改动最密集、跨后端修复最多的一段 —— 每条 fix 都要回港到分支写两遍，
+而这个仓库没有多余的资源同时开两条线。`release-2.2` 就是这个形状：它的 merge-base
+恰好是 `v2.2.0`（`6166b419`），此后 main 才 `Bump base version to 2.3.0`。RC 期的
+main 本该就是待发的那一版。
 
-用 `-f` 移动 tag 而不是每次新建，是这套多后端多层的结构决定的：一次发版里，
-base / runtime / FlagGems / app 各自的验证是分别落地再合进 main 的，中间允许改动，
-没有哪一刻能对应"全套冻结"。与其为每层各发一个 tag，不如让 `vX.Y.Z` 始终指向
-"当前这一整套"，靠 reflog 留改动轨迹。所以**读一个 tag 时要读它指到的 commit，
-不要假设 tag 之后目标没动过**。
+**`release-X.Y` 的祖先即是 `vX.Y.Z`。** 分支切出来之后只服务 `vX.Y.1` 这类补丁
+tag；main 上抬 `configs.yaml version:` 进下一周期。两者从此分叉，是设计，不是漂移。
+
+**RC tag 不可变，镜像 tag 可以。** 每个 `v2.3.0rcN` 是一个快照，发现问题就发
+`rcN+1`，不改旧的。这与 `2.3.0rc1` 这类**镜像** tag 是一对：镜像 tag 在同一个 RC
+内可以被重建覆盖（flat tag 语义，见 `CLAUDE.md`），git tag 不会。所以 RC 期间的
+镜像要从 tag 构建（`--ref v2.3.0rc1`），而不是从移动的 main —— 交付给测试团队的
+得是可复现的那一份。
+
+**正式版靠 RC 期收敛出来。** 定 `v2.3.0` 之前，各组件仓库的 wheel 大都还是 RC
+（`flagos-pypi-230` 候选车道，见 §8c），由这些 RC 包构成的 app 镜像是**交付给
+其他团队测试**的产物 —— 镜像能跑通不构成发版，只是 RC 期的验证手段。
+
+tag 含义：**这个 commit 上的整套 FlagOS 软件栈（base → runtime → FlagGems →
+runtime 重建）已经过验证。** 读 tag 时读它指到的 commit，不要假设 tag 之后目标
+没动过。
 
 ## 未决改进
 
