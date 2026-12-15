@@ -96,6 +96,15 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-15 05:46:25*
+
+- FlagTree 由 `0.7.0+mthreads3.6` 升到 `0.8.0rc1+mthreads3.6`。它是默认
+  编译器；triton-musa 3.6.0 仍为回退编译器，未变。
+- 0.7.0 的 cp312 wheel 在本线无法编译 `tl.dot`：其 LLVM 拒绝
+  `llvm.musa.sqmma.desc.half` 的操作数类型，F 路径上每个 matmul 都过不了
+  LLVM IR 生成。0.8.0rc1 的同款 wheel 能编译同样算子，并让 vLLM 0.32.0
+  正常完成推理。
+
 *2026-12-09 10:49:44*
 
 - 在 `/flagos/bin` 中提供 `python3-config`。

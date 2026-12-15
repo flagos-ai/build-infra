@@ -74,6 +74,16 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-15 05:46:25*
+
+- FlagTree moves from `0.7.0+mthreads3.6` to `0.8.0rc1+mthreads3.6`.
+  It is the default compiler; triton-musa 3.6.0 stays the fallback,
+  unchanged.
+- The cp312 wheel of the 0.7.0 version cannot compile `tl.dot` on this
+  line: its LLVM rejects `llvm.musa.sqmma.desc.half`'s operand type, so
+  every matmul in the F path fails to translate to LLVM IR. The 0.8.0rc1
+  wheel compiles the same kernels and serves vLLM 0.32.0 to completion.
+
 *2026-12-09 10:49:44*
 
 - Adds `python3-config` to `/flagos/bin`.
