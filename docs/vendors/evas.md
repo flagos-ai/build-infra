@@ -33,7 +33,9 @@ python 3.10（`cp310` wheel），torch 是 `torch_lpu` 的 CPU 构建 + LPU 设�
   `flagos-pypi-evas` 上，evas 后端自带 Triton 3.6。厂商没有自己的 Triton；
   upstream 的 `triton==3.6.0` backend 只有 amd/nvidia，对 LPU 完全无用。
   wheel 由 `packaging/flagtree/evas` 构建（`flagtree-builder.yml` 发布 builder
-  阶段，`flagtree-wheel.yml` 出 wheel），daily 线从 FlagTree `main` 重建。
+  阶段，`flagtree-wheel.yml` 出 wheel），daily 线从 FlagTree `main` 重建；
+  RC 线走 `release/v0.8.0-triton3.6`（`+evas3.6`），3.7 分支没有
+  `third_party/evas`。
 - `torch_lpu` 引用 `packaging` 却没有声明（`lpu/streams.py`），但 `flag_gems`
   自己声明了 `packaging>=26.0`，所以 runtime 里本来就有。
 - `torchvision==0.26.0+cpu` / `torchaudio==2.11.0+cpu` 与 torch 2.11 配套，
