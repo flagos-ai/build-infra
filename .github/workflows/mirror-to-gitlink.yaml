@@ -1,0 +1,73 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Mirror branches and tags to GitLink
+
+on:
+  workflow_call:
+    secrets:
+      GITLINK_SSH_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gitlink-mirror-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      TARGET_URL: git@code.gitlink.org.cn:${{ github.repository }}.git
+    steps:
+      - uses: webfactory/ssh-agent@e83874834305fe9a4a2997156cb26c5de65a8555 # v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.GITLINK_SSH_KEY }}
+
+      - name: Configure GitLink SSH host
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H code.gitlink.org.cn >> ~/.ssh/known_hosts
+
+      - name: Mirror and verify branches and tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          refs=('+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*')
+          git init --bare --quiet source.git
+          git -C source.git fetch --quiet --no-tags "$SOURCE_URL" "${refs[@]}"
+          git -C source.git for-each-ref --format='%(objectname)%09%(refname)' refs/heads refs/tags |
+            sort > expected.refs
+
+          push_and_verify() {
+            git -C source.git push --atomic --prune "$TARGET_URL" "${refs[@]}" || return 1
+            git ls-remote --refs "$TARGET_URL" 'refs/heads/*' 'refs/tags/*' |
+              sort > actual.refs || return 1
+            diff -u expected.refs actual.refs
+          }
+
+          for attempt in 1 2 3; do
+            echo "GitLink push and verification attempt $attempt/3"
+            if push_and_verify; then
+              exit 0
+            fi
+            if (( attempt < 3 )); then
+              sleep "$((attempt * 5))"
+            fi
+          done
+          echo "::error::GitLink push or ref verification failed on all three attempts"
+          exit 1
