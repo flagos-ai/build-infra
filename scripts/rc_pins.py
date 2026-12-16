@@ -14,42 +14,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Resolve an RC build's pins from the release cycle's candidate lane.
-
-An ordinary build installs the release pins in configs.yaml. An RC build
-installs the same packages off the candidate lane, at whatever that line has
-today: `flagtree==0.8.0rc1.post20261215+amd3.6` where the config says
-`flagtree==0.7.0+amd3.6`. That version is not derivable — the line moves daily
-and its public version crosses minors (`0.7.0` -> `0.8.0rc1`) — so it is a
-lookup, and this is where the lookup lives.
-
-**Per row.** The lane's labels are per backend (`amd3.6`, `cann9.0.0`,
-`mthreads3.6`) and its lines do not advance together, so one version cannot
-serve a 26-row matrix: a single hand-passed pin resolves for one row and fails
-for the other 25. Each row is resolved on its own, which is also what makes the
-run log show what the image actually contains.
-
-The label comes from the release pin itself — `flagtree==0.7.0+amd3.6` says
-this backend's FlagTree is the `amd3.6` flavor, so its RC pin is whichever
-`+amd3.6` wheel the lane carries. flag_gems and flaggems_vllm are unlabelled.
-The vllm plugin is the exception: it has no release-line pin in configs.yaml, so
-its label is derived from the lane (scripts/vllm_plugin.py) and its wheel must
-be the released one, not a branch-head build under the same public version.
-
-FlagTree's label is `<backend><triton line>`, and the RC line may have moved to
-a newer triton than the release line pins (tsingmicro: `+tsingmicro3.6` at
-release, `release/v0.8.0-triton3.7` on the RC line). When the exact label is
-absent and the lane carries exactly one label for that backend, that one *is*
-the RC line's label. A flagcx label names a backend's ABI (`rocm7.2.4`), where a
-near-miss is a different build rather than the same line, so this fallback is
-FlagTree's alone.
-
-A package whose wheel for this row is not on the lane is an error, never a
-silent fallback to the release pin: an image tagged as an RC that holds release
-wheels is the one outcome this module exists to prevent.
+"""Resolve an RC build's pins per row from the candidate lane.
 
     python scripts/rc_pins.py amd-rocm7.2.4 "flagtree==0.7.0+amd3.6" 3.12
-    -> flagtree==0.8.0rc1.post20261215+amd3.6
 """
 
 from __future__ import annotations
@@ -65,36 +32,23 @@ import vllm_plugin  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The lane carries one line of these; a lookup for anything else would only
-# ever 404, so every other pin keeps its release version.
 LANE_DISTS = ("flagtree", "flag_gems", "flagcx", "flaggems_vllm", "vllm_plugin_fl")
 
-# How a distribution's wheels are tagged. `PURE_ONLY` ships py3-none-any
-# wheels only; `MIXED` ships both — the plugin publishes the pure-python wheel
-# on shared lanes and a per-backend native one (`vllm_fl._C`) wherever the
-# backend builds it, and the local label, not the tag, tells the flavors apart.
 PURE_ONLY = frozenset({"flag_gems", "flaggems_vllm"})
 MIXED = frozenset({"vllm_plugin_fl"})
 
 # A build from a branch head, not a release: `<version>+g<sha>.d<date>`.
 TEMP_RE = re.compile(r"\+g[0-9a-f]{7,40}\.d\d{8}")
 
-# Vendors whose runtime images are built for aarch64 (docs/vendors/<vendor>.md
-# records each one's CANN package tags). Everything else is x86_64.
 AARCH64_VENDORS = frozenset({"ascend"})
 
 
 def backend_arch(name: str) -> str:
-    """The CPU arch a backend's runtime image is built for.
-
-    Same rule as generate_matrix.py's: configs.yaml carries no arch field, so
-    the aarch64 vendors are named here and everything else is x86_64.
-    """
     return "aarch64" if name.split("-", 1)[0] in AARCH64_VENDORS else "x86_64"
 
 
 def _app_name(app_key: str) -> str:
-    """vllm0.24.0 -> vllm; an app key carries its version in the key."""
+    """vllm0.24.0 -> vllm."""
     return re.sub(r"\d[\d.]*$", "", app_key)
 
 
@@ -103,7 +57,7 @@ def _canonical(dist: str) -> str:
 
 
 def _backend_token(label: str) -> str:
-    """The label's backend token: `tsingmicro3.7` -> `tsingmicro`."""
+    """`tsingmicro3.7` -> `tsingmicro`."""
     return re.sub(r"\d[\d.]*$", "", label)
 
 
@@ -111,41 +65,31 @@ def _stem(dist: str) -> str:
     return re.sub(r"[-_.]+", "_", dist).lower()
 
 
+def _version_of(requirement: str) -> str:
+    """The version out of a `name==…` / `name===…` line, or ""."""
+    return requirement.partition("==")[2].lstrip("=")
+
+
 def wheel_tag(python: str, arch: str) -> str:
-    """The tag a wheel built for this row's interpreter and arch carries."""
     tag = "cp" + python.replace(".", "")
     return f"{tag}-{tag}-linux_{arch}"
 
 
 def _public(version: str) -> object:
-    # Once a label is fixed the lane's versions differ only in their public
-    # part, and the label lives in the local segment — comparing whole versions
-    # would order two rows' builds by their backend names.
+    # Sort by the public part only; two rows differ only in the label.
     try:
         from packaging.version import Version
     except ImportError:  # pragma: no cover - a node without the CI pip install
         raise SystemExit(
             "rc_pins: ordering the lane's versions needs the 'packaging' "
-            "module (python3 -m pip install packaging) — the CI matrix job "
-            "installs it before resolving."
+            "module (python3 -m pip install packaging)."
         )
 
     return Version(version.split("+")[0])
 
 
 class Lane:
-    """One run's view of the candidate lane, each index page read once.
-
-    ``base`` is the lane's ``.../repository/<repo>`` on the Nexus the reader
-    reaches. It is not always the row's own: the matrix is resolved on a hosted
-    runner, which reads the public Nexus, while a row whose nodes carry a
-    different one (build-config.yml ``nexus_overrides``) builds against that
-    name. Both are the same service, so the versions they list are the same.
-
-    ``repo`` is the lane's repository name. It is read where a label depends on
-    the lane rather than on the release pin: on a shared lane every plugin
-    flavor is labelled (scripts/vllm_plugin.py).
-    """
+    """One run's view of the candidate lane, each index page read once."""
 
     def __init__(self, base: str, repo: str = ""):
         self.base = base.rstrip("/")
@@ -169,7 +113,6 @@ class Lane:
         return self._files[dist]
 
     def tags(self, dist: str, python: str, arch: str) -> tuple[str, ...]:
-        """The wheel tags this row could install `dist` under."""
         if dist in PURE_ONLY:
             return ("py3-none-any",)
         if dist in MIXED:
@@ -177,7 +120,6 @@ class Lane:
         return (wheel_tag(python, arch),)
 
     def versions(self, dist: str, python: str, arch: str) -> list[str]:
-        """Every version of `dist` on the lane that this row could install."""
         prefix = _stem(dist) + "-"
         tags = tuple(f"-{t}.whl" for t in self.tags(dist, python, arch))
         return [
@@ -189,7 +131,7 @@ class Lane:
         ]
 
     def latest(self, dist: str, label: str, python: str, arch: str) -> str:
-        """The lane's newest `dist` for this row and label, or "" if none."""
+        """The lane's newest `dist` for this row and label, or ""."""
         out = []
         for v in self.versions(dist, python, arch):
             if label:
@@ -201,12 +143,7 @@ class Lane:
         return max(out, key=_public) if out else ""
 
     def released(self, dist: str, label: str, python: str, arch: str) -> str:
-        """The newest released (non-temp) `dist` carrying `label`.
-
-        The label, not the wheel tag, selects the flavor: a native plugin row
-        publishes a cp-tagged wheel under its own label, and a pure-python one
-        publishes the py3 wheel under `py3` — the same distribution either way.
-        """
+        """The newest non-temp `dist` carrying `label`."""
         out = [
             v
             for v in self.versions(dist, python, arch)
@@ -215,12 +152,7 @@ class Lane:
         return max(out, key=_public) if out else ""
 
     def pin(self, requirement: str, python: str, arch: str, where: str = "") -> str:
-        """Rewrite one exact requirement line to the lane's latest for the row.
-
-        A requirement that is not an exact pin comes back unchanged: there is
-        no version in it to resolve, and inventing one would be a pin nobody
-        wrote.
-        """
+        """Rewrite one exact requirement line to the lane's latest for the row."""
         name, sep, version = requirement.partition("==")
         name = name.strip()
         if not sep or name not in LANE_DISTS:
@@ -237,16 +169,26 @@ class Lane:
                 f"Build and publish that line's RC wheel first — an RC image must "
                 f"not fall back to the release pin."
             )
-        return f"{name}=={got}"
+        return self.require(name, got, python, arch)
+
+    def require(self, dist: str, version: str, python: str, arch: str) -> str:
+        """The line that installs exactly `version`.
+
+        `==` also matches every local label, so a bare one beside labelled
+        flavours needs `===`.
+        """
+        if "+" in version:
+            return f"{dist}=={version}"
+        siblings = [
+            v
+            for v in self.versions(dist, python, arch)
+            if "+" in v and v.partition("+")[0] == version
+        ]
+        return f"{dist}{'===' if siblings else '=='}{version}"
 
     def latest_rc_label(self, dist: str, label: str, python: str, arch: str) -> str:
-        """FlagTree's version when the RC line relabelled this backend.
-
-        The label is `<backend><triton line>`, and the RC line may have moved to
-        a newer triton than the release pin names (`tsingmicro3.6` ->
-        `release/v0.8.0-triton3.7` publishes `tsingmicro3.7`). One backend
-        carries one FlagTree line, so when the exact label is absent and the lane
-        holds exactly one label for that backend, that label is the line's own.
+        """FlagTree's version when the RC line relabelled this backend: one
+        backend carries one FlagTree line, so a lone label is that line's own.
         """
         backend = _backend_token(label)
         if not backend:
@@ -276,27 +218,17 @@ def resolve_row(
     app_key: str = "",
     where: str = "",
 ) -> dict:
-    """One row's RC pins, resolved together.
-
-    Returns ``flagtree`` (the requirement line), ``flaggems`` (the version
-    alone — the Containerfile spells the name), ``deps`` and — when ``app_key``
-    is given — ``app_deps``, each rewritten to the lane's latest for this row.
-    A vllm app also gets ``plugin_fl_version``: the plugin is not a configs.yaml
-    pin, so the lane is the only place it can come from.
-    """
+    """One row's RC pins, resolved together."""
     deps = [lane.pin(d, python, arch, where) for d in (backend_info.get("deps") or [])]
     flaggems_pin = (
         lane.pin(f"flag_gems=={flaggems}", python, arch, where) if flaggems else ""
     )
-    # The release pin names the label the release line publishes under; a
-    # backend whose RC line moved to another triton carries another one, which
-    # Lane.pin resolves (see latest_rc_label).
     flagtree = backend_info.get("flagtree") or ""
     if flagtree:
         flagtree = lane.pin(flagtree, python, arch, where)
     out = {
         "flagtree": flagtree,
-        "flaggems": flaggems_pin.partition("==")[2],
+        "flaggems": _version_of(flaggems_pin),
         "deps": deps,
     }
     if app_key:
@@ -305,11 +237,7 @@ def resolve_row(
             for d in ((backend_info.get("deps_app") or {}).get(app_key) or [])
         ]
     if _app_name(app_key) == "vllm":
-        # Not a configs.yaml pin: the plugin version is a dispatch input on the
-        # release line. On the lane every flavor is labelled — `+py3` for the
-        # pure-python wheel, the backend's own for a native one — and the app
-        # workflow's pin() leaves an already-labelled version alone, so the
-        # label is resolved here, where a missing one is still an error.
+        # The plugin is not a configs.yaml pin; its label comes from the lane.
         label = vllm_plugin.label(where, lane.repo)
         got = lane.released("vllm_plugin_fl", label, python, arch)
         if not got:
