@@ -33,6 +33,12 @@
 #     UTC date on the same base, 0.3.0-dev1 -> 0.3.0.dev20261104. The base is
 #     upstream's; nothing is invented here.
 #
+# A third case is the release cycle's RC line, whose ref is a release branch
+# past the RC tag: FLAGGEMS_VLLM_RC_VERSION names the version outright
+# (`0.3.0rc1.post<UTC date>`, the same stamp packaging/flaggems uses), because
+# the derivation above would read the branch tip as the next dev build of
+# 0.3.0 — neither the RC nor anything pip would order above it.
+#
 # Either way the rewrite lands in the throwaway clone only, never upstream.
 #
 # Uploading is the workflow's job; this only builds. Output: $OUTDIR/*.whl.
@@ -40,11 +46,13 @@
 #   FLAGGEMS_VLLM_REF=<ref> ./build.sh                     # build from a ref
 #   OUTDIR=/tmp/wheels ./build.sh                          # choose output dir
 #   FLAGGEMS_VLLM_REPO=/path/to/FlagGems-vllm ./build.sh   # local clone
+#   FLAGGEMS_VLLM_RC_VERSION=<ver> ./build.sh              # RC line: stamp <ver>
 set -euo pipefail
 
 REPO="${FLAGGEMS_VLLM_REPO:-https://github.com/flagos-ai/FlagGems-vllm.git}"
 REF="${FLAGGEMS_VLLM_REF:-main}"
 OUTDIR="${OUTDIR:-$(pwd)/wheels}"
+RC_VERSION="${FLAGGEMS_VLLM_RC_VERSION:-}"
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
@@ -62,7 +70,7 @@ git clone --quiet "$REPO" "$src"
 git -C "$src" fetch --quiet --tags --force origin || true
 git -C "$src" checkout --quiet "$REF"
 
-version="$("$py" - "$src" <<'PY'
+version="$("$py" - "$src" "$RC_VERSION" <<'PY'
 import datetime, pathlib, re, subprocess, sys
 
 from packaging.version import Version
@@ -93,7 +101,11 @@ tag = subprocess.run(
     ["git", "-C", str(path.parent), "describe", "--tags", "--exact-match"],
     capture_output=True, text=True,
 ).stdout.strip()
-if tag:
+rc_version = sys.argv[2]
+if rc_version:
+    version = rc_version
+    rewrite(version)
+elif tag:
     version = str(Version(tag.lstrip("v")))
     # A tag and the string disagreeing is upstream's to fix, not this build's
     # to paper over — but it decides what the wheel is named, so it is said

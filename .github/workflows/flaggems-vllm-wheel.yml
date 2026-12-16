@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: FlagGems-vllm Daily Wheel
+name: FlagGems-vllm Wheels
 
 permissions:
   contents: read
@@ -26,22 +26,35 @@ permissions:
 # setuptools_scm; FlagGems-vllm carries a static version in pyproject.toml, so
 # a dev build off main is dated by packaging/flaggems-vllm/build.sh
 # (0.3.0-dev1 -> 0.3.0.dev20261104). A release tag is shipped as the tag.
+#
+# Two lines share one build, as in flaggems-wheel.yml:
+#
+#   daily  tracks main, versioned by build.sh's date rule -> flagos-pypi-daily
+#   rc     tracks the release cycle's branch (packaging/flaggems-vllm/rc.yaml)
+#          at `<version_base>.post<UTC date>`, plain `flaggems_vllm` -> the
+#          candidate lane derived from configs.yaml `version:`. The lane's RC
+#          app images pin this package exactly, so it has to keep advancing
+#          between RC tags the way flag_gems and flagtree do.
 
 on:
   workflow_dispatch:
     inputs:
       flaggems_vllm_ref:
-        description: 'FlagGems-vllm git ref to build'
+        description: 'FlagGems-vllm git ref to build (blank = each line''s own ref)'
         type: string
-        default: main
+        default: ''
+      lines:
+        description: 'space-separated lines to build: daily rc (blank = both)'
+        type: string
+        default: ''
       upload:
         description: 'upload the wheel to the internal PyPI'
         type: boolean
         default: false
       pypi_repo:
-        description: 'Nexus PyPI-hosted repo to upload to'
+        description: 'upload to this Nexus repo instead of each line''s own lane (blank = the line''s lane)'
         type: string
-        default: flagos-pypi-daily
+        default: ''
       vendor_indexes:
         description: >-
           Also publish this build to every vendor index. A daily build is for
@@ -52,7 +65,7 @@ on:
         default: false
   schedule:
     # Daily at 01:27 UTC, between the FlagGems (01:17) and FlagTree (01:37)
-    # dailies. Builds + uploads (see the guard in the upload step).
+    # dailies. Builds + uploads both lines (see the guard in the upload step).
     - cron: '27 1 * * *'
 
 defaults:
@@ -70,8 +83,71 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/check-trigger-author
 
-  build:
+  plan:
     needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install PyYAML
+        run: |
+          python3 -c "import yaml" 2>/dev/null \
+            || python3 -m pip install --user --break-system-packages pyyaml
+
+      - name: Plan the lines
+        id: plan
+        env:
+          LINES: ${{ inputs.lines }}
+          REF_OVERRIDE: ${{ inputs.flaggems_vllm_ref }}
+          REPO_OVERRIDE: ${{ inputs.pypi_repo }}
+        run: |
+          set -euo pipefail
+          # The candidate lane is derived in one place (scripts/pypi_lane.py)
+          # so this workflow, the FlagGems line and the FlagTree rc line cannot
+          # disagree about which repo the cycle publishes into.
+          lane="$(python3 scripts/pypi_lane.py --repo)"
+          # Assigned first: `echo "matrix=$(...)"` would discard a python
+          # failure and leave a green run with an empty matrix.
+          matrix="$(LANE="$lane" python3 - <<'PY'
+          import json
+          import os
+          import yaml
+
+          rc = yaml.safe_load(open("packaging/flaggems-vllm/rc.yaml"))
+          rows = [
+              {"line": "daily", "ref": "main", "version_base": "",
+               "repo": "flagos-pypi-daily"},
+              {"line": "rc", "ref": rc["ref"],
+               "version_base": str(rc["version_base"]),
+               "repo": os.environ["LANE"]},
+          ]
+          selected = os.environ.get("LINES", "").split()
+          unknown = set(selected) - {r["line"] for r in rows}
+          if unknown:
+              raise SystemExit(f"unknown line(s): {' '.join(sorted(unknown))}")
+          ref = os.environ.get("REF_OVERRIDE", "")
+          repo = os.environ.get("REPO_OVERRIDE", "")
+          out = []
+          for row in rows:
+              if selected and row["line"] not in selected:
+                  continue
+              row["ref"] = ref or row["ref"]
+              row["repo"] = repo or row["repo"]
+              out.append(row)
+          print(json.dumps({"include": out}))
+          PY
+          )"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [authorize, plan]
+    # Every line may have been filtered out by `lines`.
+    if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     # Self-hosted: the upload is a push to the in-country Nexus, and from a
     # GitHub-hosted runner it crosses the public network — the same reason the
     # image builds are self-hosted (CLAUDE.md, Runners). The vendor fan-out
@@ -81,8 +157,9 @@ jobs:
     runs-on: [self-hosted, maca381]
     env:
       FLAGGEMS_VLLM_REPO: https://github.com/flagos-ai/FlagGems-vllm.git
-      FLAGGEMS_VLLM_REF: ${{ inputs.flaggems_vllm_ref || 'main' }}
-      PYPI_REPO: ${{ inputs.pypi_repo || 'flagos-pypi-daily' }}
+      FLAGGEMS_VLLM_REF: ${{ matrix.ref }}
+      VERSION_BASE: ${{ matrix.version_base }}
+      PYPI_REPO: ${{ matrix.repo }}
     steps:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -93,7 +170,15 @@ jobs:
           python-version: '3.12'
 
       - name: Build the wheel
-        run: OUTDIR="${GITHUB_WORKSPACE}/wheels" bash packaging/flaggems-vllm/build.sh
+        # VERSION_BASE empty is the daily: build.sh derives the version from
+        # the tags. Non-empty is the RC line, which names `<rc>.post<date>`.
+        run: |
+          set -euo pipefail
+          wheel_version=""
+          [ -n "$VERSION_BASE" ] && wheel_version="${VERSION_BASE}.post$(date -u +%Y%m%d)"
+          echo "WHEEL_VERSION=$wheel_version" >> "$GITHUB_ENV"
+          FLAGGEMS_VLLM_RC_VERSION="$wheel_version" OUTDIR="${GITHUB_WORKSPACE}/wheels" \
+            bash packaging/flaggems-vllm/build.sh
 
       - name: Verify the wheel
         run: |
@@ -108,6 +193,21 @@ jobs:
               *) echo "ERROR: unexpected wheel would be uploaded: $(basename "$w")" >&2; exit 1 ;;
             esac
           done
+
+      - name: Gate the RC version
+        # The daily's version comes from build.sh's date rule and is gated by
+        # its own filename check; the RC line's is named here, so it is
+        # asserted — a wrong stamp would publish a wheel the lane's pins can
+        # never select.
+        if: matrix.version_base != ''
+        run: |
+          set -euo pipefail
+          whl="$(basename "$(ls wheels/*.whl)")"
+          echo ">>> $whl"
+          [ "$whl" = "flaggems_vllm-${WHEEL_VERSION}-py3-none-any.whl" ] || {
+            echo "ERROR: expected flaggems_vllm-${WHEEL_VERSION}-py3-none-any.whl, got $whl" >&2
+            exit 1
+          }
 
       # The upload step resolves the uploader image with image-ref.sh, which
       # reads configs.yaml/build-config.yml via python3's yaml module.
@@ -127,6 +227,7 @@ jobs:
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
           VENDOR_INDEXES: ${{ inputs.vendor_indexes }}
+          LINE: ${{ matrix.line }}
         run: |
           set -euo pipefail
           repos="${PYPI_REPO}"
@@ -134,6 +235,13 @@ jobs:
           # new vendor cannot be left without the wheel. hosted is not one: this
           # is a dev build reaching the backends that install it, not a release.
           if [ "${VENDOR_INDEXES}" = "true" ]; then
+            # The rc line is the opposite case: its wheel is meant for the lane,
+            # and a vendor index is what an ordinary image installs from — an
+            # RC there would be picked up by a release build.
+            if [ "${LINE}" = "rc" ]; then
+              echo "ERROR: the rc line publishes to the candidate lane only; fan-out is the daily's" >&2
+              exit 1
+            fi
             vendor_repos=$(python3 -c '
           import yaml
           cfg = yaml.safe_load(open("configs.yaml"))

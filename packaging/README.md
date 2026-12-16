@@ -60,9 +60,9 @@ vendor 无关 wheel 发布线，入口是 `packaging/flaglibs/README.md`，CI �
 `.github/workflows/flaglibs-wheel.yml`。
 `packaging/flagos-compressor/` 同理——单包纯 Python wheel（flagos-compressor，
 无 C 扩展），构建脚本 `build.sh`，CI 在 `.github/workflows/flagos-compressor-wheel.yml`。
-`packaging/flaggems-vllm/` 是 FlagGems-vllm 的 **daily** wheel 线（与
+`packaging/flaggems-vllm/` 是 FlagGems-vllm 的 daily 与 RC 两条行（与
 `packaging/flaggems/` 同形，区别只在版本规则——上游没有 setuptools_scm），
-CI 在 `.github/workflows/flaggems-vllm-daily`；它的 release 行仍在
+CI 在 `.github/workflows/flaggems-vllm-wheel.yml`；它的 release 行仍在
 `packaging/flaglibs/`。
 `packaging/torch-fl/` 是 Torch-FL 设备插件 wheel 线——backend-specific，
 每个平台一只、只进各自 vendor 索引；构建环境用 Torch-FL 自己 CI 的镜像
