@@ -124,11 +124,15 @@ RUN if [ -n "${PLUGIN_FL_VERSION}" ]; then \
 # that backend's vendor index, which FLAGOS_PYPI already names. The full
 # version pin is required, not stylistic — PEP 440 ignores the local label in
 # a bare "==<public>" comparison, so a shortened pin would match another
-# vendor's build of the same FlagCX commit.
+# vendor's build of the same FlagCX commit. An RC build's flagcx is published
+# to the candidate lane instead, which is why the lane joins here as well.
 RUN if [ -n "${FLAGCX_VERSION}" ]; then \
+    _lane=""; \
+    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
     pip install \
       --index-url "${FLAGOS_PYPI}" \
       --extra-index-url "${EXTRA_PYPI}" \
+      ${_lane} \
       "flagcx==${FLAGCX_VERSION}" ; \
   fi
 

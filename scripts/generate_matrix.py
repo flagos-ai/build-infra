@@ -40,6 +40,12 @@ no matrix this script emits, on any mode, and a note naming it goes to stderr.
 That is what makes the freeze effective — the workflows read their matrix from
 here, so a frozen backend's images, its app images and everything built on top
 of it stop rebuilding together. See scripts/backend_enabled.py.
+
+``--rc`` builds the release cycle's candidate-lane matrix: every pin the lane
+carries is resolved per row to that line's latest (scripts/rc_pins.py) and
+written into the row, so the run log names the versions the image actually
+holds. The lane itself is derived from configs.yaml ``version:``
+(scripts/pypi_lane.py) — no caller passes it.
 """
 
 # The annotations below use PEP 604 (`str | None`), a runtime error before 3.10,
@@ -59,6 +65,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from app_public import public_name
 from backend_enabled import frozen_backends
 from build_base import nexus_overrides, rewrite_host
+from pypi_lane import lane_base, lane_repo
+import rc_pins
 import runner_info
 
 # Vendors whose runtime images are built for aarch64 (docs/vendors/<vendor>.md
@@ -202,6 +210,7 @@ def _runtime_matrix(
     selected: list[str],
     app: str | None = None,
     tag_override: str = "",
+    rc: bool = False,
 ) -> dict:
     """Extended matrix for runtime builds: includes all docker build args.
 
@@ -212,6 +221,10 @@ def _runtime_matrix(
     ``2.3.0rc1``). Only the runtime tag and the row's ``version`` move with it:
     there is no RC base image, so ``base_image`` keeps the release version, and
     the release tag itself is never written by an RC build.
+
+    ``rc`` resolves every pin the candidate lane carries to that line's latest
+    for the row, in place of the release pin (scripts/rc_pins.py). The lane is
+    derived from the stack version, so it is never a parameter.
 
     When ``app`` is given, the matrix is the same superset plus the
     per-backend app env vars from configs.yaml env.app.{app}, serialized
@@ -232,6 +245,7 @@ def _runtime_matrix(
     flaggems_ver = configs.get("flaggems", "")
     hosted_publishers = _megatron_hosted_publishers(configs, repo_root)
     _verify_hosted_publishers(configs, hosted_publishers)
+    lane = lane_repo(stack_version) if rc else ""
 
     include = []
     for name in selected:
@@ -299,6 +313,54 @@ def _runtime_matrix(
                 (backend_info.get("deps_app") or {}).get(app, [])
             )
 
+        # The candidate lane's pins for this row, resolved once and written
+        # into the row. The release pins stay as they are: the lane's versions
+        # are not derivable from them (a line crosses minors), and a build that
+        # silently kept a release pin while the tag says RC is the failure the
+        # resolution exists to prevent. An unresolvable row stops the matrix
+        # rather than producing an image nobody can account for.
+        plugin_fl_version = ""
+        if lane:
+            pins = rc_pins.resolve_row(
+                # The matrix job runs on a hosted runner, which reaches only
+                # the public Nexus: the inner name belongs to the row's nodes
+                # and is applied where the build runs (build_runtime.py).
+                rc_pins.Lane(
+                    lane_base(lane, vendor, name, repo_root, rewrite=False), lane
+                ),
+                backend_info,
+                backend_info.get("python", "3.12"),
+                _backend_arch(configs, name),
+                flaggems=flaggems_ver,
+                app_key=app or "",
+                where=name,
+            )
+            flaggems_ver_row = pins["flaggems"]
+            flagtree_pkg = pins["flagtree"]
+            deps = " ".join(pins["deps"])
+            if app is not None:
+                app_deps = " ".join(pins["app_deps"])
+                plugin_fl_version = pins.get("plugin_fl_version", "")
+        else:
+            flaggems_ver_row = flaggems_ver
+            flagtree_pkg = backend_info.get("flagtree", "")
+
+        # The app layer installs flagcx as its own pinned step, so it needs the
+        # version outside the deps string — taken from the deps pin itself (the
+        # same wheel the runtime carries) rather than passed by hand.
+        flagcx_version = (
+            next(
+                (
+                    d.partition("==")[2]
+                    for d in deps.split()
+                    if d.partition("==")[0] == "flagcx"
+                ),
+                "",
+            )
+            if app is not None
+            else ""
+        )
+
         entry = {
             "name": name,
             # App-layer public name of this backend — the segment the app image
@@ -311,7 +373,7 @@ def _runtime_matrix(
             "version": tag_override or stack_version,
             "runson": runson_for(name, runners),
             "image_tag": runtime_tag,
-            "flaggems_version": flaggems_ver,
+            "flaggems_version": flaggems_ver_row,
             "base_image": base_img,
             "python_version": backend_info.get("python", "3.12"),
             "flagos_pypi": flagos_pypi,
@@ -319,7 +381,7 @@ def _runtime_matrix(
             "extra_pypi": mirror,
             "deps": deps,
             "cpp_extra": cpp_extra,
-            "flagtree_pkg": backend_info.get("flagtree", ""),
+            "flagtree_pkg": flagtree_pkg,
             "flagtree_daily_pkg": backend_info.get("flagtree_daily", ""),
             "triton_pkg": backend_info.get("triton", ""),
             "triton_extra_pkgs": " ".join(
@@ -340,6 +402,11 @@ def _runtime_matrix(
         if app is not None:
             entry["app_env"] = app_env_lines
             entry["app_deps"] = app_deps
+            # The app layer's two extra wheel pins (see flagcx_version above;
+            # the plugin version has no release-line source at all, so an
+            # ordinary build leaves it empty).
+            entry["flagcx_version"] = flagcx_version
+            entry["plugin_fl_version"] = plugin_fl_version
         include.append(entry)
 
     return {"include": include}
@@ -372,6 +439,13 @@ def main():
         help="Runtime/app: build this image tag instead of configs.yaml "
              "version: (an RC image, e.g. 2.3.0rc1). Only the runtime tag and "
              "the row's version move; the base image and the release tag do not.",
+    )
+    parser.add_argument(
+        "--rc",
+        action="store_true",
+        help="Runtime/app: resolve the pins the release cycle's candidate lane "
+             "carries to that line's latest, per row (scripts/rc_pins.py). The "
+             "lane is derived from configs.yaml version:; it is never passed.",
     )
     args = parser.parse_args()
 
@@ -426,15 +500,17 @@ def main():
                   f"matrix is empty", file=sys.stderr)
         matrix = _runtime_matrix(
             configs, runners, repo_root, selected, app=app_key,
-            tag_override=args.tag,
+            tag_override=args.tag, rc=args.rc,
         )
     elif args.runtime:
         matrix = _runtime_matrix(
-            configs, runners, repo_root, selected, tag_override=args.tag
+            configs, runners, repo_root, selected, tag_override=args.tag, rc=args.rc
         )
     else:
         if args.tag:
             parser.error("--tag is a runtime/app tag; the base layer has none")
+        if args.rc:
+            parser.error("--rc is a runtime/app flag; the base layer has no lane")
         matrix = _base_matrix(configs, runners, repo_root, selected)
 
     print(json.dumps(matrix))

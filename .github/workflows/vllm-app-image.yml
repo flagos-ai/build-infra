@@ -63,7 +63,7 @@ on:
           labelled wheel, so the per-backend local label is derived here from the
           backend key; enter only the public version, never the label. An
           already-labelled pin is accepted unchanged. Empty = skip the plugin
-          install.
+          install. Ignored under `rc`, which takes the version from the lane.
         type: string
         default: ''
       flagcx_version:
@@ -71,9 +71,18 @@ on:
           flagcx wheel version to install ("<public>+<local>", e.g.
           0.14.0.dev14+dtk2604.20260915.g08ab373). Empty = skip the flagcx
           install. The local label is required, not decoration: PEP 440
-          ignores it in a bare "==<public>" comparison.
+          ignores it in a bare "==<public>" comparison. Ignored under `rc`,
+          which takes the backend's lane pin.
         type: string
         default: ''
+      rc:
+        description: >-
+          Build an RC image: install the release cycle's plugin, flagcx and
+          app-layer deps off the candidate lane instead of the release pins. The
+          lane is derived from configs.yaml version: and each row's pins are
+          resolved from it here — no version is passed by hand.
+        type: boolean
+        default: false
       push:
         description: 'Push image(s) to the registry'
         type: boolean
@@ -83,20 +92,6 @@ on:
           Image tag version to build, e.g. 2.3.0rc1. Empty = configs.yaml
           version:. Setting it builds an RC image beside the release tag
           instead of overwriting it, on the runtime image carrying the same tag.
-        type: string
-        default: ''
-      rc_repo:
-        description: >-
-          Resolve the plugin and this app's vendor deps from this Nexus repo
-          (the release cycle's candidate lane, e.g. flagos-pypi-230) instead of
-          only the vendor index. Empty = the vendor index alone.
-        type: string
-        default: ''
-      app_deps:
-        description: >-
-          Space-separated app-layer packages to install instead of configs.yaml
-          deps_app.<app>. For an RC image, whose vendor deps are the RC line's
-          wheels rather than the release pins. Empty = configs.yaml.
         type: string
         default: ''
       verify:
@@ -140,7 +135,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install PyYAML
-        run: python3 -m pip install --user pyyaml
+        run: |
+          # packaging orders the lane's versions (scripts/rc_pins.py) and the
+          # matrix job has to install it before it resolves any RC pin.
+          python3 -m pip install --user pyyaml packaging
 
       - id: set-matrix
         shell: bash
@@ -149,10 +147,12 @@ jobs:
           # argparse stops at the first option after it.
           tag_arg=""
           [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
+          rc_arg=""
+          [[ "${{ inputs.rc }}" == "true" ]] && rc_arg="--rc"
           if [[ "${{ inputs.backend }}" == "all" ]]; then
-            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${tag_arg} > matrix.json
+            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${tag_arg} ${rc_arg} > matrix.json
           else
-            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${{ inputs.backend }} ${tag_arg} > matrix.json
+            python3 scripts/generate_matrix.py --app "vllm${{ inputs.vllm_version }}" ${{ inputs.backend }} ${tag_arg} ${rc_arg} > matrix.json
           fi
           cat matrix.json
           echo "matrix=$(jq -c . matrix.json)" >> "$GITHUB_OUTPUT"
@@ -228,9 +228,16 @@ jobs:
           # breaks the two consumers that parse the tag's suffix. The input may
           # arrive already labelled (the verify driver forwards a cell's own
           # pin), so pin() is idempotent and public() strips the label.
+          #
+          # An RC build takes the version from the matrix instead: there the
+          # lane, not a dispatch input, names the wheel, and its label is the
+          # lane's (every flavor at one version — see vllm_plugin.py).
           plugin="${{ inputs.plugin_fl_version }}"
           lane_arg=""
-          if [[ -n "${{ inputs.rc_repo }}" ]]; then lane_arg="--lane ${{ inputs.rc_repo }}"; fi
+          if [[ "${{ inputs.rc }}" == "true" ]]; then
+            plugin="${{ matrix.plugin_fl_version }}"
+            lane_arg="--lane $(python3 scripts/pypi_lane.py --repo)"
+          fi
           if [[ -n "${plugin}" ]]; then
             plugin=$(norm "$(python3 scripts/vllm_plugin.py pin "${{ matrix.name }}" "${plugin}" ${lane_arg})")
             tag_plugin=$(python3 scripts/vllm_plugin.py public "${{ matrix.name }}" "${plugin}")
@@ -239,6 +246,14 @@ jobs:
             app_tag="${host}/${app_prefix}/vllm${{ inputs.vllm_version }}-${{ matrix.app_name }}:${{ matrix.version }}"
           fi
           echo "PLUGIN_FL_VERSION=${plugin}" >> "$GITHUB_ENV"
+          # flagcx: an RC image takes the matrix row's lane pin — the same wheel
+          # the runtime carries; an ordinary build keeps the dispatch input
+          # (empty = skip the install).
+          if [[ "${{ inputs.rc }}" == "true" ]]; then
+            echo "FLAGCX_VERSION=${{ matrix.flagcx_version }}" >> "$GITHUB_ENV"
+          else
+            echo "FLAGCX_VERSION=${{ inputs.flagcx_version }}" >> "$GITHUB_ENV"
+          fi
           echo "APP_TAG=${app_tag}" >> "$GITHUB_ENV"
 
       # Changelog gate: a push must be authorized by a pending changelog entry
@@ -257,11 +272,9 @@ jobs:
         # otherwise expand any variable reference inside them.
         env:
           APP_ENV: ${{ matrix.app_env }}
-          APP_DEPS: ${{ inputs.app_deps || matrix.app_deps }}
-          # Candidate lane for an RC build; empty otherwise. Resolved on the
-          # runner because the Nexus host is per-row (build-config.yml
-          # nexus_overrides) — the same reason FLAGOS_PYPI comes from the matrix.
-          RC_REPO: ${{ inputs.rc_repo }}
+          # The matrix row already carries this build's deps: configs.yaml
+          # deps_app on an ordinary build, the lane-resolved pins on an RC one.
+          APP_DEPS: ${{ matrix.app_deps }}
         run: |
           set -euo pipefail
           # App's own build provenance; without it the image only shows the
@@ -270,8 +283,8 @@ jobs:
           created="$(git show -s --format=%cI HEAD)"
 
           RC_PYPI=""
-          if [ -n "${RC_REPO}" ]; then
-            RC_PYPI=$(python3 scripts/pypi_lane.py "${{ matrix.name }}" "${RC_REPO}")
+          if [ "${{ inputs.rc }}" = "true" ]; then
+            RC_PYPI=$(python3 scripts/pypi_lane.py --lane "${{ matrix.name }}")
           fi
 
           # A build container inherits the daemon's resolv.conf but not its
@@ -313,7 +326,7 @@ jobs:
             --build-arg "RUNTIME_IMAGE=${{ matrix.image_tag }}" \
             --build-arg "VLLM_VERSION=${{ inputs.vllm_version }}" \
             --build-arg "PLUGIN_FL_VERSION=${PLUGIN_FL_VERSION}" \
-            --build-arg "FLAGCX_VERSION=${{ inputs.flagcx_version }}" \
+            --build-arg "FLAGCX_VERSION=${FLAGCX_VERSION}" \
             --build-arg "FLAGOS_PYPI=${{ matrix.flagos_pypi }}" \
             --build-arg "EXTRA_PYPI=${{ matrix.extra_pypi }}" \
             --build-arg "RC_PYPI=${RC_PYPI}" \
@@ -324,7 +337,7 @@ jobs:
             --label "org.opencontainers.image.created=${created}" \
             --label "last-updated=${created}" \
             --label "flagos.plugin=${PLUGIN_FL_VERSION}" \
-            --label "flagos.flagcx=${{ inputs.flagcx_version }}" \
+            --label "flagos.flagcx=${FLAGCX_VERSION}" \
             -t "${APP_TAG}" \
             -f app/vllm/Containerfile .
           echo "Built: ${APP_TAG}"
@@ -359,7 +372,7 @@ jobs:
             "${{ matrix.name }}" \
             --vllm-version "${{ inputs.vllm_version }}" \
             --plugin-fl-version "${PLUGIN_FL_VERSION}" \
-            --flagcx-version "${{ inputs.flagcx_version }}" \
+            --flagcx-version "${FLAGCX_VERSION}" \
             --app-image "${APP_TAG}" \
             ${{ inputs.version != '' && format('--stack-version {0}', inputs.version) || '' }} \
             ${expect_native}
@@ -376,9 +389,11 @@ jobs:
       # STDOUT. Without the override the banner lands in ${installed} and the
       # comparison fails on a correct image.
       - name: Verify installed plugin version matches the pin
-        if: ${{ !inputs.record_only && inputs.plugin_fl_version != '' }}
+        if: ${{ !inputs.record_only && (inputs.rc || inputs.plugin_fl_version != '') }}
         run: |
           set -euo pipefail
+          # Under `rc` the pin is the matrix row's lane pin — the matrix refuses
+          # to emit a row whose lane lacks the wheel (scripts/rc_pins.py).
           requested="${PLUGIN_FL_VERSION}"
           installed=$(docker run --rm --entrypoint python3 "${APP_TAG}" \
             -c "import importlib.metadata as m; print(m.version('vllm-plugin-fl'))" 2>/dev/null || true)

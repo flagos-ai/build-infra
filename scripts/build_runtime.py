@@ -44,7 +44,8 @@ from version import image_version
 # whose Nexus name lives only in its nodes' /etc/hosts is invisible inside a
 # build container, which inherits the daemon's resolv.conf but not its hosts.
 from build_base import internal_hosts, rewrite_host
-from pypi_lane import lane_url
+from pypi_lane import lane_base, lane_repo, lane_url
+import rc_pins
 
 import yaml
 
@@ -186,7 +187,7 @@ def resolve_build_args(
     base_image_override: str | None = None,
     extra_pypi_override: str | None = None,
     include_tests_override: str | None = None,
-    rc_repo: str = "",
+    rc: bool = False,
 ) -> dict[str, str]:
     """Resolve all docker build-arg values for a given backend."""
 
@@ -230,6 +231,27 @@ def resolve_build_args(
         f"{k}={v}" for k, v in (runtime_env or {}).items()
     )
 
+    # An RC build's pins come from the matrix row, which resolved them once
+    # (scripts/rc_pins.py) so the run log, the changelog and the image agree.
+    # This build resolves them again with the same resolver — the matrix row
+    # carries no build arg, only the values its log prints.
+    flaggems = configs.get("flaggems", "")
+    rc_pypi = ""
+    if rc:
+        repo = lane_repo(configs.get("version", ""))
+        rc_pypi = lane_url(repo, vendor, row, repo_root)
+        pins = rc_pins.resolve_row(
+            rc_pins.Lane(lane_base(repo, vendor, row, repo_root), repo),
+            backend_info,
+            str(backend_info.get("python", "3.12")),
+            rc_pins.backend_arch(row),
+            flaggems=flaggems,
+            where=row,
+        )
+        deps = " ".join(pins["deps"])
+        flagtree = pins["flagtree"]
+        flaggems = pins["flaggems"]
+
     args = {
         "BASE_IMAGE": base_image_override
         or resolve_base_image(vendor, backend, configs, repo_root),
@@ -246,10 +268,11 @@ def resolve_build_args(
         "TRITON_EXTRA_PKGS": triton_extra,
         "INCLUDE_TESTS": include_tests_override or "false",
         "RUNTIME_ENV": runtime_env_lines,
+        "FLAGGEMS_VERSION": flaggems,
         # The release cycle's candidate lane, empty on every ordinary build.
         # An RC image installs its pinned compilers and FlagGems from it, which
         # is why the tag it carries is an RC tag and not the release one.
-        "RC_PYPI": lane_url(rc_repo, vendor, row, repo_root),
+        "RC_PYPI": rc_pypi,
     }
 
     return args
@@ -295,12 +318,12 @@ def main():
         "--skip-cpp", action="store_true", help="Leave out the C++ extension wheel"
     )
     parser.add_argument(
-        "--rc-repo",
-        default="",
-        help="Also search this Nexus repo (the release cycle's candidate lane, "
-             "e.g. flagos-pypi-230) for the compilers and FlagGems. The wheels "
-             "are pinned exactly, so only a version the lane alone carries can "
-             "be selected. Empty = the ordinary lanes.",
+        "--rc",
+        action="store_true",
+        help="Build an RC image: install the release cycle's candidate-lane "
+             "wheels (the lane is derived from configs.yaml version:), the "
+             "matrix having resolved this row's pins. An ordinary build never "
+             "searches the lane.",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="Print command without executing"
@@ -333,9 +356,10 @@ def main():
         base_image_override=args.base_image,
         extra_pypi_override=args.extra_pypi,
         include_tests_override=args.include_tests,
-        rc_repo=args.rc_repo,
+        rc=args.rc,
     )
-    build_args["FLAGGEMS_VERSION"] = args.flaggems or configs.get("flaggems", "")
+    if args.flaggems:
+        build_args["FLAGGEMS_VERSION"] = args.flaggems
     if args.flagtree:
         build_args["FLAGTREE_PKG"] = args.flagtree
     if args.skip_cpp:
