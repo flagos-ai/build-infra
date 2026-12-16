@@ -14,6 +14,7 @@
 | `build_base.py` | 构建 base 镜像（`--dry-run` / `--push`） | ✅ |
 | `build_runtime.py` | 构建 runtime 镜像（解析 configs.yaml DEPS/编译器/FlagGems 版本 → build args） | — |
 | `pypi_lane.py` | 候选车道的唯一解析处：`lane_repo()` 从 configs.yaml `version:` 推出仓名（`2.3.0` → `flagos-pypi-230`），`lane_url()` 再把仓名解析成该行节点能访问的索引 URL（宿主按 build-config.yml `nexus_overrides` 走） | ✅ |
+| `rc_pins.py` | RC 行的 pin 解析：拿 release pin 的版本标签（`flagtree==0.7.0+amd3.6` → 车道上的 `amd3.6`），按该行的 Python / 架构取车道上最新的 wheel，一次解析整行（`resolve_row()`，生成矩阵时调用）；插件没有 release pin，标签由 `vllm_plugin.py` 按车道推。车道缺该 wheel 直接报错 | ✅ |
 | `base_image_status.py` | 读已推送 base 镜像 revision/version OCI label，判定镜像是否过期 | — |
 | `runtime_image_status.py` | runtime 镜像状态对比（`HARBOR_USER`/`HARBOR_PW` 环境变量） | — |
 | `build_cpp_wheel.sh` | 在 runtime 镜像内构建 `flag-gems-cpp-<vendor>` wheel（env: `FLAGGEMS_REF`/`FLAGGEMS_CPP_VENDOR`/`FLAGGEMS_CMAKE_ARGS`/`SETUPTOOLS_SCM_PRETEND_VERSION`/`FLAGGEMS_BUILD_DEPS`） | — |

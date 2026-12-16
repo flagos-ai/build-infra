@@ -140,9 +140,10 @@ resolves build args from `configs.yaml`:
 - `CPP_EXTRA` — e.g. `cpp-cuda`, derived from `cmake_backend`
 - `FLAGTREE_PKG` / `TRITON_PKG` — compiler packages
 - `FLAGGEMS_VERSION` — from `configs.yaml` `flaggems:`, override with `--flaggems`
-- `RC_PYPI` — the release cycle's candidate lane (`--rc-repo`, resolved by
-  `scripts/pypi_lane.py`), an extra index for the two wheels an RC build exists
-  to carry; empty on every ordinary build
+- `RC_PYPI` — the release cycle's candidate lane (`--rc`, resolved by
+  `scripts/pypi_lane.py`), an extra index for the wheels an RC build exists
+  to carry; the pins themselves are resolved per row by `scripts/rc_pins.py`;
+  empty on every ordinary build
 
 Two stages: **builder** (installs uv, venv, deps, compilers, FlagGems wheel) → **runtime** (copies venv + uv).
 When both compilers are configured, FlagTree is default (`/flagos`) and Triton is a side install (`/opt/triton`),
@@ -156,7 +157,7 @@ playbook (`docs/release-workbook.md`) references the display names.
 | Workflow file | Purpose |
 |---|---|
 | `base-image.yml` | Base Image Build (manual): matrix via `generate_matrix.py`, one job per backend; build logic (Harbor login, disk guard, `build_base.py`) inlined in the same file; gated on a base changelog |
-| `runtime-image.yml` | Runtime Image Build (manual): base + FlagGems wheel + deps; gated on a runtime changelog; verifies the built image before pushing it |
+| `runtime-image.yml` | Runtime Image Build (manual): base + FlagGems wheel + deps; gated on a runtime changelog; verifies the built image before pushing it. `rc=true` builds an RC-tagged image whose lane pins are resolved per row at matrix time (`scripts/rc_pins.py`) |
 | `gendoc-base.yml` / `gendoc-runtime.yml` | Extract system package versions from built images → commit onto the layer's record PR (`auto/<layer>-changelog-<tag>`) |
 | `pubdoc-base.yml` / `pubdoc-runtime.yml` / `pubdoc-app.yml` | Publish descriptions (incl. the Changelog section) to Harbor on the PR landing on `main` |
 | `hugo-site.yml` | Build + deploy docs site to GitHub Pages (push to `main`, `docs/**` / `configs.yaml` / `base/**` / `runtime/changelogs/**` / `app/*/changelogs/**`); recomputes every page's Changelog section from the changelog files before the build |

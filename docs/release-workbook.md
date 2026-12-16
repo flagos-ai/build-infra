@@ -228,15 +228,23 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
 - runtime 打 `:2.3.0rc1` 这类 tag（`runtime-image.yml` 的 `version` 输入），
   app 打 `:2.3.0rc1-<插件版本>`（`vllm-app-image.yml` 的 `version` 输入）；
   base 层没有 RC —— 它照旧用 `configs.yaml version:` 的正式 tag。
+
+  ```bash
+  gh workflow run runtime-image.yml -f backend="all" -f rc=true -f push="true" -f version="2.3.0rc1"
+  gh workflow run vllm-app-image.yml -f backend="all" -f rc=true -f push="true" \
+    -f version="2.3.0rc1" -f vllm_version="0.32.0"
+  ```
 - 构建 ref 取对应的 RC tag（`--ref v2.3.0rc1`），不取移动的 main：RC 期的镜像
   要能对上测试团队拿到的那份代码。tag 尚未打出时，从当前 main 头构建并在交付说明
   里写明 commit。
-- RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。它作为**额外**
-  索引接进来（`rc_repo` 输入 → `scripts/pypi_lane.py`），要装的包全部精确
-  pin，所以普通构建选不到它，也就不受影响。
-- 要装的 RC 版本按行传入：runtime 用 `flaggems=` / `flagtree=`（整条
-  requirement，如 `flagtree==0.8.0rc1.post20261214+amd3.6`），app 用
-  `plugin_fl_version=` / `app_deps=`（如 `flaggems_vllm==0.3.0rc1`）。
+- RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。车道名是
+  `configs.yaml version:` 的函数（`scripts/pypi_lane.py`），不给额外参数；打开
+  `rc` 输入即把该车道作为**额外**索引接进来。要装的包全部精确 pin，所以普通
+  构建选不到它，也就不受影响。
+- 要装的 RC 版本**按行在生成矩阵时解析一次**（`scripts/rc_pins.py`）：每行的
+  `flagtree` / `flag_gems` / `deps`（`flagcx` 在内）/ `deps_app` 里能命中车道的
+  pin，换成车道上该行架构与 Python 的最新版本，写进矩阵行；构建日志因此打出
+  镜像里实际装的是什么版本。解析不到的车道包是错误，不会静默回退到正式 pin。
 - changelog 同样要过门禁，tag 写 RC tag（`2.3.0rc1` / `2.3.0rc1-0.5.0rc1`）；
   push 后 record 照常回填日期并把 `image_tag` 写成 RC tag —— 之后正式版重建时
   record 会把它写回正式 tag，页面上的 Changelog 因此保留一条带日期的 RC 记录。

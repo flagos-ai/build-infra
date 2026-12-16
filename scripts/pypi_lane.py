@@ -71,11 +71,18 @@ def lane_repo(version: str) -> str:
     return f"flagos-pypi-{m.group(1)}{m.group(2)}0"
 
 
-def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> str:
-    """Index URL for `repo` on the Nexus row `name` builds against.
+def lane_base(
+    repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT, *, rewrite: bool = True
+) -> str:
+    """`.../repository/<repo>` for the Nexus row `name` builds against.
 
-    ``vendor`` picks the row's index template (configs.yaml ``pypi_base``);
-    ``repo`` replaces its repository path.
+    The index pages live under it (`<base>/simple/<dist>/`), which is what a
+    caller that reads the lane rather than installing from it needs.
+
+    ``rewrite=False`` keeps the public host. A caller that resolves versions
+    before the row's node is involved (the matrix job runs on a hosted runner)
+    must read the lane there: the inner Nexus is the same service on a name only
+    that row's nodes resolve.
     """
     if not repo:
         return ""
@@ -84,7 +91,19 @@ def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> 
     if not base:
         return ""
     url = re.sub(r"/repository/[^/]+/", f"/repository/{repo}/", base)
-    return rewrite_host(url, name, repo_root)
+    if rewrite:
+        url = rewrite_host(url, name, repo_root)
+    return url.rstrip("/").removesuffix("/simple")
+
+
+def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> str:
+    """Index URL for `repo` on the Nexus row `name` builds against.
+
+    ``vendor`` picks the row's index template (configs.yaml ``pypi_base``);
+    ``repo`` replaces its repository path.
+    """
+    base = lane_base(repo, vendor, name, repo_root)
+    return f"{base}/simple" if base else ""
 
 
 def main() -> None:

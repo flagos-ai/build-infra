@@ -16,11 +16,11 @@ name: Build Runtime Image (manual)
 
 # The run title self-labels each dispatch so a push, a no-push debug run and a
 # no-cache rebuild are told apart at a glance in the Actions run list.
-# Shows: backend · push/no-push · no-cache · pinned flaggems ver.
+# Shows: backend · push/no-push · no-cache · RC.
 run-name: >-
   runtime
   · ${{ inputs.backend }}
-  · ${{ inputs.push && 'push' || 'no-push' }}${{ inputs.no_cache && ' · no-cache' || '' }}${{ inputs.record_only && ' · record-only' || '' }}${{ inputs.flaggems != '' && format(' · fg={0}', inputs.flaggems) || '' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}
+  · ${{ inputs.push && 'push' || 'no-push' }}${{ inputs.no_cache && ' · no-cache' || '' }}${{ inputs.record_only && ' · record-only' || '' }}${{ inputs.rc && ' · rc' || '' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}
 
 # Runtime images are built on demand, not on every push/PR. They layer
 # FlagGems (pure Python + optional C++ extension) on top of a base image
@@ -37,25 +37,14 @@ on:
         description: 'Push image(s) to the registry'
         type: boolean
         default: false
-      flaggems:
-        description: 'FlagGems wheel version to install. Empty = version pinned in configs.yaml.'
-        type: string
-        default: ''
-      flagtree:
+      rc:
         description: >-
-          FlagTree requirement to install, whole line (e.g.
-          'flagtree==0.8.0rc1.post20261214+amd3.6'). Empty = the pin in
-          configs.yaml. An RC line's wheels carry a dated version the config
-          does not know.
-        type: string
-        default: ''
-      rc_repo:
-        description: >-
-          Resolve FlagTree and FlagGems from this Nexus repo (the release
-          cycle's candidate lane, e.g. flagos-pypi-230) instead of only the
-          vendor and daily indexes. Empty = the ordinary lanes.
-        type: string
-        default: ''
+          Build an RC image: install the release cycle's candidate-lane wheels
+          (FlagTree, FlagGems, flagcx) instead of the release pins. The lane is
+          derived from configs.yaml version:, and each row's pins are resolved
+          from it here — no wheel version is passed by hand.
+        type: boolean
+        default: false
       version:
         description: >-
           Image tag version to build, e.g. 2.3.0rc1. Empty = configs.yaml
@@ -107,17 +96,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install PyYAML
-        run: python3 -m pip install --user pyyaml
+        run: |
+          # packaging orders the lane's versions (scripts/rc_pins.py); it is
+          # only needed under --rc, and installing it unconditionally keeps the
+          # matrix step free of a branch.
+          python3 -m pip install --user pyyaml packaging
 
       - id: set-matrix
         shell: bash
         run: |
+          # --tag after the backend name: the positional list is nargs="*", and
+          # argparse stops at the first option after it.
           tag_arg=""
           [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
+          rc_arg=""
+          [[ "${{ inputs.rc }}" == "true" ]] && rc_arg="--rc"
           if [[ "${{ inputs.backend }}" == "all" ]]; then
-            python3 scripts/generate_matrix.py --runtime ${tag_arg} > matrix.json
+            python3 scripts/generate_matrix.py --runtime ${tag_arg} ${rc_arg} > matrix.json
           else
-            python3 scripts/generate_matrix.py --runtime ${{ inputs.backend }} ${tag_arg} > matrix.json
+            python3 scripts/generate_matrix.py --runtime ${{ inputs.backend }} ${tag_arg} ${rc_arg} > matrix.json
           fi
           cat matrix.json
           echo "matrix=$(jq -c . matrix.json)" >> "$GITHUB_OUTPUT"
@@ -165,9 +162,6 @@ jobs:
 
       - name: Env + parameters
         run: |
-          flaggems_ver="${{ inputs.flaggems }}"
-          [[ -z "$flaggems_ver" ]] && flaggems_ver="${{ matrix.flaggems_version }}"
-
           # Resolved once, here: the changelog gate, the build and the record
           # step must agree on the tag being pushed. An RC build's tag is its
           # own (matrix.version from --tag), so the release tag is not touched.
@@ -179,9 +173,8 @@ jobs:
           docker version --format 'docker: {{.Server.Version}}' 2>/dev/null || echo "docker: unavailable"
           echo "base_image:         ${{ matrix.base_image }}"
           echo "image_tag:          ${image_tag}"
-          echo "flaggems_version:   ${flaggems_ver}"
-          echo "flagtree_pkg:       ${{ inputs.flagtree || matrix.flagtree_pkg }}"
-          echo "rc_repo:            ${{ inputs.rc_repo }}"
+          echo "flaggems_version:   ${{ matrix.flaggems_version }}"
+          echo "flagtree_pkg:       ${{ matrix.flagtree_pkg }}"
           echo "python_version:     ${{ matrix.python_version }}"
           echo "deps:               ${{ matrix.deps }}"
           echo "cpp_extra:          ${{ matrix.cpp_extra }}"
@@ -213,13 +206,17 @@ jobs:
           extra_args=()
           if [ "${{ inputs.no_cache }}" = "true" ]; then extra_args+=(--no-cache); fi
           if [ "${{ inputs.skip_cpp }}" = "true" ]; then extra_args+=(--skip-cpp); fi
-          if [ -n "${{ inputs.rc_repo }}" ]; then extra_args+=(--rc-repo "${{ inputs.rc_repo }}"); fi
-          # An RC line's wheel carries a dated version, so the pin comes from
-          # this input rather than configs.yaml.
-          if [ -n "${{ inputs.flagtree }}" ]; then extra_args+=(--flagtree "${{ inputs.flagtree }}"); fi
+          # The matrix row already resolved this row's RC pins; --rc only tells
+          # the build to take the lane as an extra index.
+          if [ "${{ inputs.rc }}" = "true" ]; then
+            extra_args+=(--rc)
+            # Resolving them again here orders the lane's versions
+            # (scripts/rc_pins.py), which needs packaging on the build node.
+            python3 -c "import packaging" 2>/dev/null \
+              || python3 -m pip install --user --break-system-packages packaging
+          fi
           python3 scripts/build_runtime.py "${{ matrix.name }}" \
             --tag "${IMAGE_TAG}" \
-            --flaggems "${{ inputs.flaggems }}" \
             "${extra_args[@]}"
 
       # The check runs before the push, not after: an image this step rejects
