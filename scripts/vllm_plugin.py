@@ -37,6 +37,8 @@ the public version only (`public()`).
     python scripts/vllm_plugin.py public metax-maca3.8.1.3 0.3.0+maca3.8.1.3
 """
 
+from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path
