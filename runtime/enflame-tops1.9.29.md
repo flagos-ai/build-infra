@@ -77,6 +77,13 @@ efsmi
 
 ## Changelog
 
+### 2.3.0rc1
+
+*2026-12-16 14:05:28*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
+  `0.8.0rc1.post20261215+enflame3.6`, installed from the candidate index.
+
 ### 2.3.0
 
 *2026-12-09 10:44:09*

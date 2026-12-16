@@ -78,6 +78,11 @@ rocm-smi
 
 ### 2.3.0rc1
 
+*2026-12-16 14:12:45*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
+  `0.8.0rc1.post20261215+amd3.6`, installed from the candidate index.
+
 *2026-12-15 11:25:39*
 
 - Candidate image: FlagGems `5.5.0rc1.post20261215` and FlagTree

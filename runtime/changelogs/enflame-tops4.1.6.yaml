@@ -28,7 +28,7 @@ tags:
       - 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
         `0.8.0rc1.post20261215+enflame3.6`，从候选索引安装。
     upstream_prs: []
-    date: ''
+    date: '2026-12-16T14:16:54.602Z'
 - tag: 2.3.0
   entries:
   - reason: |-
