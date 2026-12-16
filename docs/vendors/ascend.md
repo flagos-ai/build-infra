@@ -95,16 +95,20 @@ backend key：`ascend-cann9.0.0`（910B）及其 `ascend-cann9.0.0-910c`（910C�
   逐算子黑名单试过（用户否决整片屏蔽），清完崩溃后吞吐仍是病理的 ~0.05 tok/s（OFF 为
   10.2 tok/s），故回到整片关闭这一背书基线；黑名单保留作文档，OFF 下 inert。
   调黑名单**不要**用 `*_FLAGOS_*` 环境变量：它**整体替换** yaml 列表。
-- **9.2.1 的 flagtree 走 FlagTree 的 triton 3.6 ascend 线**（ref `de535dd8`，LLVM
-  `llvm-f6ded0be-4ca23101-ubuntu-arm64`，`TRITON_BUILD_NPUIR=OFF`）。3.5 线的 wheel
-  给"整数转指针"类 kernel（如 vllm 的 `_apply_write_kernel`）写的 MLIR bytecode，
-  本 CANN 自带的 bishengir-opt 2.0.0 解析不了（#1929）；3.6 线带的是打过补丁的 LLVM，
-  它写出的 bytecode 原生 2.0.0 可解析——ptrcast / matmul / softmax / reduce 四核在
-  镜像原生 bishengir 上实测通过，不需要替换 CANN 组件。
-  3.5 线 `.git` 时代的 pin 探测史（`ASCEND_NPU_IR_PINS` 无 9.2.x 条目、变体探测读
-  `ascend_toolkit_install.info` 而 CANN 9.x 只写 `ascend_all_cann_install.info`、
-  于是静默落到 9.0.0 默认 pin）只说明旧 wheel 为什么与 bishengir 2.0.0 错配；3.6 线
-  由 `TRITON_BUILD_NPUIR=OFF` 跳过该 stage，探测不再参与构建。
+- **9.2.1 的 flagtree 走 FlagTree 的 triton 3.5 ascend 线**（ref `triton_v3.5.x`，
+  LLVM `llvm-7d5de303-ubuntu-aarch64-python312-compat`，wheel 版本
+  `0.8.0+ascend3.5`）。3.5 线给"整数转指针"类 kernel（如 vllm 的
+  `_apply_write_kernel`）写 MLIR bytecode，本 CANN 自带的 bishengir-opt 2.0.0 一度解析
+  不了（#1929）；上游 `6241616c` 把 writer 钉在 bytecode v4，两条 3.5 ref 都带这个提交，
+  于是镜像原生 2.0.0 直接可读，不需要替换任何 CANN 组件。
+  2026-11-28 ~ 12-16 这条线短暂改走 3.6 线绕开该问题，代价是 base 必须用 CANN 9.0.0 的
+  `bishengir-opt` 1.1.0 顶替 9.2.1 的 2.0.0（#2165，已于 #2186 撤掉）；修复回到 3.5 线后
+  该替换不再需要。
+  3.5 线的 AscendNPU-IR pin 由构建机上的 CANN 探测决定（`ASCEND_NPU_IR_PINS`），但探测读
+  `ascend_toolkit_install.info`、CANN 9.2.1 不写这个文件，且表里本来没有 9.2.x 条目，所以
+  实际落到 9.0.0 默认 pin；与 9.2.1 的 bishengir 2.0.0 的配合在 on-node 上实测无害
+  （23 个 vllm op 文件，三组失败集几乎一致）。`TRITON_BUILD_NPUIR` 保持默认 ON——3.5 线
+  从源码编 AscendNPU-IR，关掉会缺 vendor 工具链链接的方言；`OFF` 只属于 3.6 线的交付方式。
 - 平台签名（认出来就别当 app bug）：标量/零 grid launch → `coreDim is invalid (value 0)`；
   喂给 `_npu_reshape_and_cache` 的 k/v 是 2D flat → `ATB op setup failed` / `507035`
   （**硬要求 3D head 布局**）。

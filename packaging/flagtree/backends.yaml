@@ -660,35 +660,29 @@ backends:
     builder:
       verify_stage: ascend
       base_image: runtime
-      # The 3.6 line's own staged tree, and nothing in ~/.triton: its
-      # build-deps-triton tarball is published for x64 only, and the build
-      # provisions the json/ it needs. The tree ships libraries and headers but
-      # no clang driver, so none is asserted -- the builder installs one from apt
-      # and the Containerfile's own staging gate covers llc and the MLIR cmake.
+      # The 3.5 line's staged pair: the python312 tree, whose clang is the build's
+      # compiler driver, and the shared triton build deps.
       verify:
         files:
-          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/bin/llc
-        dirs:
-          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/lib/cmake/mlir
-          - /root/.flagtree/ascend/llvm-f6ded0be-4ca23101-ubuntu-arm64/lib/cmake/lld
+          - /root/.triton/json/include/nlohmann/json.hpp
+          - /root/.flagtree/ascend/llvm-7d5de303-ubuntu-aarch64-python312-compat/bin/clang
     daily:
-      # On: the builder stage is published and the 9.2.1 wheel builds green end
-      # to end on the cann921 node (2026-11-10), including the pybind11 internals
-      # check against the runtime's 3.12 venv.
+      # On: the builder stage is published and both lines of this row have built
+      # green on the cann921 node, including the pybind11 internals check against
+      # the runtime's 3.12 venv.
       enabled: true
       dist_name: flagtree-ascend-cann9.2.1
-      # The 0.7.0-era line the triton 3.6 ascend backend landed on; dist_name
-      # carries the ascend identity, so the daily version is the date alone.
-      version_base: "0.7.0"
-      # The triton 3.6 line, aligned with CANN 9.2.1: the patched LLVM and the
-      # ascend backend from FlagTree #1637. Pinned to the commit the release
-      # containerfile pins, so daily and release build the same source.
-      ref: de535dd836a818ac0a82663ec9f61d9c79243216
+      # What upstream declares on the ref below (setup.py get_flagtree_version).
+      version_base: "0.8.0"
+      # The triton 3.5 line. This row was on the 3.6 line from 2026-11-28 to
+      # 2026-12-16 only because the 3.5 wheel's bytecode was unreadable by this
+      # CANN's bishengir-opt; 6241616c pinned the writer to bytecode v4 upstream,
+      # which is the fix, so the row is back on the line the CANN actually pins.
+      ref: triton_v3.5.x
       wheel_tag: cp312-cp312-linux_aarch64
     rc:
       enabled: true
       version_base: "0.8.0rc1"
-      # The cycle's own 3.6 branch, which is where #1637's ascend backend is
-      # included; the daily's pin is a commit of the same line.
-      ref: release/v0.8.0-triton3.6
-      label: ascend3.6
+      # The cycle's 3.5 branch, cut from the ref above.
+      ref: release/v0.8.0-triton3.5
+      label: ascend3.5

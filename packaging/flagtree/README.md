@@ -1071,47 +1071,58 @@ local one, so what a wheel line pulls is the image this repo built.
 |---|---|---|
 | Base image | `flagos-runtime-ascend-cann9.0.0:{version}` | `flagos-runtime-ascend-cann9.2.1:{version}` |
 | Interpreter | py3.11 (`cp311`) | py3.12 (`cp312`) |
-| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `de535dd8` on the 3.6 line (build dir = repo root) |
-| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-f6ded0be-4ca23101-ubuntu-arm64` |
-| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | none (the 3.6 line provisions its own) |
-| Wheel version | `0.7.0+ascend3.5` | `0.7.0+ascend3.6` |
+| FlagTree branch (default) | `triton_v3.5.x` (build dir = repo root) | `triton_v3.5.x` (build dir = repo root) |
+| Prebuilt LLVM | `llvm-7d5de303-…-compat_v0.6.0` (python311) | `llvm-7d5de303-…-compat_v0.7.0` (python312) |
+| triton build deps | `build-deps-triton_3.5.x-linux-aarch64` | `build-deps-triton_3.5.x-linux-aarch64` |
+| Wheel version | `0.7.0+ascend3.5` | `0.8.0+ascend3.5` |
 
 The default ref is a **vendor release branch, not `main`**: each CANN line
-tracks its own (3.5 for CANN 9.0.0, 3.6 for CANN 9.2.1) and none follows
-upstream's tip. The wheel's version label keeps the vendor's `+ascend3.5` /
-`+ascend3.6` spelling — that is what the `configs.yaml` pins and the backend
-docs reference — while the file is named after the backend.
+tracks its own (3.5 for both CANN 9.0.0 and 9.2.1, 3.6 for the other vendors'
+backends) and none follows upstream's tip. The wheel's version label carries
+the vendor's `+ascend3.5` spelling — that is what the `configs.yaml` pins and
+the backend docs reference — while the file is named after the backend.
 
-**9.2.1 is the one cp312 line, and the only one on the triton 3.6 build line.**
-Its runtime pins python 3.12 (torch 2.13.0 is cp312-only), and the `f6ded0be`
-tree is the one that line builds against. The
-3.6 line also carries the patched LLVM that lets this CANN's stock
-`bishengir-opt` 2.0.0 parse the MLIR the compiler writes for pointer-cast
-kernels — the 3.5 line's wheel cannot, which is what #1929 is. The tree ships
-libraries and headers but no clang driver, so the builder installs apt's clang
-and points `CC`/`CXX` at it, and `libzstd-dev` stays for the CMake exports. That
-tree is mirrored onto `flagtree-deps` alongside the other two: its original
-bucket answers only on a direct route that no runner's proxy settings can
-express, and `check_flagtree_contract.py` can only compare what the filestore
-holds.
+**Both rows are on the 3.5 line; 9.2.1 is the one cp312 build on it.** The
+9.2.1 runtime pins python 3.12 (torch 2.13.0 is cp312-only), so its LLVM is
+the `python312-compat` tree: the mlir python_packages must match the
+interpreter, which is why the 9.0.0 line's python311 tarball cannot be reused.
+Both trees ship a clang driver, so the builder installs none; `libzstd-dev` is
+there for the CMake exports (`LLVMExports.cmake` / `LLDTargets.cmake` list
+`zstd::libzstd_shared` in `INTERFACE_LINK_LIBRARIES`, and the tree's
+`Findzstd.cmake` only creates the target from a libzstd it can locate). The
+python312 tree is on `flagtree-deps` beside the other one, so
+`check_flagtree_contract.py` can compare what the builder stages.
 
-**The wheel stage exports `LLVM_SYSPATH` (since 2026-12-14).** The staged tree
-alone reaches the build only through `PATH`, which FlagTree never reads for its
-LLVM: with `LLVM_SYSPATH` unset, `get_thirdparty_packages()` downloads
-`llvm-<hash>-ubuntu-arm64.tar.gz` (1.32 GB) from `oaitriton.blob.core.windows.net`
-on every build — ~0.9 MB/s through the runner proxy, so ~24 minutes — and
-compiles against *that* tree, not the triton-ascend one this row documents. It
-worked for two days and then failed: the 2026-12-13 RC run truncated the stream
-on all three attempts (`tarfile.ReadError: unexpected end of data`) and the row
-went red without ever touching the staged tree. `LLVM_SYSPATH` is the whole
-contract, the same knob `nvidia-cuda` uses: upstream then skips the download
-*and* its own `version.txt` check and derives the include/library flags from it.
-The stage also compares the ref's `cmake/llvm-hash.txt` against `LLVM_HASH`
-before compiling, so a ref that moved to another LLVM fails loudly instead of
-silently building against the staged tree.
+**Why 9.2.1 spent three weeks on the 3.6 line (2026-11-28 – 2026-12-16).** The
+3.5 wheel wrote MLIR bytecode v6, and this CANN's stock `bishengir-opt` 2.0.0
+cannot read it for kernels that cast an integer to a pointer — vLLM's
+`_apply_write_kernel` is one (#1929). Moving the row to the 3.6 line was a
+workaround, and it cost the image the vendor's own toolchain: the base had to
+carry CANN 9.0.0's `bishengir-opt` 1.1.0 in place of 9.2.1's 2.0.0. The real
+fix landed upstream as `6241616c` — the writer is pinned to bytecode v4, the
+version a reader from a drifted HIVM revision can parse — and it is on both
+`triton_v3.5.x` and `release/v0.8.0-triton3.5`. With it, the stock 2.0.0
+parses the compiler's output, the base carries no replacement component (the
+swap was removed in #2186), and the row is back on the line its CANN pins.
 
-`TRITON_BUILD_NPUIR=OFF`: the 3.6 line's AscendNPU-IR comes from gitcode, and
-the runners reach that host directly too.
+**No `LLVM_SYSPATH` here, and that is the contract, not an omission.** The
+3.6 line's staged tree was named `llvm-f6ded0be-4ca23101-ubuntu-arm64`, a key
+the ref did not ask for by that name, so the wheel stage had to hand FlagTree
+the path or it re-downloaded 1.32 GB on every build (the 2026-12-13 RC run
+truncated it three times and failed the row). On the 3.5 line the staged
+tarball *is* the cache key — `setup_helper.py` declares
+`llvm-7d5de303-…-python312-compat` and `build-deps-triton_3.5.x-linux-aarch64`
+by exactly those names — so `check_file()` finds both under `~/.flagtree` and
+`~/.triton` and the build proceeds without a download. The wheel stage still
+compares the ref's `cmake/llvm-hash.txt` against `LLVM_HASH`, so a ref that
+moved to another LLVM fails loudly instead of silently building against the
+staged tree.
+
+`TRITON_BUILD_NPUIR` is deliberately **not** set to `OFF`: the 3.5 line
+compiles AscendNPU-IR from source (its `ascend.py` pins the branch by the CANN
+it detects on the build machine), and switching the stage off would drop the
+dialects the vendor toolchain links. The `OFF` belongs to the 3.6 line's
+gitcode delivery.
 
 Notes that apply only here:
 
@@ -1157,8 +1168,7 @@ Notes that apply only here:
   does not compile without `<cstdint>`. See the Containerfiles for the specifics.
 - One wheel serves both 910B and 910C per CANN version: only the ops package
   differs between the chips, and the AscendNPU-IR pin depends on the toolkit
-  version alone — matching the vendor, which ships a single `+ascend3.5` /
-  `+ascend3.6` wheel.
+  version alone — matching the vendor, which ships a single `+ascend3.5` wheel.
 - The wheel version is **ours**, not the vendor's release label: it says which
   FlagTree line the wheel came from. A release publishes the clean version (no
   date), which is what `configs.yaml`'s `==` pin selects; the daily line carries
@@ -1192,16 +1202,17 @@ Notes that apply only here:
   `flagos-pypi-ascend`, beside the vendor's). Those runners run pip 22.0.2, which
   has no `--break-system-packages`, so the plain `pip install --upgrade twine
   pkginfo` fallback is the branch that actually runs there.
-- **Both rows are on the daily line, each tracking its own branch.** The daily
-  does not build upstream's `main` here: ascend has not moved to triton 3.6, so
-  the 3.5 line is where this backend's fixes land, and each `daily:`
-  row names its branch as `ref`. That is the same shape as every other backend's
-  row — what differs is only that the ref is a vendor line rather than `main`.
-  A date-stamped wheel of a branch that did not move is still a wheel of a new
-  date, and the commit it was built from travels in its METADATA.
-- **Their wheel tags are `cp311`/`aarch64`, not the `cp312`/`x86_64` of the
-  `ubuntu:22.04` stages.** The build machine is the CANN runtime image, so the
-  interpreter is the one that image ships. The `daily.wheel_tag` a row declares
+- **Both rows are on the daily line, on the 3.5 branch.** The daily does not
+  build upstream's `main` here: ascend's fixes land on the 3.5 line, and each
+  `daily:` row names that branch as `ref`. That is the same shape as every
+  other backend's row — what differs is only that the ref is a vendor line
+  rather than `main`. A date-stamped wheel of a branch that did not move is
+  still a wheel of a new date, and the commit it was built from travels in its
+  METADATA.
+- **Their wheel tags are `cp311`/`cp312` on `aarch64`, not the `cp312`/`x86_64`
+  of the `ubuntu:22.04` stages.** The build machine is the CANN runtime image,
+  so the interpreter is the one that image ships. The `daily.wheel_tag` a row
+  declares
   is checked against what the build produced, so a wrong one fails the run rather
   than publishing a wheel no CANN node can install.
 - **The distribution name may be dotted, and that reaches the index.** A row may
@@ -1477,11 +1488,11 @@ flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
   (`docs/wheel-info.md`).
 - Same builder stage as the daily, so `check_flagtree_contract.py` compares a
   row against both its `daily.ref` and its `rc.ref`.
-- **The two ascend rows on the line do not share one branch.** 9.2.1 is on
-  `release/v0.8.0-triton3.6` like most of the lane; 9.0.0 is on
-  `release/v0.8.0-triton3.5`, because the 3.5 line is where its fixes land and
-  upstream cut that cycle's branch from it. Their wheel tags stay `cp311` /
-  `aarch64` as on the daily. `base_image: runtime` is no obstacle — those rows publish a builder
+- **Both ascend rows are on the 3.5 branch.** 9.2.1 and 9.0.0 both build
+  `release/v0.8.0-triton3.5` on the RC line, because the 3.5 line is where
+  ascend's fixes land and upstream cut that cycle's branch from it. Their wheel
+  tags stay per-row (`cp312` / `cp311`) on `aarch64`, as on the daily.
+  `base_image: runtime` is no obstacle — those rows publish a builder
   stage like every other row, and the rc line pulls the same one the daily does.
 - **`evas` is on the line because an RC runtime image needs a wheel the lane
   carries** (`scripts/rc_pins.py` refuses the row otherwise, rather than

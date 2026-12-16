@@ -22,6 +22,20 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - FlagTree returns to the triton 3.5 ascend line as
+        `0.8.0+ascend3.5`, the line this CANN pins. The 3.6 line was a
+        workaround for MLIR bytecode that the image's stock `bishengir-opt`
+        2.0.0 could not parse for pointer-cast kernels (#1929); upstream
+        `6241616c` pins the writer to bytecode v4, so the workaround is no
+        longer needed and the image carries the vendor toolchain unmodified.
+    reason_zh: |-
+      - FlagTree 回到本 CANN 所 pin 的 triton 3.5 ascend 线，版本
+        `0.8.0+ascend3.5`。此前改走 3.6 线是为了绕开"整数转指针"类 kernel 的 MLIR
+        bytecode 无法被镜像自带的 `bishengir-opt` 2.0.0 解析的问题（#1929）；上游
+        `6241616c` 已把 writer 钉在 bytecode v4，该绕行不再需要，镜像不再改动任何
+        CANN 组件。
+    upstream_prs: []
+  - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。

@@ -499,7 +499,7 @@ vendors:
         - CANN 910C Ops 9.0.0 (aarch64) # Ascend-cann-A3-ops_9.0.0_linux-aarch64.run
         - CANN NNAL 9.0.0 (aarch64)     # Ascend-cann-nnal_9.0.0_linux-aarch64.run
 
-    # CANN 9.2.1 — the line the torch 2.13 / triton 3.6 stack runs on. 910B only:
+    # CANN 9.2.1 — the line the torch 2.13 stack runs on. 910B only:
     # the A3 (910C) ops package is published, but no node is labelled for it, so
     # a 910C twin here would be a row nothing can build or verify.
     #
@@ -508,12 +508,15 @@ vendors:
     # That is why the base image drops the deadsnakes PPA the 9.0.0 line needs.
     #
     # triton_ascend 3.6.0 ships as an overlay over upstream triton 3.6.0 (the
-    # same shape as 9.0.0's 3.5.0 + 3.2.1 pair). Both are cp312 here.
+    # same shape as 9.0.0's 3.5.0 + 3.2.1 pair). Both are cp312 here, which is
+    # why this side install stays on 3.6: the 3.5 triton and triton_ascend
+    # wheels on the index are cp311-only.
     #
-    # flagtree is built from FlagTree's triton 3.6 ascend line (the ref our
-    # packaging/flagtree/ascend-cann9.2.1 pins), whose patched LLVM lets the
-    # 9.2.1 image's stock bishengir-opt 2.0.0 parse the MLIR the compiler
-    # writes for pointer-cast kernels. The 3.5 line's wheel cannot: #1929.
+    # flagtree is built from FlagTree's triton 3.5 ascend line (the ref our
+    # packaging/flagtree/ascend-cann9.2.1 pins). It is the line this CANN
+    # pins, and since upstream 6241616c it writes MLIR bytecode v4, which the
+    # image's stock bishengir-opt 2.0.0 parses for pointer-cast kernels — the
+    # 3.6 line was a workaround for exactly that (#1929).
     cann9.2.1:
       extras: ascend-cann921
       hardware: ["Ascend 910B"]
@@ -521,7 +524,7 @@ vendors:
       python: "3.12"
       cmake_backend: NPU
       triton: triton==3.6.0
-      flagtree: flagtree==0.7.0+ascend3.6
+      flagtree: flagtree==0.8.0+ascend3.5
       flagtree_daily: flagtree-ascend-cann9-2-1
       triton_post_install:
         - triton_ascend==3.6.0
@@ -580,7 +583,7 @@ vendors:
       python: "3.12"
       cmake_backend: NPU
       triton: triton==3.6.0
-      flagtree: flagtree==0.7.0+ascend3.6
+      flagtree: flagtree==0.8.0+ascend3.5
       flagtree_daily: flagtree-ascend-cann9-2-1
       triton_post_install:
         - triton_ascend==3.6.0
