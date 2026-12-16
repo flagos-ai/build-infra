@@ -30,6 +30,8 @@ Usage::
 The NEXUS_TOKEN env var is required for upload commands (``user:token``).
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import subprocess
