@@ -93,7 +93,10 @@ def lane_base(
     url = re.sub(r"/repository/[^/]+/", f"/repository/{repo}/", base)
     if rewrite:
         url = rewrite_host(url, name, repo_root)
-    return url.rstrip("/").removesuffix("/simple")
+    # str.removesuffix is 3.9+; the build runs this under the self-hosted
+    # node's host python, which is 3.7 on the 910B nodes (docs/vendors/ascend.md).
+    url = url.rstrip("/")
+    return url[: -len("/simple")] if url.endswith("/simple") else url
 
 
 def lane_url(repo: str, vendor: str, name: str, repo_root: Path = REPO_ROOT) -> str:
