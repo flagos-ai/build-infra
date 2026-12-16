@@ -109,6 +109,15 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-16 09:17:49*
+
+- FlagTree returns to the triton 3.5 ascend line as
+  `0.8.0+ascend3.5`, the line this CANN pins. The 3.6 line was a
+  workaround for MLIR bytecode that the image's stock `bishengir-opt`
+  2.0.0 could not parse for pointer-cast kernels (#1929); upstream
+  `6241616c` pins the writer to bytecode v4, so the workaround is no
+  longer needed and the image carries the vendor toolchain unmodified.
+
 *2026-12-09 10:42:58*
 
 - Adds `python3-config` to `/flagos/bin`.
