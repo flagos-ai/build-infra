@@ -1483,6 +1483,14 @@ flagtree-0.8.0rc1.post20261209+amd3.6-cp312-cp312-linux_x86_64.whl
   upstream cut that cycle's branch from it. Their wheel tags stay `cp311` /
   `aarch64` as on the daily. `base_image: runtime` is no obstacle — those rows publish a builder
   stage like every other row, and the rc line pulls the same one the daily does.
+- **`evas` is on the line because an RC runtime image needs a wheel the lane
+  carries** (`scripts/rc_pins.py` refuses the row otherwise, rather than
+  installing the release wheel into an image tagged as an RC). Its branch has
+  `third_party/evas`; `release/v0.8.0-triton3.7` does not, which is why the row
+  pins 3.6 — the same line its daily's `main` carries today. The row starts
+  `enabled: false`: a manual dispatch names it (a named row reaches a disabled
+  one), and `enabled` flips once a wheel from this line has installed and
+  imported on the E200 runtime.
 
 Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.
 
