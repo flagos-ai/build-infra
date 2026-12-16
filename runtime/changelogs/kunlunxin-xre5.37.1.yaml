@@ -19,6 +19,16 @@
 
 image: flagos-runtime-kunlunxin-xre5.37.1
 tags:
+- tag: 2.3.0rc1
+  entries:
+  - reason: |-
+      - Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
+        `0.8.0rc1.post20261215+xpu3.6`, installed from the candidate index.
+    reason_zh: |-
+      - 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
+        `0.8.0rc1.post20261215+xpu3.6`，从候选索引安装。
+    upstream_prs: []
+    date: ''
 - tag: 2.3.0
   entries:
   - reason: |-
