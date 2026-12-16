@@ -109,6 +109,14 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-16 09:56:45*
+
+- FlagTree 回到本 CANN 所 pin 的 triton 3.5 ascend 线，版本
+  `0.8.0+ascend3.5`。此前改走 3.6 线是为了绕开"整数转指针"类 kernel 的 MLIR
+  bytecode 无法被镜像自带的 `bishengir-opt` 2.0.0 解析的问题（#1929）；上游
+  `6241616c` 已把 writer 钉在 bytecode v4，该绕行不再需要，镜像不再改动任何
+  CANN 组件。
+
 *2026-12-09 10:42:43*
 
 - 在 `/flagos/bin` 中提供 `python3-config`。
