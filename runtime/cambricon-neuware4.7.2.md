@@ -52,6 +52,12 @@ cnmon
 
 ## Changelog
 
+### 2.3.0rc1
+
+*2026-12-16 14:10:13*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261216`, installed from the candidate index.
+
 ### 2.3.0
 
 *2026-12-09 10:40:55*
