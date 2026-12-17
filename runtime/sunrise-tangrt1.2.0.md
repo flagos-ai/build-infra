@@ -64,6 +64,13 @@ pt_smi
 
 ## Changelog
 
+### 2.3.0rc1
+
+*2026-12-17 10:34:30*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261217` and FlagTree
+  `0.8.0rc1.post20261217+sunrise3.6`, installed from the candidate index.
+
 ### 2.3.0
 
 *2026-12-10 03:40:56*
