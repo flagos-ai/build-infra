@@ -990,20 +990,20 @@ vendors:
       extras: kunlunxin
       hardware: ["Kunlunxin P800"]
       driver: "5.37.1"
-      python: "3.12"
-      # The vendor triton from their xsglang bundle (cp312); 3.6.0 was this
-      # line's own earlier pick and they do not ship it.
-      triton: triton==3.0.0+f69a5406
-      flagtree: flagtree==0.7.1+xpu3.6
+      python: "3.10"
+      # Held at the 2.2 build's toolchain: the vendor replaced xtorch_ops with
+      # xflashinfer_ops, that replacement exposes no xtorch_ops-compatible API
+      # yet, and no 3.12 build of either exists (flagos-ai/build-infra#2180),
+      # so the cp312 dependency set ships no attention operator at all. 3.6.0
+      # is also the triton that fixed the two 3.0.0 defects recorded in
+      # docs/vendors/kunlunxin.md.
+      triton: triton==3.6.0+gitcd2d6c1b
+      flagtree: flagtree==0.7.0+xpu3.6
       flagtree_daily: flagtree-kunlunxin
       env:
         base:
           PATH: /usr/local/xpu/bin:$PATH
           LD_LIBRARY_PATH: /usr/local/xpu/lib:/usr/local/xcudart/lib
-        runtime:
-          # torch_xmlir ships its own libbkcl.so; the SDK copy lacks
-          # bkcl_all_to_all_v_hybrid_params, so its directory goes first.
-          LD_LIBRARY_PATH: /flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH
         app:
           sglang:
             TORCHINDUCTOR_COMPILE_THREADS: "1"
@@ -1020,24 +1020,20 @@ vendors:
         - apex==0.1
         - benchflow==1.0.0
         - colorama==0.4.6
-        - flash_attn==2.4.2+2b2086c
+        - flash_attn==2.4.2+7e2dd4d
         - hydrax==0.1.0
         - hyperparameter==0.5.6
-        - proteus==0.1.0
         - psutil==6.1.0
         - regex==2026.4.4
         - torch==2.9.0+cu129
         - torchaudio==2.9.0+cu129
         - torchvision==0.24.0+cu129
         - torch_plugin==0.1.0
-        - torch_xray==2.0.7
-        - xflashinfer_ops==0.2.669+463a571c
-        - xformers==0.0.29+f02edb4.d20260401
-        - xmlir==1.0.0.1
+        - torch_xray==2.0.4
+        - xtorch_ops==0.1.2935+50a5d6a4
+        - xformers==0.0.29+1e7a8ec.d20260114
+        - xmlir==1.0.0.1+20260605
         - numpy==1.26.4
-        # The installed flagcx, not the copy triton/_C bundles: FlagTree prefers
-        # the package's libflagcx.so, and a local label needs an exact pin.
-        - flagcx==0.14.1+xre5.37.1
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add

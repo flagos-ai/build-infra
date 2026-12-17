@@ -35,7 +35,7 @@ title: "kunlunxin-xre5.37.1"
 
 ### Python
 
-3.12
+3.10
 
 ### 主要 Python 软件包
 
@@ -43,24 +43,22 @@ title: "kunlunxin-xre5.37.1"
 - `benchflow==1.0.0`
 - `colorama==0.4.6`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.1+xre5.37.1`
-- `flagtree==0.7.1+xpu3.6`
-- `flash_attn==2.4.2+2b2086c`
+- `flagtree==0.7.0+xpu3.6`
+- `flash_attn==2.4.2+7e2dd4d`
 - `hydrax==0.1.0`
 - `hyperparameter==0.5.6`
 - `numpy==1.26.4`
-- `proteus==0.1.0`
 - `psutil==6.1.0`
 - `regex==2026.4.4`
 - `torch==2.9.0+cu129`
 - `torch_plugin==0.1.0`
-- `torch_xray==2.0.7`
+- `torch_xray==2.0.4`
 - `torchaudio==2.9.0+cu129`
 - `torchvision==0.24.0+cu129`
-- <span class="muted"><code class="plain">triton==3.0.0+f69a5406</code></span>
-- `xflashinfer_ops==0.2.669+463a571c`
-- `xformers==0.0.29+f02edb4.d20260401`
-- `xmlir==1.0.0.1`
+- <span class="muted"><code class="plain">triton==3.6.0+gitcd2d6c1b</code></span>
+- `xformers==0.0.29+1e7a8ec.d20260114`
+- `xmlir==1.0.0.1+20260605`
+- `xtorch_ops==0.1.2935+50a5d6a4`
 
 ### 切换编译器
 
@@ -68,15 +66,11 @@ title: "kunlunxin-xre5.37.1"
 
 ### 指定 FlagTree 版本
 
-如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.1+xpu3.6` 可精确指定某个构建。
+如需使用上述之外的 FlagTree 版本，给 `docker run` 传入 `-e FLAGTREE_VERSION=<版本>`，或容器运行中执行 `compiler flagtree <版本>`：该版本会在应用启动前安装到 `/opt/flagtree`，无需重建镜像。写全 `0.7.0+xpu3.6` 可精确指定某个构建。
 
 ### 指定 FlagGems 版本
 
 给 `docker run` 传入 `-e FLAGGEMS_VERSION=<版本>`，即可在应用启动前装上该 FlagGems 发布版，无需重建镜像。`-e FLAGGEMS_VERSION=latest` 取的是**每日线**上的最新构建（领先于下一个发布版）：它是「每日线最新」，不与镜像里已有的版本比较。wheel 约 13 MB，每个容器只取一次。容器内安装会保持其余依赖与构建时一致；请求装不上时容器直接起不来，而不是带着另一个 FlagGems 启动。
-
-## 环境变量
-
-- `LD_LIBRARY_PATH=/flagos/lib/python3.12/site-packages/torch_xmlir:$LD_LIBRARY_PATH`
 
 ## 启动
 

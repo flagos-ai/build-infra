@@ -41,7 +41,7 @@ Megatron 的 `--transformer-impl transformer_engine` 走哪条路、拿到的 TE
 | 海光 | hygon-dtk26.10 | 3.12 | ❌ | — | 厂商未发布 DTK 26.10 Python 3.12 适配版本 |
 | 天数智芯 | iluvatar-corex4.5.0 | 3.12 | ✅ | ？ | `ixte==5.0.0+corex.4.5.0.20260804`，RL 走 `local` 模式验证可行 |
 | 天数智芯 | iluvatar-corex5.0.1 | 3.12 | ✅ | ？ | `ixte==5.0.0+corex.5.0.1` |
-| 昆仑芯 | kunlunxin-xre5.37.1 | 3.12 | ✅ | 否 | `1.13.0+eb14486d`、`1.13.0+7fc5d8b` 是 cp310 版本，未验证；`2.12.0+747a0fc` 是 cp312 版本，在新环境下缺符号，无法使用 |
+| 昆仑芯 | kunlunxin-xre5.37.1 | 3.10 | ✅ | 否 | `1.13.0+eb14486d`、`1.13.0+7fc5d8b` 是 cp310 版本，未验证；`2.12.0+747a0fc` 是 cp312 版本，装不进本行的 3.10 解释器 |
 | 沐曦 | metax-maca3.8.1.3 | 3.12 | ✅ | ？ | `transformer_engine==2.13.0+b8a251b9.maca3.8.0.0.torch2.10`、`transformer-engine-metax==2.9.0`，均 cp312，两个版本不确定哪个有效 |
 | 沐曦 | metax-maca3.10.1.11 | 3.12 | ❌ | — | 厂商未发布此后端版本 |
 | 摩尔线程 | mthreads-musa5.2.0 | 3.10 | ✅ | ？ | `2.20.2+ec9e88c5`，cp310 |

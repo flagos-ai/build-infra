@@ -13,7 +13,7 @@
 
 ### Python
 
-3.12
+3.10
 
 ### Application package
 

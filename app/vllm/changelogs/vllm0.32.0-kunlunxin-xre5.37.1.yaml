@@ -41,7 +41,7 @@ tags:
   - date: ''
     reason: |-
       - First vllm 0.32.0 image on kunlunxin, on the FlagOS 2.3.0 stack
-        (runtime xre5.37.1, python 3.12, FlagGems 5.4.0, FlagTree 0.7.1+xpu3.6).
+        (runtime xre5.37.1, python 3.10, FlagGems 5.4.0, FlagTree 0.7.0+xpu3.6).
       - Installs the native plugin build `0.5.0.dev0+g00a52d1.d20261129`, from
         the vllm-plugin-FL `0.5.0-dev` branch: it carries `vllm_fl._C` and
         registers `weak_ref_tensor` on the CUDA dispatch key, without which
@@ -51,7 +51,7 @@ tags:
         (silu/gelu/rotary/moe/attention/mla) and does not declare it.
     reason_zh: |-
       - 昆仑芯上 vllm 0.32.0 的首次交付，基于 FlagOS 2.3.0 stack
-        （runtime xre5.37.1、python 3.12、FlagGems 5.4.0、FlagTree 0.7.1+xpu3.6）。
+        （runtime xre5.37.1、python 3.10、FlagGems 5.4.0、FlagTree 0.7.0+xpu3.6）。
       - 安装 native 插件构建 `0.5.0.dev0+g00a52d1.d20261129`，取自
         vllm-plugin-FL 的 `0.5.0-dev` 分支：它携带 `vllm_fl._C` 并在 CUDA
         dispatch key 上注册 `weak_ref_tensor`，否则 vLLM 的 cudagraph 捕获
