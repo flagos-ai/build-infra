@@ -28,17 +28,18 @@ tags:
       - The vendor's replacement attention package, `xflashinfer_ops`, exposes
         no `xtorch_ops`-compatible API yet and has no 3.12 build, so the 3.12
         set carries no attention operator at all (flagos-ai/build-infra#2180).
-      - `flagcx`, `proteus` and `xflashinfer_ops` leave the dependency set;
-        FlagGems and FlagTree come from the candidate index at this row's
-        interpreter tag.
+      - `proteus` and `xflashinfer_ops` leave the dependency set; `flagcx`
+        stays at `0.14.1+xre5.37.1`. FlagGems and FlagTree come from the
+        candidate index at this row's interpreter tag.
     reason_zh: |-
       - 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
         厂商 triton `3.6.0+gitcd2d6c1b`、FlagTree `0.7.0+xpu3.6`。
       - 厂商替换 attention 包用的 `xflashinfer_ops` 还没有兼容 `xtorch_ops` 的
         API，也没有 3.12 构建，3.12 依赖集合里因此没有任何 attention 算子
         （flagos-ai/build-infra#2180）。
-      - 依赖集合中去掉 `flagcx`、`proteus` 与 `xflashinfer_ops`；FlagGems 与
-        FlagTree 从候选索引按本行解释器的标签安装。
+      - 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留在
+        `0.14.1+xre5.37.1`；FlagGems 与 FlagTree 从候选索引按本行解释器的标签
+        安装。
     upstream_prs: []
     date: ''
   - reason: |-
@@ -60,7 +61,8 @@ tags:
         set carries no attention operator at all (flagos-ai/build-infra#2180);
         3.6.0 is also the triton that fixes the two 3.0.0 defects recorded in
         `docs/vendors/kunlunxin.md`.
-      - `flagcx`, `proteus` and `xflashinfer_ops` leave the dependency set.
+      - `proteus` and `xflashinfer_ops` leave the dependency set; `flagcx`
+        stays at `0.14.1+xre5.37.1`.
     reason_zh: |-
       - 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
         厂商 triton `3.6.0+gitcd2d6c1b`、FlagTree `0.7.0+xpu3.6`，也不再为
@@ -69,7 +71,8 @@ tags:
         API，也没有 3.12 构建，3.12 依赖集合里因此没有任何 attention 算子
         （flagos-ai/build-infra#2180）；3.6.0 同时也是修掉
         `docs/vendors/kunlunxin.md` 里记录的 3.0.0 两个缺陷的那一版。
-      - 依赖集合中去掉 `flagcx`、`proteus` 与 `xflashinfer_ops`。
+      - 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留在
+        `0.14.1+xre5.37.1`。
     upstream_prs: []
     date: ''
   - reason: |-
