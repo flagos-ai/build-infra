@@ -112,6 +112,19 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-12-17 07:21:30*
+
+- Held at the 2.2 generation again: python 3.10, `xtorch_ops`
+  `0.1.2935+50a5d6a4`, vendor triton `3.6.0+gitcd2d6c1b`, FlagTree
+  `0.7.0+xpu3.6`, and no runtime `LD_LIBRARY_PATH` entry of its own.
+- The vendor's replacement attention package, `xflashinfer_ops`, exposes
+  no `xtorch_ops`-compatible API yet and has no 3.12 build, so the 3.12
+  set carries no attention operator at all (flagos-ai/build-infra#2180);
+  3.6.0 is also the triton that fixes the two 3.0.0 defects recorded in
+  `docs/vendors/kunlunxin.md`.
+- `proteus` and `xflashinfer_ops` leave the dependency set; `flagcx`
+  stays at `0.14.1+xre5.37.1`.
+
 *2026-12-09 11:13:33*
 
 - Adds `python3-config` to `/flagos/bin`.
