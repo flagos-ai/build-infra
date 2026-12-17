@@ -74,7 +74,7 @@ tags:
       - 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留在
         `0.14.1+xre5.37.1`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-17T07:21:30.720Z'
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-

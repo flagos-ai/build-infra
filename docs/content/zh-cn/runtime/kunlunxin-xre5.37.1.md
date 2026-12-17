@@ -112,6 +112,18 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-12-17 07:21:30*
+
+- 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
+  厂商 triton `3.6.0+gitcd2d6c1b`、FlagTree `0.7.0+xpu3.6`，也不再为
+  runtime 单独设置 `LD_LIBRARY_PATH`。
+- 厂商替换 attention 包用的 `xflashinfer_ops` 还没有兼容 `xtorch_ops` 的
+  API，也没有 3.12 构建，3.12 依赖集合里因此没有任何 attention 算子
+  （flagos-ai/build-infra#2180）；3.6.0 同时也是修掉
+  `docs/vendors/kunlunxin.md` 里记录的 3.0.0 两个缺陷的那一版。
+- 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留在
+  `0.14.1+xre5.37.1`。
+
 *2026-12-09 11:13:33*
 
 - 在 `/flagos/bin` 中提供 `python3-config`。
