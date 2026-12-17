@@ -684,14 +684,9 @@ kunlunxin-xre5.37.1:
     - /usr/local/mpich-3.3.2/include/mpi.h
   deb: {enabled: false, default_for_vendor: true}
   rpm: {enabled: false, blocked_by: mixed-run-and-deb}
+  # No builder: the runtime is back on the 22.04 system interpreter, which is
+  # the wheel's own interpreter, so the wheel builds in the runtime image.
   wheel: {enabled: true}
-  # Not for the floor — this row's base and runtime are already 22.04 — but for
-  # the interpreter: the runtime is still 3.10 while the row moved to 3.12, so
-  # the wheel has no 3.12 environment to be built in until that runtime is
-  # rebuilt, and the runtime cannot be rebuilt before its own deps resolve.
-  builder:
-    enabled: true
-    containerfile: Containerfile.builder-kunlunxin
 
 mthreads-musa5.2.0:
   vendor: musa
