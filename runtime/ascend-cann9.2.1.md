@@ -85,6 +85,13 @@ npu-smi info
 
 ## Changelog
 
+### 2.3.0rc1
+
+*2026-12-17 05:16:25*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261217` and FlagTree
+  `0.8.0rc1.post20261216+ascend3.5`, installed from the candidate index.
+
 ### 2.3.0
 
 *2026-12-16 09:56:45*
