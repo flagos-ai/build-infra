@@ -13,7 +13,7 @@
 # limitations under the License.
 
 name: vLLM App Image
-run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backend || 'all' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}
+run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backend || 'all' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}${{ inputs.no_cache && ' · no-cache' || '' }}
 
 # Builds flagos-app/vllm{vllm_version}-{app_name}:{version}[-{plugin}]
 # ({app_name} = the app-layer public name of the backend, matrix.app_name —
@@ -102,6 +102,13 @@ on:
         description: >-
           Skip pull/build/verify/push, only re-record the tag derived from the
           same inputs (recover a tag pushed but never recorded).
+        type: boolean
+        default: false
+      no_cache:
+        description: >-
+          Disable the Docker build cache. Needed when an app-layer wheel is
+          re-published under an unchanged version string: the pip install line
+          is identical, so the cached layer would keep serving the old wheel.
         type: boolean
         default: false
 
@@ -320,8 +327,12 @@ jobs:
             fi
           fi
 
+          extra_args=()
+          if [ "${{ inputs.no_cache }}" = "true" ]; then extra_args+=(--no-cache); fi
+
           docker build \
             ${proxy_args} \
+            "${extra_args[@]}" \
             "${add_host[@]}" \
             --build-arg "RUNTIME_IMAGE=${{ matrix.image_tag }}" \
             --build-arg "VLLM_VERSION=${{ inputs.vllm_version }}" \
