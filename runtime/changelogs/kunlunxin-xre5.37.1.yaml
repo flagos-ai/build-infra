@@ -41,7 +41,7 @@ tags:
         `0.14.1+xre5.37.1`；FlagGems 与 FlagTree 从候选索引按本行解释器的标签
         安装。
     upstream_prs: []
-    date: ''
+    date: '2026-12-17T07:54:09.836Z'
   - reason: |-
       - Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
         `0.8.0rc1.post20261215+xpu3.6`, installed from the candidate index.
