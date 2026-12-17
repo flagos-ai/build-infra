@@ -105,6 +105,17 @@ xpu-smi
 
 ### 2.3.0rc1
 
+*2026-12-17 07:54:09*
+
+- 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
+  厂商 triton `3.6.0+gitcd2d6c1b`、FlagTree `0.7.0+xpu3.6`。
+- 厂商替换 attention 包用的 `xflashinfer_ops` 还没有兼容 `xtorch_ops` 的
+  API，也没有 3.12 构建，3.12 依赖集合里因此没有任何 attention 算子
+  （flagos-ai/build-infra#2180）。
+- 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留在
+  `0.14.1+xre5.37.1`；FlagGems 与 FlagTree 从候选索引按本行解释器的标签
+  安装。
+
 *2026-12-16 14:14:26*
 
 - 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
