@@ -82,6 +82,13 @@ ev-smi
 
 ## Changelog
 
+### 2.3.0rc1
+
+*2026-12-18 04:07:38*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261218` and FlagTree
+  `0.8.0rc1.post20261216+evas3.6`, installed from the candidate index.
+
 ### 2.3.0
 
 *2026-12-11 23:38:39*
@@ -97,3 +104,8 @@ ev-smi
   device.
 - `packaging` is an explicit dependency: `torch_lpu` imports it without
   declaring it.
+
+*2026-12-12 00:12:52*
+
+- Adds `torchvision==0.26.0+cpu` and `torchaudio==2.11.0+cpu`.
+- Drops the explicit `packaging` dependency.
