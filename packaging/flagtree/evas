@@ -181,4 +181,5 @@ RUN python3.10 -m pip install --no-cache-dir /wheels/*.whl \
     && cp /opt/flagtree/third_party/evas/test/Inputs/add.ttir /tmp/smoke/add.ttir \
     && cd /tmp/smoke \
     && FLAGTREE_WHEEL_VERSION="${FLAGTREE_WHEEL_VERSION}" \
+       FLAGTREE_WHEEL_NAME="${FLAGTREE_WHEEL_NAME}" \
        PYTHONPATH= python3.10 /tmp/verify_evas_wheel.py /tmp/smoke/add.ttir
