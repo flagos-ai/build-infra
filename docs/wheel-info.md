@@ -1,9 +1,9 @@
 # Wheel Info（wheel 包目录的自动记录机制）
 
-> `packaging/packages.yaml` 是全部 wheel 的包目录，并同时给出每个包的源码包
-> 下载信息。本文件说明这两部分如何维护：wheel 的事实由发布步骤记录，源码包
-> 信息由人工维护，人工只 review 由记录产生的 PR。本文件只描述机制与设计理由；
-> 具体实现见 `scripts/gen_wheel_info.py`、
+> `packaging/packages.yaml` 是软件包目录，包含 `wheels:`、`debs:`、`rpms:` 与 `sources:`
+> 四个顶层分段。wheel 的事实由发布步骤自动记录；`debs:`、`rpms:`（自动记录接入前）与
+> `sources:` 由人工维护，人工 review 由记录产生的 PR。
+> 本文件描述数据模型、链接拼接规则与记录机制；具体实现见 `scripts/gen_wheel_info.py`、
 > `.github/actions/record-wheel-info/action.yml` 与
 > `.github/workflows/record-wheel-info.yml`。
 
@@ -16,12 +16,13 @@
 
 ## 数据模型
 
-目录文件本身就是记录，不另设数据文件。`packaging/packages.yaml` 有两个顶层键：
+目录文件本身就是记录，不另设数据文件。`packaging/packages.yaml` 有四个顶层键：
 
 - `wheels:` —— wheel 的下载信息。每个包一条；包内**每个具体 wheel 一条记录**
   （同一版本出现在多个平台时为多条）。
-- `sources:` —— 同一批包的源码包下载信息。每个包一条，与 `wheels:` 的包名一一
-  对应，顺序一致。
+- `debs:` —— Debian / Ubuntu 系统包下载信息。每个包一条；包内每个具体 `.deb` 二进制包一条记录。
+- `rpms:` —— RPM 系统包下载信息。每个包一条；包内每个具体 `.rpm` 二进制包一条记录。
+- `sources:` —— 同一批包的源码包下载信息。每个包一条，与 `wheels:` 的包名对应。
 
 ### `wheels:`
 
@@ -100,7 +101,38 @@
 渲染地址时把 tag 部分做百分号编码（`+` 写作 `%2B`）再请求：`flagtree` 的源码
 版本自带 `+`，而带字面量 `+` 的地址时好时坏。
 
-其余约定：
+### `debs:` 与 `rpms:`
+
+两者与 `wheels:` 同构，拆分为两个独立顶层键以避免跨包格式混排。
+一条记录对应一个具体的运行期二进制包（不含 `-dev`、`-devel`、`-dbgsym`、`-debuginfo` 附属包），
+由 `(name, version, binary_pkg, os, arch)` 五元组唯一确定：
+
+| 字段 | 维护者 | 说明 |
+|---|---|---|
+| `name`、`short_name` | 人工 | 目录组件标识与站点展示名称 |
+| `version` | 发布步骤或人工 | 站点筛选展示版本（如 `0.7.0+triton3.6`） |
+| `desc_zh`、`desc_en`、`notes`、`notes_en` | 人工 | 目录页面中英文文案 |
+| `apt_repo` / `yum_repo` | 程序 / 人工 | Nexus 仓库名（如 `flagos-apt-ubuntu24.04`） |
+| `binary_pkg` | 程序 / 人工 | 二进制包名（`Package` 或 `%{NAME}`） |
+| `pkg_version` | 程序 / 人工 | 发行版包完整版本（`Version` 或 `%{VERSION}-%{RELEASE}`） |
+| `os` | 程序 / 人工 | 发行版代号（如 `ubuntu24.04`、`openeuler24.03`） |
+| `arch` | 程序 / 人工 | 包头架构（如 `amd64`、`arm64`、`all`、`x86_64`、`aarch64`、`noarch`） |
+
+#### 固定前缀下载链接拼接规则
+
+目录不手工录入完整 URL。消费端以统一根前缀
+`BASE = https://resource.flagos.net/repository` 按固定规则拼出单包直链：
+
+- `debs:` 直链模板为 `{BASE}/{apt_repo}/pool/{binary_pkg首字母}/{binary_pkg}/{binary_pkg}_{pkg_version}_{arch}.deb`。
+  例如 `apt_repo=flagos-apt-ubuntu24.04`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-2+ubuntu24.04`、`arch=amd64`，
+  拼得 `https://resource.flagos.net/repository/flagos-apt-ubuntu24.04/pool/p/python3-flagtree-nvidia/python3-flagtree-nvidia_0.7.0-2%2Bubuntu24.04_amd64.deb`。
+- `rpms:` 直链模板为 `{BASE}/{yum_repo}/{binary_pkg}-{pkg_version}.{arch}.rpm`（要求 Nexus `yum(hosted)` 仓库 `Repodata Depth = 0`）。
+  例如 `yum_repo=flagos-yum-openeuler24.03`、`binary_pkg=python3-flagtree-nvidia`、`pkg_version=0.7.0-2.oe2403`、`arch=x86_64`，
+  拼得 `https://resource.flagos.net/repository/flagos-yum-openeuler24.03/python3-flagtree-nvidia-0.7.0-2.oe2403.x86_64.rpm`。
+- 文件名版本段处理：若 `pkg_version` 含 Debian Epoch 前缀（如 `1:0.7.0-1`），文件名中的版本段去掉 `1:`；
+  若含 `+`，HTTP 请求路径中编码为 `%2B`。
+
+其余约定（适用于 `wheels:`）：
 
 - **记录事件，不做重新校验。** 一条记录的内容是产生它的若干次发布的并集（平台
   四元组已确定，事件之间只会增加 `pypi_index` 通道）；某个事件已记录时，比对
@@ -209,7 +241,7 @@
 - `sources:` 不记录（原因见「数据模型」一节）；`sglang`、`sgl-kernel-shim` 等
   已有发布步骤但 `wheels:` 中尚无条目的包，其 `sources:` 条目也待人工补写。
 - `torch-fl` 的 7 行没有对应的发布流水线，继续由人工维护。
-- deb/rpm 各线、app 镜像各线、gendoc 各线均不属于本机制范围。
+- deb/rpm 各线的自动记录尚未接入（当前 `debs:` 与 `rpms:` 先维护结构样例与初始条目）；app 镜像各线、gendoc 各线不属于本机制范围。
 
 ## 已知边界
 
