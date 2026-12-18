@@ -82,6 +82,13 @@ ev-smi
 
 ## 更新日志
 
+### 2.3.0rc1
+
+*2026-12-18 04:07:38*
+
+- 候选版本镜像：FlagGems `5.5.0rc1.post20261218`、FlagTree
+  `0.8.0rc1.post20261216+evas3.6`，从候选索引安装。
+
 ### 2.3.0
 
 *2026-12-11 23:38:39*
@@ -95,3 +102,8 @@ ev-smi
   后端自带 Triton 3.6。`flag_gems` 的 import 需要一个 `triton`，这个也是
   认识设备的那个。
 - 显式依赖 `packaging`：`torch_lpu` 引用了它但没有声明。
+
+*2026-12-12 00:12:52*
+
+- 新增 `torchvision==0.26.0+cpu` 与 `torchaudio==2.11.0+cpu`。
+- 去掉显式的 `packaging` 依赖。
