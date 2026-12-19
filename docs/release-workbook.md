@@ -245,9 +245,9 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
   `flagtree` / `flag_gems` / `deps`（`flagcx` 在内）/ `deps_app` 里能命中车道的
   pin，换成车道上该行架构与 Python 的最新版本，写进矩阵行；构建日志因此打出
   镜像里实际装的是什么版本。解析不到的车道包是错误，不会静默回退到正式 pin。
-- changelog 同样要过门禁，tag 写 RC tag（`2.3.0rc1` / `2.3.0rc1-0.5.0rc1`）；
-  push 后 record 照常回填日期并把 `image_tag` 写成 RC tag —— 之后正式版重建时
-  record 会把它写回正式 tag，页面上的 Changelog 因此保留一条带日期的 RC 记录。
+- RC 镜像不发版，只是交付给测试：app 层的 RC 构建不要 changelog、不改 status
+  matrix（`vllm-app-image.yml` 在 `rc` 下跳过门禁与 record）。runtime 层的 RC
+  tag 走 changelog 门禁与 record，沿用原样。
 
 ## 9. RC tag 阶梯与 release 分支
 

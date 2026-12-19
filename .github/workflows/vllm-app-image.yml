@@ -80,7 +80,9 @@ on:
           Build an RC image: install the release cycle's plugin, flagcx and
           app-layer deps off the candidate lane instead of the release pins. The
           lane is derived from configs.yaml version: and each row's pins are
-          resolved from it here — no version is passed by hand.
+          resolved from it here — no version is passed by hand. RC images are
+          test deliveries: no changelog entry is required and they are not
+          recorded into the status matrix.
         type: boolean
         default: false
       push:
@@ -264,9 +266,10 @@ jobs:
           echo "APP_TAG=${app_tag}" >> "$GITHUB_ENV"
 
       # Changelog gate: a push must be authorized by a pending changelog entry
-      # (reason, empty date) for this tag. Debug builds (push=false) skip it.
+      # (reason, empty date) for this tag. Debug builds (push=false) skip it,
+      # and an RC build is a test delivery, not a release, so it carries none.
       - name: Changelog gate
-        if: ${{ inputs.push && !inputs.record_only }}
+        if: ${{ inputs.push && !inputs.record_only && !inputs.rc }}
         run: |
           set -euo pipefail
           python3 scripts/changelog_gate.py \
@@ -433,7 +436,7 @@ jobs:
       # An RC build records its RC tag the same way: the matrix names the tag
       # that is actually in Harbor, and the release build overwrites it.
       - name: Record app image tag
-        if: ${{ success() && (inputs.record_only || inputs.push) }}
+        if: ${{ success() && (inputs.record_only || inputs.push) && !inputs.rc }}
         uses: ./.github/actions/record-image
         with:
           layer: app
