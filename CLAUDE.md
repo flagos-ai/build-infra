@@ -73,6 +73,7 @@ skill references; skills never duplicate them (agent-protocol layer 1).
 | `add-backend` | stand up a brand-new backend / vendor SDK line (base→runtime→app, one PR per layer) | `configs.yaml`, `.github/build-config.yml`, `docs/vendors/<vendor>.md` |
 | `verify-app-backend` | walk a status-matrix cell to F/T-passed + symbol write-back | `docs/status-matrix.md`, `docs/verify-orchestrator.md` |
 | `rollout-app-version` | take an app (vllm / sglang / megatron training+rl) to a new version | `packaging/README.md`, `docs/status-matrix.md`, `docs/changelog.md` |
+| `admit-app-backend` | add an existing backend to an existing app version line (formal or RC) | `docs/release-workbook.md` §8c, `docs/status-matrix.md`, `docs/changelog.md` |
 | `publish-wheel` | build + publish a component wheel to a vendor PyPI index; add a new publish line | `docs/wheel-info.md`, `CLAUDE.md` workflow table, `packaging/upload/` |
 
 Loading discipline: check the skill before acting; facts a skill references

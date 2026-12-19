@@ -6,7 +6,8 @@ description: >-
   launch pages and the verify loop. Trigger on upgrade vllm / new sglang version
   / megatron 0.18.2 / bump an app version / 新版本 app / app 版本升级. NOT for:
   backend build-layer bumps (deps, compiler, SDK, stack version — see
-  update-backend), publishing a wheel (see publish-wheel), or walking one
+  update-backend), admitting an existing backend to an existing app line (see
+  admit-app-backend), publishing a wheel (see publish-wheel), or walking one
   already-declared cell (see verify-app-backend).
 ---
 
