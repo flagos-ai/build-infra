@@ -87,10 +87,10 @@ npu-smi info
 
 ### 2.3.0rc1
 
-*2026-12-16 14:04:31*
+*2026-12-19 08:58:34*
 
-- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
-  `0.8.0rc1.post20261216+ascend3.5`, installed from the candidate index.
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+  `0.8.0rc1.post20261219+ascend3.5`, installed from the candidate index.
 
 ### 2.3.0
 
