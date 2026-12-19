@@ -76,9 +76,9 @@ cnmon
 
 ### 2.3.0rc1
 
-*2026-12-16 14:10:13*
+*2026-12-19 08:33:36*
 
-- Candidate image: FlagGems `5.5.0rc1.post20261216`, installed from the candidate index.
+- Candidate image: FlagGems `5.5.0rc1.post20261219`, installed from the candidate index.
 
 ### 2.3.0
 
