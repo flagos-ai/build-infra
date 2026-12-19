@@ -848,7 +848,8 @@ jobs:
           # Build needs the device: `import torch` aborts on some backends
           # without it (hygon's libamd_smi.so), and cmake's LoadHIP finds no
           # GPU arch without /dev/kfd.
-          vendor="${matrix.name%%-*}"
+          vendor="${{ matrix.name }}"
+          vendor="${vendor%%-*}"
           RUN_FLAGS=$(python3 scripts/run_flags.py "${vendor}")
           echo ">>> run flags (${vendor}): ${RUN_FLAGS}"
           # shellcheck disable=SC2086
