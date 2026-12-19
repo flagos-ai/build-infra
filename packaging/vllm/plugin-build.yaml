@@ -94,9 +94,6 @@ backends:
     librt_symlink: true
 
   hygon-dtk26.10:
-    # Same recipe as dtk26.04. No cmake_args: upstream derives torch's cmake
-    # prefix via `import torch`, which succeeds now that the workflow passes
-    # the vendor's device flags (it dies on libamd_smi.so without /opt/hyhal).
     apt: [libgflags-dev, libgoogle-glog-dev]
     librt_symlink: true
 
