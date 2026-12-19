@@ -96,10 +96,10 @@ mthreads-gmi
 
 ### 2.3.0rc1
 
-*2026-12-16 14:07:07*
+*2026-12-19 08:41:02*
 
-- 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
-  `0.8.0rc1.post20261215+mthreads3.6`，从候选索引安装。
+- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
+  `0.8.0rc1.post20261219+mthreads3.6`，从候选索引安装。
 
 ### 2.3.0
 
