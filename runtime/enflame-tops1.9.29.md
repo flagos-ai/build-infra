@@ -79,10 +79,10 @@ efsmi
 
 ### 2.3.0rc1
 
-*2026-12-16 14:05:28*
+*2026-12-19 08:31:41*
 
-- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
-  `0.8.0rc1.post20261215+enflame3.6`, installed from the candidate index.
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+  `0.8.0rc1.post20261219+enflame3.6`, installed from the candidate index.
 
 ### 2.3.0
 
