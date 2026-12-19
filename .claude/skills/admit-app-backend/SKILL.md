@@ -52,13 +52,14 @@ is the failure this flow exists to prevent. Details: `docs/release-workbook.md`
    Schema/symbols: `docs/status-matrix.md`.
 3. **Renderer** — add the backend key to `scripts/render_status_matrix.py`'s
    `BACKENDS`.
-4. **Changelog** — `app/<app>/changelogs/<appkey>-<public>.yaml`: tag block for
-   this scenario's tag, empty `date`, `reason` + `reason_zh`; the push gate
-   refuses without it. Schema: `docs/changelog.md`.
+4. **Changelog** (formal only) — `app/<app>/changelogs/<appkey>-<public>.yaml`:
+   tag block for this scenario's tag, empty `date`, `reason` + `reason_zh`; the
+   push gate refuses without it. Schema: `docs/changelog.md`. An RC build needs
+   none and is not recorded.
 5. **Build, verify, record** — run the app workflow for this backend with the
    scenario's inputs (`docs/release-workbook.md` §8c), verify F/T on-node
-   (`verify-app-backend`), let the record step write `image_tag`, flip
-   `launch_docs` and date the entry.
+   (`verify-app-backend`); on a formal build the record step writes `image_tag`,
+   flips `launch_docs` and dates the entry.
 6. **Regenerate pages** in the fixed order (`rollout-app-version` §7); never
    hand-edit generated pages.
 
@@ -74,7 +75,7 @@ is the failure this flow exists to prevent. Details: `docs/release-workbook.md`
 ## Done when
 
 - `configs.yaml` `deps_app` row; matrix row + facility block; renderer key.
-- Pending bilingual changelog for the tag pushed.
+- Pending bilingual changelog for the tag pushed (formal builds only).
 - Image built, F/T verified, recorded (`image_tag`, `launch_docs`, dated
   entry); generated pages refreshed in order.
 - Any roster row the addition implies is in the same PR (`knowledge-index.yml`).
