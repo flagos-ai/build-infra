@@ -394,6 +394,11 @@ vendors:
         # This line's own build: compiled in its builder against the 2204 NCCL
         # this CUDA minor ships, so the wheel and the toolkit agree.
         - flagcx==0.14.1+cuda13.0.3
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - CUDA 13.0.3 (x86_64)
 
@@ -450,6 +455,10 @@ vendors:
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261213
       sdk:
         - CANN Toolkit 9.0.0 (aarch64)  # Ascend-cann_9.0.0_linux-aarch64.run
         - CANN 910B Ops 9.0.0 (aarch64) # Ascend-cann-910b-ops_9.0.0_linux-aarch64.run
@@ -494,6 +503,10 @@ vendors:
         megatron_training0.18.2: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here — NPU skips the dynamic-batching flash-attn gate (CANN paged attention). RL E2E verified on hw115 (see backends/ascend.md).
         vllm0.24.0: []
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261213
       sdk:
         - CANN Toolkit 9.0.0 (aarch64)  # Ascend-cann_9.0.0_linux-aarch64.run
         - CANN 910C Ops 9.0.0 (aarch64) # Ascend-cann-A3-ops_9.0.0_linux-aarch64.run
@@ -664,6 +677,10 @@ vendors:
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - cnmon 6.5.48           # cnmon-6.5.48-x86_64.zip
         - cntoolkit 4.7.2        # cntoolkit_4.7.2-1.ubuntu24.04_amd64.deb
@@ -694,6 +711,11 @@ vendors:
         - numpy==1.26.4
         - pandas==3.0.5
         - flagcx==0.14.1+neuware4.7.6
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - cnmon 6.5.52           # cnmon-6.5.52-x86_64.zip
         - cntoolkit 4.7.6        # cntoolkit_4.7.6-1.ubuntu24.04_amd64.deb
@@ -735,6 +757,11 @@ vendors:
         - torch-gcu==2.13.0+3.8.20261020
         - flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103
         - flagcx==0.14.1+tops1.9.29
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - Enflame driver 1.9.29   # enflame-x86_64-gcc-1.9.29-20260709155614.run
         - TOPS Runtime 1.9.29     # topsruntime_1.9.29-1_amd64.deb
@@ -780,6 +807,11 @@ vendors:
         - torch-gcu==2.13.0+4.1.20261119
         - topstx==4.1.6
         - flagcx==0.14.1+tops4.1.6
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - Enflame driver 4.1.6    # enflame-x86_64-gcc-4.1.6-20261105184847.run
         - TOPS Runtime 4.1.6      # topsruntime_4.1.6-1_amd64.deb
@@ -828,6 +860,11 @@ vendors:
         - epu==0.7.0+7da0a73c
         - flash-evo==2.6.64
         - numpy==1.26.4
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - EVAS Epoch SDK 0.2.6.65  # epoch-evas_e200_sdk_ubuntu2204_x86_0.2.6.65_sp8_release.tar.gz
 
@@ -955,6 +992,10 @@ vendors:
           - pytest
           # Import-face flashinfer stub (sglang-plugin-FL addon/flashinfer-shim).
           - flashinfer-shim==0.1.0
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - Corex Runtime 4.5.0      # corex-installer-linux64-4.5.0_x86_64_10.2.run
         - CUDA Header files 260604 # cuda-header-260604.zip
@@ -1190,6 +1231,10 @@ vendors:
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - MetaX Driver 3.8.1.6   # metax-driver-3.8.1.6-deb-x86_64.run
         - MACA SDK 3.8.1.3       # maca-sdk-3.8.1.3-deb-x86_64.tar.xz
@@ -1227,6 +1272,10 @@ vendors:
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - MUSA Toolkits 5.2.0     # musa_toolkits_5.2.0.tar.gz
         - MCCL 2.4.0              # mccl.2.4.0.PH1.tar.gz
@@ -1343,6 +1392,10 @@ vendors:
           # pytest at module level through the perf_model autotune path.
           # Reported upstream as FlagTree #1142; drop this once it is fixed.
           - pytest
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - Tang Toolkit 1.2.0   # tangtk-v1.2.0-linux-x86_64.run
         - PCCL 1.2.0           # pccl-v1.2.0-linux_x86_64.run
@@ -1445,6 +1498,10 @@ vendors:
         - flagcx==0.14.1+tsm5.6.3
       deps_app:
         vllm0.24.0: []
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - TSM Runtime 5.6.3.1112             # Tsm_runtime_5.6.3.1112_x86_64_installer.run
         - TSM Validation Suite 5.6.3.1112    # Tsm_validation_suite_5.6.3.1112_x86_64_installer.run
