@@ -206,8 +206,8 @@ jobs:
           extra_args=()
           if [ "${{ inputs.no_cache }}" = "true" ]; then extra_args+=(--no-cache); fi
           if [ "${{ inputs.skip_cpp }}" = "true" ]; then extra_args+=(--skip-cpp); fi
-          # The matrix row already resolved this row's RC pins; --rc only tells
-          # the build to take the lane as an extra index.
+          # The matrix row already resolved this row's RC pins; --rc tells
+          # the build to take the lane as its primary index.
           if [ "${{ inputs.rc }}" = "true" ]; then
             extra_args+=(--rc)
             # Resolving them again here orders the lane's versions
