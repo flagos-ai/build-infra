@@ -92,10 +92,10 @@ ixsmi
 
 ### 2.3.0rc1
 
-*2026-12-16 14:09:10*
+*2026-12-19 08:34:44*
 
-- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
-  `0.8.0rc1.post20261215+iluvatar3.6`, installed from the candidate index.
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+  `0.8.0rc1.post20261218+iluvatar3.6`, installed from the candidate index.
 
 ### 2.3.0
 

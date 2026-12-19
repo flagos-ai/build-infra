@@ -100,10 +100,10 @@ tsm_smi
 
 ### 2.3.0rc1
 
-*2026-12-16 14:25:12*
+*2026-12-19 08:47:11*
 
-- 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
-  `0.8.0rc1.post20261215+tsingmicro3.7`，从候选索引安装。
+- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
+  `0.8.0rc1.post20261219+tsingmicro3.7`，从候选索引安装。
 
 ### 2.3.0
 

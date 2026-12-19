@@ -62,9 +62,9 @@ ev-smi
 
 ### 2.3.0rc1
 
-*2026-12-18 04:07:38*
+*2026-12-19 08:30:13*
 
-- Candidate image: FlagGems `5.5.0rc1.post20261218` and FlagTree
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
   `0.8.0rc1.post20261216+evas3.6`, installed from the candidate index.
 
 ### 2.3.0

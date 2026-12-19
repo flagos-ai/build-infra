@@ -105,7 +105,7 @@ xpu-smi
 
 ### 2.3.0rc1
 
-*2026-12-17 07:54:09*
+*2026-12-19 08:45:29*
 
 - Held at the 2.2 generation again: python 3.10, `xtorch_ops`
   `0.1.2935+50a5d6a4` and vendor triton `3.6.0+gitcd2d6c1b`.
@@ -115,13 +115,8 @@ xpu-smi
 - `proteus` and `xflashinfer_ops` leave the dependency set; `flagcx`
   stays, here at `0.15.0rc1+xre5.37.1`.
 - As the candidate image, the flagships come from the candidate index at
-  this row's cp310 tag: FlagTree `0.8.0rc1.post20261217+xpu3.6` and
-  FlagGems `5.5.0rc1.post20261217`.
-
-*2026-12-16 14:14:26*
-
-- Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
-  `0.8.0rc1.post20261215+xpu3.6`, installed from the candidate index.
+  this row's cp310 tag: FlagTree `0.8.0rc1.post20261218+xpu3.6` and
+  FlagGems `5.5.0rc1.post20261219`.
 
 ### 2.3.0
 

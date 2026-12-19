@@ -105,7 +105,7 @@ xpu-smi
 
 ### 2.3.0rc1
 
-*2026-12-17 07:54:09*
+*2026-12-19 08:45:29*
 
 - 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
   厂商 triton `3.6.0+gitcd2d6c1b`。
@@ -115,13 +115,8 @@ xpu-smi
 - 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留，本版为
   `0.15.0rc1+xre5.37.1`。
 - 作为候选镜像，两大组件从候选索引按本行的 cp310 标签安装：FlagTree
-  `0.8.0rc1.post20261217+xpu3.6`、FlagGems
-  `5.5.0rc1.post20261217`。
-
-*2026-12-16 14:14:26*
-
-- 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
-  `0.8.0rc1.post20261215+xpu3.6`，从候选索引安装。
+  `0.8.0rc1.post20261218+xpu3.6`、FlagGems
+  `5.5.0rc1.post20261219`。
 
 ### 2.3.0
 
