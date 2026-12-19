@@ -56,8 +56,8 @@ ARG VLLM_VERSION=0.24.0
 ARG FLAGOS_PYPI=""
 
 # The release cycle's candidate lane, empty on every ordinary build. An RC
-# image installs its plugin and its FlagGems-backed deps from here; vllm itself
-# stays on the vendor index, which is where the repacked wheel is published.
+# image takes it as the primary index for every install below; the vendor index
+# and the mirror stay reachable as extra indexes.
 ARG RC_PYPI=""
 
 # Fallback for all other dependencies.
@@ -95,26 +95,33 @@ ARG no_proxy=
 # the official wheel on the fallback index, whose torch>=2.11.0 requirement
 # would pull torch 2.11 over the runtime's pinned vendor torch (the exact
 # matrix disturbance repack exists to prevent — see
-# packaging/vllm/docs/report-vllm-0.24.0.md §1.2/§4.1).
-RUN pip install \
-  --index-url "${FLAGOS_PYPI}" \
-  --extra-index-url "${EXTRA_PYPI}" \
-  "vllm==${VLLM_VERSION}+flagos"
+# packaging/vllm/docs/report-vllm-0.24.0.md §1.2/§4.1). The candidate lane
+# lacks the repacked wheel, so it is reached through the extra vendor index.
+RUN _index="${FLAGOS_PYPI}"; _extra="--extra-index-url ${EXTRA_PYPI}"; \
+    if [ -n "${RC_PYPI}" ]; then \
+      _index="${RC_PYPI}"; \
+      _extra="--extra-index-url ${FLAGOS_PYPI} --extra-index-url ${EXTRA_PYPI}"; \
+    fi; \
+    pip install \
+      --index-url "${_index}" \
+      ${_extra} \
+      "vllm==${VLLM_VERSION}+flagos"
 
 # --- Install vllm-plugin-FL (wheel) --------------------------
 
 # Clean single-step install of the audited plugin wheel — same index pair as
-# vllm, plus the candidate lane when this is an RC build (there the wheel is
-# published under the RC line, not on the vendor index). The wheel's
+# vllm (the candidate lane as primary on an RC build). The wheel's
 # Requires-Dist is audited to be empty of the runtime's critical packages
 # (audit-deps.py), so pip has no reason to touch the baked matrix.
 RUN if [ -n "${PLUGIN_FL_VERSION}" ]; then \
-    _lane=""; \
-    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
+    _index="${FLAGOS_PYPI}"; _extra="--extra-index-url ${EXTRA_PYPI}"; \
+    if [ -n "${RC_PYPI}" ]; then \
+      _index="${RC_PYPI}"; \
+      _extra="--extra-index-url ${FLAGOS_PYPI} --extra-index-url ${EXTRA_PYPI}"; \
+    fi; \
     pip install \
-      --index-url "${FLAGOS_PYPI}" \
-      --extra-index-url "${EXTRA_PYPI}" \
-      ${_lane} \
+      --index-url "${_index}" \
+      ${_extra} \
       "vllm-plugin-fl==${PLUGIN_FL_VERSION}" ; \
   fi
 
@@ -124,15 +131,16 @@ RUN if [ -n "${PLUGIN_FL_VERSION}" ]; then \
 # that backend's vendor index, which FLAGOS_PYPI already names. The full
 # version pin is required, not stylistic — PEP 440 ignores the local label in
 # a bare "==<public>" comparison, so a shortened pin would match another
-# vendor's build of the same FlagCX commit. An RC build's flagcx is published
-# to the candidate lane instead, which is why the lane joins here as well.
+# vendor's build of the same FlagCX commit.
 RUN if [ -n "${FLAGCX_VERSION}" ]; then \
-    _lane=""; \
-    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
+    _index="${FLAGOS_PYPI}"; _extra="--extra-index-url ${EXTRA_PYPI}"; \
+    if [ -n "${RC_PYPI}" ]; then \
+      _index="${RC_PYPI}"; \
+      _extra="--extra-index-url ${FLAGOS_PYPI} --extra-index-url ${EXTRA_PYPI}"; \
+    fi; \
     pip install \
-      --index-url "${FLAGOS_PYPI}" \
-      --extra-index-url "${EXTRA_PYPI}" \
-      ${_lane} \
+      --index-url "${_index}" \
+      ${_extra} \
       "flagcx==${FLAGCX_VERSION}" ; \
   fi
 
@@ -153,12 +161,14 @@ RUN if [ -n "${APP_ENV}" ]; then \
 # --- Vendor-conditional app deps -----------------------------
 
 RUN if [ -n "${APP_DEPS}" ]; then \
-    _lane=""; \
-    [ -n "${RC_PYPI}" ] && _lane="--extra-index-url ${RC_PYPI}"; \
+    _index="${FLAGOS_PYPI}"; _extra="--extra-index-url ${EXTRA_PYPI}"; \
+    if [ -n "${RC_PYPI}" ]; then \
+      _index="${RC_PYPI}"; \
+      _extra="--extra-index-url ${FLAGOS_PYPI} --extra-index-url ${EXTRA_PYPI}"; \
+    fi; \
     pip install \
-      --index-url "${FLAGOS_PYPI}" \
-      --extra-index-url "${EXTRA_PYPI}" \
-      ${_lane} \
+      --index-url "${_index}" \
+      ${_extra} \
       ${APP_DEPS} ; \
   fi
 

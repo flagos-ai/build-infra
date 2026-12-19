@@ -239,8 +239,8 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
   里写明 commit。
 - RC wheel 在候选车道 `flagos-pypi-230`（`docs/wheel-info.md`）。车道名是
   `configs.yaml version:` 的函数（`scripts/pypi_lane.py`），不给额外参数；打开
-  `rc` 输入即把该车道作为**额外**索引接进来。要装的包全部精确 pin，所以普通
-  构建选不到它，也就不受影响。
+  `rc` 输入即把该车道作为**主索引**，vendor 索引与镜像退为额外索引。普通构建
+  不接它，也就不受影响。
 - 要装的 RC 版本**按行在生成矩阵时解析一次**（`scripts/rc_pins.py`）：每行的
   `flagtree` / `flag_gems` / `deps`（`flagcx` 在内）/ `deps_app` 里能命中车道的
   pin，换成车道上该行架构与 Python 的最新版本，写进矩阵行；构建日志因此打出

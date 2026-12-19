@@ -176,19 +176,17 @@ ENV PIP_RESUME_RETRIES=100
 # indexes into one pool, and at an exact version tie the index listed last
 # wins. Vendor last is what keeps vendor wheels on the LAN (~200x faster).
 #
-# The candidate lane joins that pool for the two wheels an RC image exists to
-# carry (FlagTree, FlagGems). It joins as an extra rather than replacing the
-# vendor index: the version is pinned exactly, so only a wheel the lane alone
-# provides can be picked, while a dependency of it still resolves from the
-# mirror.
+# An RC build makes the candidate lane the primary index: its wheels are what
+# the image exists to carry, and the vendor index + mirror stay reachable as
+# extra indexes for their dependencies.
 RUN mkdir -p /opt/flagtree
 RUN if [ -n "${FLAGTREE_PKG}" ]; then \
-      _indexes="${FLAGOS_PYPI}"; \
-      [ -n "${RC_PYPI}" ] && _indexes="${_indexes} ${RC_PYPI}"; \
+      _index="${EXTRA_PYPI}"; _extra="${FLAGOS_PYPI}"; \
+      if [ -n "${RC_PYPI}" ]; then _index="${RC_PYPI}"; _extra="${FLAGOS_PYPI} ${EXTRA_PYPI}"; fi; \
       _installed=1; \
       for i in 1 2 3; do \
-        if PIP_INDEX_URL="${EXTRA_PYPI}" \
-           PIP_EXTRA_INDEX_URL="${_indexes}" \
+        if PIP_INDEX_URL="${_index}" \
+           PIP_EXTRA_INDEX_URL="${_extra}" \
            pip install --no-cache-dir --target /opt/flagtree \
           ${FLAGTREE_PKG}; then \
           _installed=0; break; \
@@ -246,8 +244,7 @@ RUN if [ -n "${TRITON_PKG}" ]; then \
 # ── Install vendor dependencies (explicit, no extras) ──────────
 # Dependencies come from configs.yaml deps: — explicit, no resolver ambiguity.
 # Index order as above: vendor last, so pinned versions resolve to vendor.
-# The candidate lane is appended the same way FlagTree appends it: an RC
-# image's flagcx is pinned to a version only the lane carries.
+# The candidate lane is the primary index on an RC build, same as FlagTree.
 # Compilers are installed ABOVE (before this step) so their side-dir dist-infos
 # exist while DEPS resolves. DEPS packages that declare a bare `triton` (e.g.
 # flash_linear_attention on metax 3.8.1.3) are then satisfied by the pinned
@@ -256,13 +253,13 @@ RUN if [ -n "${TRITON_PKG}" ]; then \
 # (/opt/flagtree cannot satisfy this: flagtree bundles triton/ without a
 # triton-*.dist-info, so pip doesn't see it; /opt/triton always carries one.)
 RUN if [ -n "${DEPS}" ]; then \
-      _indexes="${FLAGOS_PYPI}"; \
-      [ -n "${RC_PYPI}" ] && _indexes="${_indexes} ${RC_PYPI}"; \
+      _index="${EXTRA_PYPI}"; _extra="${FLAGOS_PYPI}"; \
+      if [ -n "${RC_PYPI}" ]; then _index="${RC_PYPI}"; _extra="${FLAGOS_PYPI} ${EXTRA_PYPI}"; fi; \
       _installed=1; \
       for i in 1 2 3; do \
         if PYTHONPATH="/opt/triton" \
-           PIP_INDEX_URL="${EXTRA_PYPI}" \
-           PIP_EXTRA_INDEX_URL="${_indexes}" \
+           PIP_INDEX_URL="${_index}" \
+           PIP_EXTRA_INDEX_URL="${_extra}" \
            pip install --no-cache-dir ${DEPS}; then \
           _installed=0; break; \
         fi; \
@@ -292,11 +289,11 @@ RUN if [ -n "${RUNTIME_PREREQS}" ]; then \
 # ── FlagGems — always installed; the runtime image is the deliverable.
 
 ARG FLAGGEMS_VERSION
-RUN _extra="${DAILY_PYPI} ${EXTRA_PYPI}"; \
-    [ -n "${RC_PYPI}" ] && _extra="${RC_PYPI} ${_extra}"; \
+RUN _index="${FLAGOS_PYPI}"; _extra="${DAILY_PYPI} ${EXTRA_PYPI}"; \
+    if [ -n "${RC_PYPI}" ]; then _index="${RC_PYPI}"; _extra="${FLAGOS_PYPI} ${_extra}"; fi; \
     _installed=1; \
     for i in 1 2 3; do \
-      if PIP_INDEX_URL="${FLAGOS_PYPI}" \
+      if PIP_INDEX_URL="${_index}" \
          PIP_EXTRA_INDEX_URL="${_extra}" \
          pip install --no-cache-dir --pre \
         "flag_gems==${FLAGGEMS_VERSION}"; then \
@@ -306,7 +303,7 @@ RUN _extra="${DAILY_PYPI} ${EXTRA_PYPI}"; \
     done; \
     [ "$_installed" -eq 0 ] || { echo "ERROR: FlagGems install failed after 3 attempts"; exit 1; }; \
     if [ -n "${CPP_EXTRA}" ]; then \
-      PIP_INDEX_URL="${FLAGOS_PYPI}" \
+      PIP_INDEX_URL="${_index}" \
       PIP_EXTRA_INDEX_URL="${_extra}" \
       pip install --no-cache-dir --pre \
         "flag-gems-${CPP_EXTRA}==${FLAGGEMS_VERSION}" 2>/dev/null \
