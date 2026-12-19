@@ -1,0 +1,50 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Per-image changelog. Schema:
+#   image:  repo image name (no tag)
+#   tags:   one block per tag that has been published, newest first. Only the
+#           latest (registry-resident) tag carries entries; superseded tags
+#           are folded into its entries as history — the registry no longer
+#           holds them, so this file is their only trace.
+#   entries: ordered newest first; one entry per substantive change.
+#     date:        push_time, backfilled by the app-image workflow after push.
+#                  Empty while a build is pending review/gate.
+#     reason:      why this rebuild happened — the change that matters for
+#                  THIS image (not the mechanical bump). Human-written
+#                  markdown, one item per bullet; published beside the image.
+#     reason_zh:   the same reason in Chinese, same structure (one item per
+#                  bullet). Required on a new entry; absent on the entries
+#                  dated before the field existed.
+#     upstream_prs: PENDING PRs in OTHER repos (vllm-plugin-FL / FlagGems /
+#                  ...) that this build is waiting on — a tracking list, so a
+#                  merged PR does not belong here (its change is already in
+#                  the tag being built). build-infra PRs are the delivery
+#                  action itself and are NOT listed here.
+
+image: vllm0.32.0-hygon-dtk26.10
+tags:
+- tag: 2.3.0rc1-0.5.0rc1
+  entries:
+  - date: ''
+    reason: |-
+      - Candidate image of the 2.3.0 line on hygon-dtk26.10: runtime `2.3.0rc1`
+        (FlagGems 5.5.0rc1, FlagTree 0.8.0rc1+hcu3.6) with native plugin
+        `0.5.0rc1+dtk26.10` and `flaggems_vllm==0.3.0rc1.post20261219`, all from the
+        candidate index.
+    reason_zh: |-
+      - 2.3.0 线在 hygon-dtk26.10 上的候选镜像：runtime `2.3.0rc1`（FlagGems
+        5.5.0rc1、FlagTree 0.8.0rc1+hcu3.6），原生插件 `0.5.0rc1+dtk26.10`、
+        `flaggems_vllm==0.3.0rc1.post20261219`，均取自候选索引。
+    upstream_prs: []
