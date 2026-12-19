@@ -26,14 +26,6 @@ tags:
         `0.8.0rc1.post20261216+evas3.6`，从候选索引安装。
     upstream_prs: []
     date: ''
-  - reason: |-
-      - Candidate image: FlagGems `5.5.0rc1.post20261218` and FlagTree
-        `0.8.0rc1.post20261216+evas3.6`, installed from the candidate index.
-    reason_zh: |-
-      - 候选版本镜像：FlagGems `5.5.0rc1.post20261218`、FlagTree
-        `0.8.0rc1.post20261216+evas3.6`，从候选索引安装。
-    upstream_prs: []
-    date: '2026-12-18T04:07:38.315Z'
 - tag: 2.3.0
   entries:
   - reason: |-

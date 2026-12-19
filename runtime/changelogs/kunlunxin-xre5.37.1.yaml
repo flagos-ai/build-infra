@@ -22,14 +22,6 @@ tags:
 - tag: 2.3.0rc1
   entries:
   - reason: |-
-      - Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
-        `0.8.0rc1.post20261218+xpu3.6`, installed from the candidate index.
-    reason_zh: |-
-      - 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
-        `0.8.0rc1.post20261218+xpu3.6`，从候选索引安装。
-    upstream_prs: []
-    date: ''
-  - reason: |-
       - Held at the 2.2 generation again: python 3.10, `xtorch_ops`
         `0.1.2935+50a5d6a4` and vendor triton `3.6.0+gitcd2d6c1b`.
       - The vendor's replacement attention package, `xflashinfer_ops`, exposes
@@ -38,8 +30,8 @@ tags:
       - `proteus` and `xflashinfer_ops` leave the dependency set; `flagcx`
         stays, here at `0.15.0rc1+xre5.37.1`.
       - As the candidate image, the flagships come from the candidate index at
-        this row's cp310 tag: FlagTree `0.8.0rc1.post20261217+xpu3.6` and
-        FlagGems `5.5.0rc1.post20261217`.
+        this row's cp310 tag: FlagTree `0.8.0rc1.post20261218+xpu3.6` and
+        FlagGems `5.5.0rc1.post20261219`.
     reason_zh: |-
       - 回到 2.2 那一代配置：python 3.10、`xtorch_ops` `0.1.2935+50a5d6a4`、
         厂商 triton `3.6.0+gitcd2d6c1b`。
@@ -49,18 +41,10 @@ tags:
       - 依赖集合中去掉 `proteus` 与 `xflashinfer_ops`，`flagcx` 保留，本版为
         `0.15.0rc1+xre5.37.1`。
       - 作为候选镜像，两大组件从候选索引按本行的 cp310 标签安装：FlagTree
-        `0.8.0rc1.post20261217+xpu3.6`、FlagGems
-        `5.5.0rc1.post20261217`。
+        `0.8.0rc1.post20261218+xpu3.6`、FlagGems
+        `5.5.0rc1.post20261219`。
     upstream_prs: []
-    date: '2026-12-17T07:54:09.836Z'
-  - reason: |-
-      - Candidate image: FlagGems `5.5.0rc1.post20261216` and FlagTree
-        `0.8.0rc1.post20261215+xpu3.6`, installed from the candidate index.
-    reason_zh: |-
-      - 候选版本镜像：FlagGems `5.5.0rc1.post20261216`、FlagTree
-        `0.8.0rc1.post20261215+xpu3.6`，从候选索引安装。
-    upstream_prs: []
-    date: '2026-12-16T14:14:26.809Z'
+    date: ''
 - tag: 2.3.0
   entries:
   - reason: |-
