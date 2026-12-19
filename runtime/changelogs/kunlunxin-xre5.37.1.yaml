@@ -22,6 +22,14 @@ tags:
 - tag: 2.3.0rc1
   entries:
   - reason: |-
+      - Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+        `0.8.0rc1.post20261218+xpu3.6`, installed from the candidate index.
+    reason_zh: |-
+      - 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
+        `0.8.0rc1.post20261218+xpu3.6`，从候选索引安装。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Held at the 2.2 generation again: python 3.10, `xtorch_ops`
         `0.1.2935+50a5d6a4` and vendor triton `3.6.0+gitcd2d6c1b`.
       - The vendor's replacement attention package, `xflashinfer_ops`, exposes
