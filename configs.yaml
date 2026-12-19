@@ -1200,6 +1200,12 @@ vendors:
             TORCHINDUCTOR_COMPILE_THREADS: "1"
             SGLANG_IS_FLASHINFER_AVAILABLE: "false"
             SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+          vllm:
+            # Without it the plugin's three metax probes all miss and its
+            # non-metax path registers a CPU kernel for
+            # get_cuda_view_from_cpu_tensor, which Runner V2 takes as native
+            # UVA support; UvaBuffer then dies in _unavailable_cuda_view.
+            GEMS_VENDOR: metax
       deps:
         - apex==0.1+metax3.8.1.0
         - torch==2.10.0+metax3.8.1.0
