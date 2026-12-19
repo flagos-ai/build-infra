@@ -114,16 +114,7 @@ UPLOAD_REPO="flagos-pypi-${VENDOR}"
 # build-config.yml run.vendors (same source verify scripts read); an
 # explicit DOCKER_RUN_FLAGS env wins.
 if [[ -z "${DOCKER_RUN_FLAGS:-}" ]]; then
-    DOCKER_RUN_FLAGS=$(python3 -c "
-import yaml
-with open('${SCRIPT_DIR}/../../.github/build-config.yml') as f:
-    config = yaml.safe_load(f)
-vendor = '${VENDOR}'
-vendor_config = config.get('run', {}).get('vendors', {}).get(vendor, {})
-toolkit = vendor_config.get('toolkit', '')
-raw = vendor_config.get('raw', '')
-print(toolkit if toolkit else raw)
-")
+    DOCKER_RUN_FLAGS=$(python3 "${SCRIPT_DIR}/../../scripts/run_flags.py" "${VENDOR}")
 fi
 
 CONTAINER="sglang-build-${VENDOR}-${BACKEND}"

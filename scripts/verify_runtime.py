@@ -35,7 +35,6 @@ thing this script takes from images.yaml.
 """
 
 import argparse
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +42,9 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from run_flags import docker_flags  # noqa: E402
 
 # Verification script run inside the container via bash heredoc.
 # Checks: import torch, import triton, import flag_gems, use_gems + add op.
@@ -178,12 +180,9 @@ def main() -> None:
         image = args.image or entry["runtime"]["image"]
         vendor = name.split("-")[0]
 
-        # Per-vendor docker run flags.
-        run_cfg = (
-            (build_cfg.get("run") or {}).get("vendors") or {}
-        ).get(vendor) or {}
-        flags_str = run_cfg.get("toolkit", "") or run_cfg.get("raw", "")
-        flags = shlex.split(flags_str) if flags_str else []
+        # Per-vendor docker run flags — the single reader (scripts/run_flags.py)
+        # owns the toolkit-over-raw choice and the toolkit_cmd distinction.
+        flags = docker_flags(vendor, build_cfg.get("run") or {})
 
         # Stream output directly to the terminal so self-hosted runners capture
         # it in the job log — capture_output can drop it when GitHub API

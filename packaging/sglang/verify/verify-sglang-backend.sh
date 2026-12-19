@@ -374,15 +374,9 @@ log_step "Step 1: Starting runtime container"
 mkdir -p "${WORK_DIR}"
 docker rm -f "${CONTAINER}" "${APP_CONTAINER}" 2>/dev/null || true
 
-# Read device flags from build-config.yml (toolkit preferred over raw).
-RUN_FLAGS=$(python3 -c "
-import yaml
-vendor = '${VENDOR}'
-with open('${REPO_ROOT}/.github/build-config.yml') as f:
-    config = yaml.safe_load(f)
-vendor_config = config.get('run', {}).get('vendors', {}).get(vendor, {})
-print(vendor_config.get('toolkit', '') or vendor_config.get('raw', ''))
-")
+# Read device flags from build-config.yml (the single reader owns the
+# toolkit-over-raw rule and the toolkit_cmd distinction).
+RUN_FLAGS=$(python3 "${REPO_ROOT}/scripts/run_flags.py" "${VENDOR}")
 
 # Some vendor toolkits (e.g. enflame) already carry `--network host`; adding
 # it again makes docker abort with "network host is specified multiple times".
