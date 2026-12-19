@@ -72,4 +72,4 @@ include:
   - name: hygon-dtk26.04           # python 3.10, x86_64
     runson: '["self-hosted", "hygon"]'
     python_tag: cp310
-    pypi_repos: flagos-pypi-hygon flagos-pypi-kunlunxin flagos-pypi-mthreads flagos-pypi-sunrise
+    pypi_repos: flagos-pypi-evas flagos-pypi-hygon flagos-pypi-kunlunxin flagos-pypi-mthreads flagos-pypi-sunrise
