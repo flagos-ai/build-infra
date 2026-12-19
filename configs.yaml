@@ -898,6 +898,11 @@ vendors:
         - flagcx==0.14.1+dtk2610
         # Same gap as dtk26.04.
         - amdsmi==7.0.2
+      deps_app:
+        # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
+        # (activation/rotary/moe/mla); no runtime image ships it.
+        vllm0.32.0:
+          - flaggems_vllm==0.3.0.dev20261126
       sdk:
         - Hygon DTK 26.10      # DTK-26.10-Ubuntu24.04-x86_64.tar.gz
         # Both aillvm packages are installed: the clang-18 one leaves clang-18 and
