@@ -25,7 +25,6 @@ requirement for description extraction.
 Usage: python scripts/verify_base.py <backend-name>
 """
 
-import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +32,9 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from run_flags import docker_flags  # noqa: E402
 
 
 def main() -> None:
@@ -64,11 +66,9 @@ def main() -> None:
         print(f"::notice::{vendor}: no verify command in build-config.yml → SKIP")
         return
 
-    # Per-vendor `docker run` flags: toolkit first (container runtime installed
-    # on every self-hosted runner), raw device-passthrough as fallback.
-    run_cfg = ((build_cfg.get("run") or {}).get("vendors") or {}).get(vendor) or {}
-    flags_str = run_cfg.get("toolkit", "") or run_cfg.get("raw", "")
-    flags = shlex.split(flags_str) if flags_str else []
+    # Per-vendor `docker run` flags — the single reader (scripts/run_flags.py)
+    # owns the toolkit-over-raw choice and the toolkit_cmd distinction.
+    flags = docker_flags(vendor, build_cfg.get("run") or {})
 
     # docker run <run-flags> --rm <image> verify
     cmd = ["docker", "run"] + flags + ["--rm", image, "bash", "-c", verify_cmd]
@@ -98,7 +98,7 @@ def main() -> None:
     print(
         f"::warning title=Verify::{backend}: verify exited {rc} "
         f"— runner likely lacks {vendor} hardware? "
-        f"({flags_str})"
+        f"({' '.join(flags)})"
     )
 
 

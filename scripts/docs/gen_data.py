@@ -42,6 +42,7 @@ _scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(_scripts_dir))
 from version import image_version
 from app_public import identity as app_public_identity, public_name
+from run_flags import launch_tiers  # noqa: E402
 
 import yaml
 
@@ -431,44 +432,8 @@ def main():
     runtime_prefix = prefix_for(build_config, "runtime")
     app_prefix = prefix_for(build_config, "app")
     run_cfg = build_config.get("run") or {}
-    run_default = run_cfg.get("default", "")
-    run_vendors = run_cfg.get("vendors") or {}
     run_prereq = run_cfg.get("prereq") or {}
     verify_vendors = (build_config.get("verify") or {}).get("vendors") or {}
-
-    def launch_tiers(vendor):
-        """Ordered launch tiers for a vendor: a list of {kind, template}. `kind`
-        is 'toolkit' (recommended, needs the container toolkit), 'raw' (device
-        passthrough, docker/podman), or 'generic' (plain run, no device flags).
-        `template` carries an `{image}` placeholder so each renderer can drop in
-        the base or runtime image. Renderers map `kind` to a label (English in
-        gen_descriptions, i18n in the Hugo shortcodes), so the list is
-        language-neutral.
-
-        Presence rules on the vendor's run entry (a map): a `toolkit`/`toolkit_cmd`
-        key -> toolkit tier; a `raw` key -> raw tier (empty string -> generic);
-        no `raw` key -> no raw tier (toolkit-only). A legacy bare string is raw
-        flags; an unlisted vendor gets a generic tier from the default."""
-        rv = run_vendors.get(vendor)
-        d = rv if isinstance(rv, dict) else {}
-        tiers = []
-        if d.get("toolkit_cmd"):
-            tiers.append({"kind": "toolkit", "template": d["toolkit_cmd"]})
-        elif d.get("toolkit"):
-            tiers.append({"kind": "toolkit", "template": f"docker run --rm -it {d['toolkit']} {{image}} bash"})
-        if isinstance(rv, dict) and "raw" in d:
-            raw = d["raw"]
-        elif isinstance(rv, str):
-            raw = rv
-        elif rv is None:
-            raw = run_default  # unlisted vendor -> generic
-        else:
-            raw = None         # dict without a raw key -> toolkit-only
-        if raw is not None:
-            flags = f"{raw} " if raw else ""
-            tiers.append({"kind": "raw" if raw else "generic",
-                          "template": f"docker run --rm -it {flags}{{image}} bash"})
-        return tiers
 
     def image(prefix, kind, name, tag):
         base = f"flagos-{kind}-{name}"
@@ -511,7 +476,7 @@ def main():
                     # other vendor — consumers fall back to name/vendor/backend/
                     # hardware. `name` stays the real backend key everywhere.
                     "app_public": app_public_identity(configs, vendor, backend),
-                    "launch": launch_tiers(vendor),
+                    "launch": launch_tiers(vendor, run_cfg),
                     "run_prereq": run_prereq.get(vendor, ""),
                     "verify": verify_vendors.get(vendor, ""),
                     "base": {

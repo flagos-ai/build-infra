@@ -69,6 +69,7 @@ BUILD_CONFIG = REPO / ".github" / "build-config.yml"
 # packages), so the directory goes on the path explicitly.
 sys.path.insert(0, str(REPO / "scripts"))
 from backend_enabled import frozen_backends  # noqa: E402
+import run_flags as run_flags_mod  # noqa: E402
 
 # Fields that are lists in the registry and strings in the CI matrix — a build
 # arg can only be a string, and the workflow passes every field through as one.
@@ -282,19 +283,12 @@ def run_flags(key: str) -> str:
     Keyed on the build-infra vendor (the key's prefix), not the FlagCX adaptor:
     they differ wherever the adaptor carries its own name (iluvatar_corex, musa,
     tsm), and a miss would leave the device out of the container silently.
+    `scripts/run_flags.py` owns the toolkit/raw/toolkit_cmd rules; a vendor
+    that only declares toolkit_cmd raises there rather than starting bare.
     """
-    run = load_build_config().get("run") or {}
     vendor = key.split("-", 1)[0]
-    entry = (run.get("vendors") or {}).get(vendor)
-    if entry is None:
-        raise SystemExit(
-            f"run.vendors in build-config.yml has no entry for {vendor!r} — "
-            f"refusing to start a container for {key} without the device flags "
-            f"its backend needs"
-        )
-    # A vendor states at most one working tier, so a wrong one is a
-    # build-config bug rather than something to fall back from.
-    flags = entry.get("toolkit") or entry.get("raw") or run.get("default", "")
+    flags = " ".join(run_flags_mod.docker_flags(
+        vendor, load_build_config().get("run") or {}, require_entry=True))
     # Some vendor toolkits already carry it, and naming it twice makes docker
     # abort with "network host is specified multiple times".
     if " --network " not in f" {flags} ":
