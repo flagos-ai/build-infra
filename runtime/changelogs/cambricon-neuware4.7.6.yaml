@@ -26,7 +26,7 @@ tags:
     reason_zh: |-
       - 候选版本镜像：FlagGems `5.5.0rc1.post20261219`，从候选索引安装。
     upstream_prs: []
-    date: ''
+    date: '2026-12-19T08:29:09.794Z'
 - tag: 2.3.0
   entries:
   - reason: |-
