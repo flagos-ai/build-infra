@@ -80,12 +80,16 @@ def main() -> int:
         fail("libtriton.evas reports itself unavailable")
     from triton.language.extra.evas import topk  # noqa: F401
 
-    urls = md.metadata("flagtree").get_all("Project-URL") or []
+    # The daily line publishes under a per-backend name (`flagtree-evas`),
+    # while a local build keeps the release name `flagtree`.
+    dist = os.environ.get("FLAGTREE_WHEEL_NAME") or "flagtree"
+    urls = md.metadata(dist).get_all("Project-URL") or []
     if not any("flagos-ai/flagtree/commit/" in u for u in urls):
         fail(f"the Source-Commit carrier is missing: {urls}")
+    version = md.version(dist)
     want = os.environ.get("FLAGTREE_WHEEL_VERSION", "")
-    if want and md.version("flagtree") != want:
-        fail(f"wheel version {md.version('flagtree')} != {want}")
+    if want and version != want:
+        fail(f"wheel version {version} != {want}")
 
     # Stage 2: lower a TTIR module through the evas frontend and check the
     # result is linalg/memref with no Triton dialect left in it.
@@ -100,7 +104,7 @@ def main() -> int:
         if forbidden in lowered:
             fail(f"lowered IR still contains {forbidden!r}")
 
-    print(f"[evas-gate] OK {md.version('flagtree')} triton {triton.__version__} "
+    print(f"[evas-gate] OK {version} triton {triton.__version__} "
           f"backends {sorted(backends.keys())} source {urls[0]} "
           f"lowered {len(lowered)} bytes")
     return 0
