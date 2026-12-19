@@ -93,6 +93,10 @@ backends:
     apt: [libgflags-dev, libgoogle-glog-dev]
     librt_symlink: true
 
+  hygon-dtk26.10:
+    apt: [libgflags-dev, libgoogle-glog-dev]
+    librt_symlink: true
+
   kunlunxin-xre5.37.1:
     # Real CUDA torch (2.9.0+cu129, USE_CUDA=ON, CUDA Runtime 12.9) with no
     # nvcc: find_package(Torch) reaches Caffe2Config enable_language(CUDA) and

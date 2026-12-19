@@ -167,6 +167,10 @@ on:
         description: 'Nexus PyPI repo (default: every vendor index under backend=all, else flagos-pypi-<vendor>; build-native uploads here too)'
         type: string
         default: ''
+      version:
+        description: 'Runtime image tag the wheel builds in (e.g. 2.3.0rc1). Empty = configs.yaml version:. Set it to build against an RC runtime image.'
+        type: string
+        default: ''
 
 defaults:
   run:
@@ -216,10 +220,12 @@ jobs:
           DEFAULT_BUILD_BACKEND: nvidia-cuda13.3
         run: |
           set -euo pipefail
+          tag_arg=""
+          [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
           if [[ "${BACKEND}" == "all" ]]; then
-            python3 scripts/generate_matrix.py --runtime > matrix.json
+            python3 scripts/generate_matrix.py --runtime ${tag_arg} > matrix.json
           else
-            python3 scripts/generate_matrix.py --runtime "${BACKEND}" > matrix.json
+            python3 scripts/generate_matrix.py --runtime "${BACKEND}" ${tag_arg} > matrix.json
           fi
           if [[ "$(jq '.include | length' matrix.json)" -eq 0 ]]; then
             echo "ERROR: no runtime backend matches '${BACKEND}'" >&2
@@ -632,6 +638,7 @@ jobs:
       - id: plan
         env:
           BACKEND: ${{ inputs.backend }}
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           python3 - <<'PY' > matrix.json
@@ -640,14 +647,17 @@ jobs:
           data = yaml.safe_load(open("packaging/vllm/plugin-build.yaml"))["backends"]
           # backend selects ONE native row; "all"/"" build every native backend.
           sel = os.environ.get("BACKEND", "all")
+          version = os.environ.get("VERSION", "")
           rows = []
           for name, cfg in data.items():
               if sel not in ("", "all") and name != sel:
                   continue
               # The runtime matrix already carries runson / image_tag /
               # flagos_pypi / extra_pypi — reuse it rather than re-derive.
-              out = subprocess.run(["python3", "scripts/generate_matrix.py",
-                                    "--runtime", name],
+              cmd = ["python3", "scripts/generate_matrix.py", "--runtime", name]
+              if version:
+                  cmd += ["--tag", version]
+              out = subprocess.run(cmd,
                                    capture_output=True, text=True, check=True)
               inc = json.loads(out.stdout)["include"]
               if not inc:
@@ -835,7 +845,15 @@ jobs:
           cfg="$(cat "${WORK}.cfg")"
           proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
           proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
+          # Build needs the device: `import torch` aborts on some backends
+          # without it (hygon's libamd_smi.so), and cmake's LoadHIP finds no
+          # GPU arch without /dev/kfd.
+          vendor="${matrix.name%%-*}"
+          RUN_FLAGS=$(python3 scripts/run_flags.py "${vendor}")
+          echo ">>> run flags (${vendor}): ${RUN_FLAGS}"
+          # shellcheck disable=SC2086
           docker run --rm \
+            ${RUN_FLAGS} \
             -e PLUGIN_VERSION \
             -e EXTRA_PYPI \
             -e HTTPS_PROXY="${proxy_url}" \

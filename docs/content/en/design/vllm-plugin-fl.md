@@ -34,11 +34,11 @@ and vRAM leaks per captured graph until the server OOMs during capture.
 ## Who gets the native wheel
 
 The extension registers on CUDA, so it only helps backends whose torch actually
-dispatches tensors on the CUDA key. That is five backends:
+dispatches tensors on the CUDA key. That is six backends:
 
 - `nvidia-cuda13.3`
-- `metax-maca3.7.2.1`, `metax-maca3.8.1.3`
-- `hygon-dtk26.04`
+- `metax-maca3.8.1.3`, `metax-maca3.10.1.11`
+- `hygon-dtk26.04`, `hygon-dtk26.10`
 - `kunlunxin-xre5.37.1`
 
 Every other backend (ascend, cambricon, enflame, mthreads, sunrise, tsingmicro,
@@ -60,9 +60,10 @@ Native wheels carry a local version label equal to the bare backend name (with
 | Backend | Wheel |
 |---|---|
 | `nvidia-cuda13.3` | `0.3.0+cuda13.3` |
-| `metax-maca3.7.2.1` | `0.3.0+maca3.7.2.1` |
 | `metax-maca3.8.1.3` | `0.3.0+maca3.8.1.3` |
+| `metax-maca3.10.1.11` | `0.3.0+maca3.10.1.11` |
 | `hygon-dtk26.04` | `0.3.0+dtk26.4` |
+| `hygon-dtk26.10` | `0.3.0+dtk26.10` |
 | `kunlunxin-xre5.37.1` | `0.3.0+xre5.37.1` |
 
 There is no vendor prefix — the wheel already lands on a per-vendor index
