@@ -1,9 +1,9 @@
 # vllm-plugin-FL native wheel — design
 
-Status: **implemented.** Six backends ship a native `vllm_fl._C` wheel; the rest stay
-pure-Python. The operator-facing companion (what each wheel is, how the label maps to a
-backend) lives on the docs site under **Design → vllm-plugin-FL**; this file is the design
-of record — why, not what.
+Status: **implemented.** Six backends ship a native `vllm_fl._C` wheel (the rows of
+`packaging/vllm/plugin-build.yaml`); the rest stay pure-Python. The operator-facing
+companion (what each wheel is, how the label maps to a backend) lives on the docs site
+under **Design → vllm-plugin-FL**; this file is the design of record — why, not what.
 
 Goal: ship the plugin's native `weak_ref_tensor` op to every backend whose torch dispatches
 tensors on the CUDA key, so vLLM cudagraph capture holds a genuinely weak reference and does
@@ -26,8 +26,9 @@ never installs the identity.
 
 | Question | Decision |
 |---|---|
-| Who needs `_C` | Backends whose torch dispatches tensors on the CUDA key (`tensor.is_cuda()` true): real CUDA, HIP, and MACA/CUDA-alias torch. That is **nvidia×2, metax×2, hygon, kunlunxin**. The plugin's own `is_cuda_alike()` is NOT the discriminator — it returns `False` for hygon, which empirically needed `_C` |
+| Who needs `_C` | Backends whose torch dispatches tensors on the CUDA key (`tensor.is_cuda()` true): real CUDA, HIP, and MACA/CUDA-alias torch. That is **nvidia×2, metax×2, hygon×2, kunlunxin**. The plugin's own `is_cuda_alike()` is NOT the discriminator — it returns `False` for hygon, which empirically needed `_C` |
 | Builder image | **None.** The wheel builds in-place inside each backend's **runtime** image (`flagos-runtime-<vendor>-<backend>:<version>`) via a `bash -c` block in `vllm-plugin-wheel.yml` — no per-vendor Containerfile |
+| Build run flags | Every native row starts its build container with its vendor's `docker run` flags from `.github/build-config.yml` `run.vendors`, read through `scripts/run_flags.py` (the single reader: toolkit → raw → default; a toolkit_cmd-only entry raises). A row's build imports torch and some backends' torch aborts at import without the device (hygon's `libamd_smi.so`), while cmake's LoadHIP finds no GPU arch without `/dev/kfd` |
 | Why no Containerfile | Build env must equal delivery env: the `.so` links the exact torch/ABI/glibc the app image runs against, so the build runs *inside* that backend's runtime image rather than a separate toolchain image that could drift |
 | Per-backend variation | `packaging/vllm/plugin-build.yaml` knobs, not Dockerfiles: `cmake_args` (hygon), `metax_mxcc` / `gpp_direct` (g++-direct recipes), `wire_cuda_repo` + `cuda_nvcc` + `cuda_extra_apt` (nvidia), `torch_prefix` (g++ rows), `librt_symlink` |
 | Build path split | nvidia/hygon take the cmake + `find_package(Torch)` path (nvidia needs `cuda-nvcc` via apt because TorchConfig FATALs without it); metax/kunlunxin take a plain-`g++` compile of the two host-side TUs — their torch ships no nvcc and `find_package(Torch)` dies at `enable_language(CUDA)` |

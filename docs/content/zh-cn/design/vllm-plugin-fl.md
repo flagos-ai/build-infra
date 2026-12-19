@@ -33,11 +33,11 @@ vllm-plugin-FL 以预构建 wheel 的形式从厂商 PyPI 安装进每个 vLLM a
 ## 哪些后端用原生 wheel
 
 该扩展注册在 CUDA 上，因此只对 torch 确实走 CUDA 键调度的后端有意义。共
-五个后端：
+六个后端：
 
 - `nvidia-cuda13.3`
-- `metax-maca3.7.2.1`、`metax-maca3.8.1.3`
-- `hygon-dtk26.04`
+- `metax-maca3.8.1.3`、`metax-maca3.10.1.11`
+- `hygon-dtk26.04`、`hygon-dtk26.10`
 - `kunlunxin-xre5.37.1`
 
 其余后端（ascend、cambricon、enflame、mthreads、sunrise、tsingmicro、iluvatar
@@ -57,9 +57,10 @@ vllm-plugin-FL 以预构建 wheel 的形式从厂商 PyPI 安装进每个 vLLM a
 | 后端 | Wheel |
 |---|---|
 | `nvidia-cuda13.3` | `0.3.0+cuda13.3` |
-| `metax-maca3.7.2.1` | `0.3.0+maca3.7.2.1` |
 | `metax-maca3.8.1.3` | `0.3.0+maca3.8.1.3` |
+| `metax-maca3.10.1.11` | `0.3.0+maca3.10.1.11` |
 | `hygon-dtk26.04` | `0.3.0+dtk26.4` |
+| `hygon-dtk26.10` | `0.3.0+dtk26.10` |
 | `kunlunxin-xre5.37.1` | `0.3.0+xre5.37.1` |
 
 没有 vendor 前缀——wheel 已经落到 per-vendor 的索引上（`flagos-pypi-<vendor>`），

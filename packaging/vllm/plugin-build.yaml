@@ -93,6 +93,15 @@ backends:
     apt: [libgflags-dev, libgoogle-glog-dev]
     librt_symlink: true
 
+  hygon-dtk26.10:
+    # Same recipe as dtk26.04, on python 3.12. No cmake_args: upstream's
+    # csrc/CMakeLists.txt derives torch's cmake prefix itself via
+    # `import torch; print(torch.utils.cmake_prefix_path)`, and the workflow
+    # passes every native row its vendor's device flags from build-config.yml,
+    # so that import succeeds (without /opt/hyhal it dies on libamd_smi.so).
+    apt: [libgflags-dev, libgoogle-glog-dev]
+    librt_symlink: true
+
   kunlunxin-xre5.37.1:
     # Real CUDA torch (2.9.0+cu129, USE_CUDA=ON, CUDA Runtime 12.9) with no
     # nvcc: find_package(Torch) reaches Caffe2Config enable_language(CUDA) and
