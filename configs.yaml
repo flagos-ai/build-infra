@@ -399,6 +399,11 @@ vendors:
         # (activation/rotary/moe/mla); no runtime image ships it.
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+          # Same numpy + ml-dtypes pins as cuda13.3: tilelang pulls
+          # ml-dtypes 0.7.0 (numpy>=2, NumPy 2.0 C-API) and floats numpy
+          # off the runtime's 1.26.4 pin.
+          - ml-dtypes==0.5.4
+          - numpy==1.26.4
       sdk:
         - CUDA 13.0.3 (x86_64)
 
