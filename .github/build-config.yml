@@ -68,7 +68,7 @@ runners:
       alias: amd
     ascend-cann9.0.0:
       labels: [self-hosted, cann900, 910b]
-      alias: hw25
+      alias: hw04
     ascend-cann9.0.0-910c:
       labels: [self-hosted, cann900, 910c]
       alias: hw115

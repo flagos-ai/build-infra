@@ -13,8 +13,8 @@ backend key：`ascend-cann9.0.0`（910B）及其 `ascend-cann9.0.0-910c`（910C�
   承载，910C 由 `ascend-cann9.0.0-910c` / `ascend-cann9.2.1-910c` 承载。
   base Containerfile、三个层的 changelog 与 configs 行都在 `attic/`，已推的镜像
   与 `flagos-pypi-ascend` 上的 `0.14.1+cann8.5.0*` wheel 仍可拉取。
-- hw26（`cann850` / `910b`）随之从 runner 覆盖表移除；910B 线现在由 hw25
-  （`cann900`）与 hw03（`cann921`）承载。
+- hw26（`cann850` / `910b`）随之从 runner 覆盖表移除；hw25 已下线，910B 线现在由
+  hw04（`cann900` / `910b`，HDK 25.5.2）与 hw03（`cann921`）承载。
 
 ## 平台与设备
 

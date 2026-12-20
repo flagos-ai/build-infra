@@ -411,7 +411,7 @@ vendors:
     cann9.0.0:
       extras: ascend-cann900
       hardware: ["Ascend 910B"]   # TODO: confirm 910C
-      driver: "26.0.rc1"
+      driver: "25.5.2"
       python: "3.11"
       cmake_backend: NPU
       triton: triton==3.5.0
