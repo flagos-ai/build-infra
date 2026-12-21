@@ -90,7 +90,6 @@ ev-smi
 
 ### 2.3.0
 
-
 *2026-12-12 00:06:19*
 
 - Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
