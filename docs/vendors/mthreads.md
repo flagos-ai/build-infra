@@ -58,6 +58,10 @@ backend key：`mthreads-musa5.2.0` / `mthreads-musa5.3.0`。
   （`/usr/include/c++/11`），`<cmath>` 找不到，`torchada` 的 C++ 扩展
   （`musa_ops.mu`/`rope.mu`）编译失败。5.3.0 线是 24.04，自带 `g++-13` +
   `libstdc++-13-dev`，没这个问题。
+- **驱动安装用 `--no-install-recommends`**：不加时 dkms 的 Recommends 会拉进
+  `linux-headers-generic`，驱动 postinst 随即对容器宿主的内核头跑 dkms build，
+  而 5.2.0 驱动源码对仓库当前的 5.15 headers 编不过（`pci_resize_resource`
+  签名多了参数）。内核模块装在宿主，镜像只装用户态。
 
 ## 设备状态危险
 

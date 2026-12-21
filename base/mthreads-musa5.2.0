@@ -44,9 +44,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Driver
+# --no-install-recommends keeps dkms from pulling linux-headers-generic: the
+# kernel module belongs on the host and cannot load in a container, and the
+# driver source does not compile against the archive's current headers.
 RUN curl --retry 5 --retry-delay 5 --retry-all-errors -o /driver.deb ${FILE_STORE}/${DRIVER} \
     && apt-get update \
-    && apt-get install -fy /driver.deb \
+    && apt-get install -fy --no-install-recommends /driver.deb \
     && rm /driver.deb \
     && rm -rf /var/lib/apt/lists/*
 

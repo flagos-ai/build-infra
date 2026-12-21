@@ -31,11 +31,18 @@ tags:
         only had GCC 11's (`g++`), and `<cmath>` is not found. Without it the
         runtime's `torchada` C++ extension (`musa_ops.mu`, `rope.mu`) fails to
         compile.
+      - The driver install no longer pulls in `linux-headers-generic`: that
+        came from dkms's Recommends, and the driver source no longer compiles
+        against the archive's current headers, which broke the driver step.
+        The kernel module belongs on the host; its userspace is unchanged.
     reason_zh: |-
       - 新增 `libstdc++-12-dev`：驱动包的 dkms 安装了 `gcc-12`，MUSA 的 `mcc`
         （clang 14）因此去找 GCC 12 的 C++ 头文件，而镜像里只有 GCC 11 的
         （`g++`），找不到 `<cmath>`。缺它时 runtime 里 `torchada` 的 C++ 扩展
         （`musa_ops.mu`、`rope.mu`）编译失败。
+      - 安装驱动不再附带 `linux-headers-generic`：它来自 dkms 的 Recommends，
+        而驱动源码已无法针对仓库当前的 headers 编译，导致驱动安装步骤失败。
+        内核模块属于宿主；用户态部分不变。
     upstream_prs: []
     date: ''
   - date: '2026-10-14T05:50:08.513Z'
