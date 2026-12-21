@@ -32,6 +32,17 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Rebuilt on the current base image, which installs `libstdc++-12-dev`
+        so `torchada`'s C++ extension compiles under `mcc`, and installs the
+        driver without `linux-headers-generic` so the driver step no longer
+        invokes dkms against the host kernel headers.
+    reason_zh: |-
+      - 基于当前 base 镜像重建：该 base 安装了 `libstdc++-12-dev`，`torchada` 的
+        C++ 扩展在 `mcc` 下可以正常编译；驱动安装不再附带 `linux-headers-generic`，
+        驱动步骤不会再针对宿主内核头调用 dkms。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
