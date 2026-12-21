@@ -90,10 +90,6 @@ ev-smi
 
 ### 2.3.0
 
-*2026-12-12 00:06:19*
-
-- Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.
-
 *2026-12-11 23:23:17*
 
 - First delivery: EVAS E200 SDK 0.2.6.65 on Ubuntu 24.04, x86_64.
@@ -104,3 +100,7 @@ ev-smi
 - `GLIBC_TUNABLES` is set image-wide: `libzop.so.0` asks for more
   optional static TLS than glibc 2.39 reserves by default, and
   `import torch_lpu` fails without it.
+
+*2026-12-12 00:06:19*
+
+- Sets `EVAS_SDK_ROOT=/opt/evas` image-wide.

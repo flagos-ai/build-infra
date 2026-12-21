@@ -38,7 +38,7 @@ title: "mthreads-musa5.2.0"
 显式安装；此处版本即为该镜像中实际打包的版本：
 
 - `build-essential` — 12.9ubuntu3
-- `ca-certificates` — 20260601~22.04.1
+- `ca-certificates` — 20261130ubuntu0.22.04.1
 - `cmake` — 3.22.1
 - `curl` — 7.81.0
 - `g++` — 11.2.0
@@ -49,6 +49,7 @@ title: "mthreads-musa5.2.0"
 - `libnuma-dev` — 2.0.14
 - `libopenmpi-dev` — 4.1.2
 - `libpython3-dev` — 3.10.6
+- `libstdc++-12-dev` — 12.3.0
 - `openmpi-bin` — 4.1.2
 - `unzip` — 6.0
 - `vim` — 8.2.3995
@@ -94,7 +95,7 @@ docker run --rm -it \
 mthreads-gmi
 ```
 
-*更新时间: 2026-10-14 13:43:56 · `393cfb81d50e`*
+*更新时间: 2026-12-21 18:55:22 · `81f8cfe15532`*
 
 ## 更新日志
 
