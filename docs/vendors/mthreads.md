@@ -53,6 +53,11 @@ backend key：`mthreads-musa5.2.0` / `mthreads-musa5.3.0`。
   的是 `3.6.0+git89458660`。重跑 runtime 前先对齐。
 - FlagCX 侧：mthreads 行链接 `musart` + `mccl`，断言
   `/usr/local/musa/include/{musa_runtime.h,mccl.h}`；vendor 只出 `.deb`。
+- **5.2.0 base 装有 `libstdc++-12-dev`**：驱动包的 dkms 会带进 `gcc-12`，MUSA 的
+  `mcc`（clang 14）因此选 GCC 12 的 C++ 头，而 `g++` 只带 GCC 11 的
+  （`/usr/include/c++/11`），`<cmath>` 找不到，`torchada` 的 C++ 扩展
+  （`musa_ops.mu`/`rope.mu`）编译失败。5.3.0 线是 24.04，自带 `g++-13` +
+  `libstdc++-13-dev`，没这个问题。
 
 ## 设备状态危险
 
