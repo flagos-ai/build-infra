@@ -100,6 +100,16 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-21 11:07:14*
+
+- 新增 `libstdc++-12-dev`：驱动包的 dkms 安装了 `gcc-12`，MUSA 的 `mcc`
+  （clang 14）因此去找 GCC 12 的 C++ 头文件，而镜像里只有 GCC 11 的
+  （`g++`），找不到 `<cmath>`。缺它时 runtime 里 `torchada` 的 C++ 扩展
+  （`musa_ops.mu`、`rope.mu`）编译失败。
+- 安装驱动不再附带 `linux-headers-generic`：它来自 dkms 的 Recommends，
+  而驱动源码已无法针对仓库当前的 headers 编译，导致驱动安装步骤失败。
+  内核模块属于宿主；用户态部分不变。
+
 *2026-10-14 05:50:08*
 
 - 仅为携带新的全栈 tag 而重建；本层无任何改动。
