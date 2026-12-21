@@ -78,6 +78,18 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-21 11:07:14*
+
+- Adds `libstdc++-12-dev`: the driver's dkms installs `gcc-12`, so the
+  MUSA `mcc` (clang 14) looks for GCC 12's C++ headers while the image
+  only had GCC 11's (`g++`), and `<cmath>` is not found. Without it the
+  runtime's `torchada` C++ extension (`musa_ops.mu`, `rope.mu`) fails to
+  compile.
+- The driver install no longer pulls in `linux-headers-generic`: that
+  came from dkms's Recommends, and the driver source no longer compiles
+  against the archive's current headers, which broke the driver step.
+  The kernel module belongs on the host; its userspace is unchanged.
+
 *2026-10-14 05:50:08*
 
 - Rebuilt to carry the new stack-wide tag; nothing in this layer changed.
