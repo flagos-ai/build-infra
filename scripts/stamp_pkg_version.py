@@ -22,17 +22,20 @@ from pathlib import Path
 import re
 import sys
 
+TRITON_TAG_SUFFIX_RE = re.compile(r"\+triton\d+(?:\.\d+)*$")
 TAG_VERSION_RE = re.compile(
-    r"^v?\d+(?:\.\d+)*(?:-?rc\d+(?:\.\d+)?)?(?:\.post\d+)?$"
+    r"^v?\d+(?:\.\d+)*(?:-?rc\d+(?:\.\d+)?)?(?:\.post\d+)?(?:[-.]?dev\d+)?"
+    r"(?:\+triton\d+(?:\.\d+)*)?$"
 )
 UPSTREAM_RELEASE_RE = re.compile(
-    r"^v?(\d+(?:\.\d+)*)(?:[-.~]?(rc\d+(?:\.\d+)?))?(?:[-.]?(post\d+))?$"
+    r"^v?(\d+(?:\.\d+)*)(?:[-.~]?(rc\d+(?:\.\d+)?))?(?:[-.]?(post\d+))?"
+    r"(?:[-.]?(dev\d+))?(?:\+triton\d+(?:\.\d+)*)?$"
 )
 PEP440_RELEASE_RE = re.compile(
     r"^v?\d+(?:\.\d+)*(?:[-~]?(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?$"
 )
 DISTRO_SUFFIX_RE = re.compile(r"\+[a-z]{3,}\d[a-z0-9.]*$")
-RPM_BASE_REL_RE = re.compile(r"^([1-9]\d*)(?:\.post\d+)?(?:%\{\?dist\})?$")
+RPM_BASE_REL_RE = re.compile(r"^([1-9]\d*)(?:\.post\d+)?(?:~dev\d+)?(?:%\{\?dist\})?$")
 
 
 def _validate_release(value: str, label: str, strict_pep440: bool) -> str:
@@ -84,12 +87,18 @@ def compute_deb_version(
         upstream = re.sub(r"(?<!~)[-.]?(a|b|rc)", r"~\1", clean_rel)
         upstream = re.sub(r"\.dev(\d+)$", r"~~dev\1", upstream)
     else:
+        clean_rel = TRITON_TAG_SUFFIX_RE.sub("", clean_rel)
         upstream = re.sub(r"(?<!~)[-.]?rc", "~rc", clean_rel)
+        upstream = re.sub(r"(?:~~|[-.])?dev(\d+)$", r"~~dev\1", upstream)
 
     cur_base = DISTRO_SUFFIX_RE.sub("", current)
+    epoch = ""
+    if re.match(r"^\d+:", cur_base):
+        epoch, cur_base = cur_base.split(":", 1)
+        epoch += ":"
     cur_up, cur_rev = cur_base.rsplit("-", 1) if "-" in cur_base else (cur_base, "1")
     rev = cur_rev if cur_up == upstream else "1"
-    return f"{upstream}-{rev}"
+    return f"{epoch}{upstream}-{rev}"
 
 
 def compute_rpm_version_release(
@@ -101,15 +110,19 @@ def compute_rpm_version_release(
     m = UPSTREAM_RELEASE_RE.match(release)
     if not m:
         raise ValueError(f"cannot parse a release version out of '{release}'")
-    upstream, rc, post = m.group(1), m.group(2), m.group(3)
+    upstream, rc, post, dev = m.group(1), m.group(2), m.group(3), m.group(4)
 
     m_rel = RPM_BASE_REL_RE.match(cur_rel)
     base_rel = m_rel.group(1) if (cur_ver == upstream and m_rel) else "1"
     qualifier = ".".join(x for x in (rc, post) if x)
     if rc:
-        relval = f"0.{qualifier}%{{?dist}}"
+        dev_sfx = f"~{dev}" if dev else ""
+        relval = f"0.{qualifier}{dev_sfx}%{{?dist}}"
+    elif dev and not post:
+        relval = f"0.{dev}%{{?dist}}"
     elif post:
-        relval = f"{base_rel}.{post}%{{?dist}}"
+        dev_sfx = f"~{dev}" if dev else ""
+        relval = f"{base_rel}.{post}{dev_sfx}%{{?dist}}"
     else:
         relval = f"{base_rel}%{{?dist}}"
     return upstream, relval
@@ -178,8 +191,11 @@ def stamp_rpm_spec(
         return
 
     print(f"::notice::stamping {path} {mv.group(2)}-{mr.group(2)} -> {version}-{relval} ({why})")
-    body = body[:mr.start(2)] + relval + body[mr.end(2):]
-    body = body[:mv.start(2)] + version + body[mv.end(2):]
+    for start, end, repl in sorted(
+        ((mv.start(2), mv.end(2), version), (mr.start(2), mr.end(2), relval)),
+        reverse=True,
+    ):
+        body = body[:start] + repl + body[end:]
     path.write_text(body, encoding="utf-8")
 
 
