@@ -38,6 +38,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         curl unzip git vim ca-certificates \
         gcc g++ build-essential cmake \
+        libstdc++-12-dev \
         libelf1 libnuma-dev libgfortran5 libpython3-dev \
         libopenmpi-dev openmpi-bin \
     && rm -rf /var/lib/apt/lists/*

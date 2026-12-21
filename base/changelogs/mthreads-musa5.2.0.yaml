@@ -25,6 +25,19 @@ image: flagos-base-mthreads-musa5.2.0
 tags:
 - tag: 2.3.0
   entries:
+  - reason: |-
+      - Adds `libstdc++-12-dev`: the driver's dkms installs `gcc-12`, so the
+        MUSA `mcc` (clang 14) looks for GCC 12's C++ headers while the image
+        only had GCC 11's (`g++`), and `<cmath>` is not found. Without it the
+        runtime's `torchada` C++ extension (`musa_ops.mu`, `rope.mu`) fails to
+        compile.
+    reason_zh: |-
+      - 新增 `libstdc++-12-dev`：驱动包的 dkms 安装了 `gcc-12`，MUSA 的 `mcc`
+        （clang 14）因此去找 GCC 12 的 C++ 头文件，而镜像里只有 GCC 11 的
+        （`g++`），找不到 `<cmath>`。缺它时 runtime 里 `torchada` 的 C++ 扩展
+        （`musa_ops.mu`、`rope.mu`）编译失败。
+    upstream_prs: []
+    date: ''
   - date: '2026-10-14T05:50:08.513Z'
     reason: |-
       - Rebuilt to carry the new stack-wide tag; nothing in this layer changed.
