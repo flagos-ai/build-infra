@@ -41,7 +41,7 @@ tags:
         C++ 扩展在 `mcc` 下可以正常编译；驱动安装不再附带 `linux-headers-generic`，
         驱动步骤不会再针对宿主内核头调用 dkms。
     upstream_prs: []
-    date: ''
+    date: '2026-12-21T11:32:39.564Z'
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
