@@ -103,6 +103,12 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-21 11:32:39*
+
+- 基于当前 base 镜像重建：该 base 安装了 `libstdc++-12-dev`，`torchada` 的
+  C++ 扩展在 `mcc` 下可以正常编译；驱动安装不再附带 `linux-headers-generic`，
+  驱动步骤不会再针对宿主内核头调用 dkms。
+
 *2026-12-09 10:42:56*
 
 - 在 `/flagos/bin` 中提供 `python3-config`。

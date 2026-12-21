@@ -103,6 +103,13 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-21 11:32:39*
+
+- Rebuilt on the current base image, which installs `libstdc++-12-dev`
+  so `torchada`'s C++ extension compiles under `mcc`, and installs the
+  driver without `linux-headers-generic` so the driver step no longer
+  invokes dkms against the host kernel headers.
+
 *2026-12-09 10:42:56*
 
 - Adds `python3-config` to `/flagos/bin`.
