@@ -1202,6 +1202,12 @@ vendors:
             SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
             SGLANG_FL_FLAGOS_BLACKLIST: >-
               _scaled_dot_product_attention_math,pow_scalar,pow_tensor_scalar,pow_tensor_tensor
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            TA_CLOSE_GRAPH_MEMORY: "1"
+            PCCL_PROTO: Simple
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - torch==2.11.0+cpu
         - torchaudio==2.11.0+cpu
