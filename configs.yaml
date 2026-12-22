@@ -1224,6 +1224,16 @@ vendors:
       triton: triton==3.6.0+v0.2.0.ppu2.1.1
       flagtree: flagtree==0.7.0+ppu3.6
       flagtree_daily: flagtree-ppu
+      env:
+        app:
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            USE_FLAGTUNE: "0"
+            VLLM_ENGINE_ITERATION_TIMEOUT_S: "72000"
+            VLLM_RPC_TIMEOUT: "72000000"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "7200"
+      app_launch:
+        vllm: "--ulimit memlock=-1 --ulimit stack=67108864 --init"
       deps:
         - torch==2.10.0+v0.1.0.ppu2.1.1
         - torchvision==0.25.0+v0.1.0.ppu2.1.1
@@ -1244,6 +1254,16 @@ vendors:
       flagtree: flagtree==0.7.1+ppu3.6
       flagtree_daily: flagtree-ppu
       triton: triton==3.7.1+v0.1.0.ppu2.2.0
+      env:
+        app:
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            USE_FLAGTUNE: "0"
+            VLLM_ENGINE_ITERATION_TIMEOUT_S: "72000"
+            VLLM_RPC_TIMEOUT: "72000000"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "7200"
+      app_launch:
+        vllm: "--ulimit memlock=-1 --ulimit stack=67108864 --init"
       deps:
         - torch==2.13.0+v0.2.0.ppu2.2.1
         - torchvision==0.28.0+v0.1.0.ppu2.2.0
