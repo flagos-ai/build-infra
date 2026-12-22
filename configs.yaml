@@ -939,6 +939,12 @@ vendors:
             VLLM_FL_PREFER: flagos
             USE_FLAGGEMS: "1"
             VLLM_FL_FLAGOS_WHITELIST: silu_and_mul,rms_norm,rotary_embedding
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+      app_launch:
+        vllm: "--ipc=host --privileged --security-opt seccomp=unconfined --cap-add=SYS_PTRACE --ulimit memlock=-1 --ulimit nofile=120000 --ulimit stack=67108864 --shm-size=128g"
       deps:
         - apex==0.1
         - benchflow==1.0.0
