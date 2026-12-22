@@ -806,11 +806,22 @@ vendors:
           TORCH_GCU_ENABLE_INT64_AND_UINT64: "1"
           ENABLE_I64_CHECK: "0"
         app:
+          vllm0.32.0:
+            # Plugin 0.5.0-dev CI (enflame.yml, S60): explicit V2 runner, the
+            # long S60 execute-model timeout, GCU Inductor path off (S60
+            # graph mode uses the vendored WorkerGCU without it), and four
+            # OMP threads. The int64/i64 pair already lives in env.runtime.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "99999"
+            TORCHGCU_INDUCTOR_ENABLE: "0"
+            OMP_NUM_THREADS: "4"
           sglang:
             # TORCHINDUCTOR_COMPILE_THREADS: "1"
             # SGLANG_IS_FLASHINFER_AVAILABLE: "false"
             # SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
             SGLANG_WARMUP_TIMEOUT: "14400"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - numpy==1.26.4
         - pyefml==1.9.29
@@ -854,6 +865,13 @@ vendors:
           ENABLE_I64_CHECK: "0"
           TORCHGCU_INDUCTOR_ENABLE: "1"
         app:
+          vllm0.32.0:
+            # Plugin 0.5.0-dev L600 required environment: FL/V1 runner
+            # (V2=0), no flashinfer all-reduce, and the GCU Inductor path on
+            # (already in env.runtime as TORCHGCU_INDUCTOR_ENABLE=1). The
+            # int64/i64 pair is in env.runtime as well.
+            VLLM_USE_V2_MODEL_RUNNER: "0"
+            VLLM_ALLREDUCE_USE_FLASHINFER: "0"
           sglang:
             # TORCHINDUCTOR_COMPILE_THREADS: "1"
             # SGLANG_IS_FLASHINFER_AVAILABLE: "false"
@@ -861,6 +879,8 @@ vendors:
             # sglang's internal warmup budget (600s default) is exceeded on GCU
             # cold start by the flag_gems/triton_gcu compile storm.
             SGLANG_WARMUP_TIMEOUT: "14400"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - numpy==1.26.4
         - pyefml==4.1.6
