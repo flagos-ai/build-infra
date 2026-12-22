@@ -999,6 +999,12 @@ vendors:
             # Without it the plugin's three metax probes all miss, the `_C`
             # schemas go undefined and serve dies at `torch.ops._C.silu_and_mul`.
             GEMS_VENDOR: metax
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      app_launch:
+        vllm: "--ipc=host --shm-size=64g"
       deps:
         - torch==2.13.0+metax3.10.1.3
         - torchaudio==2.4.1+metax3.10.1.3torch2.13
@@ -1051,6 +1057,12 @@ vendors:
             SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
           vllm:
             GEMS_VENDOR: metax
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      app_launch:
+        vllm: "--ipc=host --shm-size=64g"
       deps:
         - apex==0.1+metax3.8.1.0
         - torch==2.10.0+metax3.8.1.0
