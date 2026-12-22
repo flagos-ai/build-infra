@@ -42,6 +42,7 @@ _scripts_dir = Path(__file__).resolve().parents[2] / "scripts"
 sys.path.insert(0, str(_scripts_dir))
 from version import image_version
 from app_public import identity as app_public_identity, public_name
+from app_env import app_env, launch_flags  # noqa: E402
 from run_flags import launch_tiers  # noqa: E402
 
 import yaml
@@ -345,11 +346,15 @@ def app_launch_docs(app: str, name: str) -> bool:
     return bool(((matrix.get("backends") or {}).get(name) or {}).get("launch_docs"))
 
 
-def app_image_data(app_prefix: str, app: str, name: str, app_name: str = "") -> dict:
+def app_image_data(
+    app_prefix: str, app: str, name: str, app_name: str = "",
+    extra_flags: str = "", env: dict | None = None,
+) -> dict:
     """Per-app launch data for one backend: the image ref (published combos
     carry the exact Harbor tag from the status matrix's `image_tag`, the rest
-    get a TBD tag — see below), the published status, and the launcher /
-    default CMD for the docs page.
+    get a TBD tag — see below), the published status, the launcher /
+    default CMD, and the backend's recommended extra `docker run` options
+    (configs.yaml app_launch) for the docs page.
 
     App keys are the app name + packaged version — 'megatron_training0.17.1' /
     'megatron_rl0.17.1' / 'vllm<version>' / 'sglang<version>' — so several
@@ -420,6 +425,8 @@ def app_image_data(app_prefix: str, app: str, name: str, app_name: str = "") -> 
         "launcher": APP_LAUNCHERS[base_app],
         "cmd": APP_CMD_DEFAULTS[base_app],
         "example": APP_LAUNCH_EXAMPLES[base_app],
+        "launch_flags": extra_flags,
+        "env": env or {},
     }
 
 
@@ -512,7 +519,11 @@ def main():
                         # unverified combo whose deps_app key was added to
                         # trigger a build gets no page.
                         "images": {
-                            a: app_image_data(app_prefix, a, name, app_name)
+                            a: app_image_data(
+                                app_prefix, a, name, app_name,
+                                launch_flags(spec, a),
+                                app_env(env.get("app"), a),
+                            )
                             for a in spec.get("deps_app") or {}
                             # Only deps_app keys that name a documented app
                             # image (split_app leaves an unknown key as its own

@@ -10,6 +10,7 @@
 | `generate_matrix.py` | 从 configs.yaml 生成 CI matrix JSON（trigger/runtime/verify 等 workflow 的矩阵源） | ✅ |
 | `runner_info.py` | `build-config.yml runners` 的唯一读取处：`labels_for()` 取 `runs-on`，`alias_for()` 取同机 ssh 别名 | ✅ |
 | `run_flags.py` | `build-config.yml run` 的唯一读取处：`docker_flags()` 按 toolkit → raw → default 取 `docker run` 设备 flags（只声明 toolkit_cmd 的包装命令直接报错，不静默返回空），`launch_tiers()` 给文档页提供启动层级 | ✅ |
+| `app_env.py` | configs.yaml `env.app` / `app_launch` 的唯一解析处：`app_env()` 合并裸 app 键与版本限定覆盖键（`vllm0.32.0`），`launch_flags()` 取应用层推荐的额外 `docker run` 选项；build 矩阵、bundle 与 docs 生成共用 | ✅ |
 | `backend_enabled.py` | configs.yaml `enabled: false`（冻结后端）的唯一判定处，build 侧与状态报告共用 | — |
 | `check_disk_space.py` | 每个镜像构建 workflow 的第一步：向 `docker info` 要 data root，按它所在文件系统的空闲量判定（`--min-gb`），并报告 workspace / containerd root；替代了只在 workspace 卷上看的 `df -P .` | ✅ |
 | `build_base.py` | 构建 base 镜像（`--dry-run` / `--push`） | ✅ |

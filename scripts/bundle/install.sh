@@ -91,6 +91,12 @@ if [ ! -r "$REQ_DELTA" ]; then
     echo "  bundled: $(ls "$SELF_DIR"/requirements-*.txt 2>/dev/null | sed -n 's/.*requirements-\(.*\)\.txt/\1/p' | tr '\n' ' ')" >&2
     exit 2
 fi
+# Per-version app env overlays a version-qualified env.app key; older
+# bundles without the file fall back to the shared APP_ENV.
+APP_ENV_FILE="$SELF_DIR/app_env-${APP_VERSION}.env"
+if [ -r "$APP_ENV_FILE" ]; then
+    APP_ENV="$(cat "$APP_ENV_FILE")"
+fi
 
 if [ "$(id -u)" -ne 0 ] && [ ! -w "$(dirname "$PREFIX")" ]; then
     echo "error: cannot write under $(dirname "$PREFIX") — re-run with sudo or a writable --prefix" >&2

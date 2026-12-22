@@ -91,6 +91,16 @@
 #                                       vendor-neutral, base/runtime are not.
 #                        base/runtime/app must mirror EXACTLY what the image sets —
 #                        the source of truth for per-image env documentation.
+#                        app keys are bare app names, except that a version-
+#                        qualified key (vllm0.32.0) overlays the bare entry for
+#                        that exact deps_app key when the plugin contract
+#                        differs per app version.
+#   "app_launch:"      — extra `docker run` options the app layer recommends
+#                        for this backend, keyed by bare app name. Device
+#                        flags stay owned by build-config.yml run.vendors; only
+#                        the options beyond them belong here (--ipc, --shm-size,
+#                        --ulimit, ...), and the docs launch page appends them
+#                        to every launch tier.
 #   "deps:"            — Python dependencies (torch stack, etc.).
 #   "deps_app:"        — per-app vendor-conditional Python packages, keyed by
 #                        app name + packaged version: megatron_training0.17.1 /
@@ -302,6 +312,17 @@ vendors:
             # defaults to True). The runtime does not ship flashinfer — turn
             # the sampler off at the app layer.
             VLLM_USE_FLASHINFER_SAMPLER: "0"
+          vllm0.32.0:
+            # Plugin 0.5.0-dev CI (nvidia.yml): V2 runner explicit, FlagTune
+            # off (no usable H20 cost model for some Qwen3.6 shapes), one OMP
+            # thread per rank, NVLS off (the H20 runner fails NVLS multicast
+            # binding with CUDA error 401).
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            USE_FLAGTUNE: "0"
+            OMP_NUM_THREADS: "1"
+            NCCL_NVLS_ENABLE: "0"
+      app_launch:
+        vllm: "--ipc=host --shm-size 64g --ulimit nofile=65535:65535"
       deps:
         - torch==2.13.0+cu130
         # Stays at 2.11.0: the cu130 index carries no newer torchaudio, and the
@@ -386,6 +407,14 @@ vendors:
         app:
           vllm:
             VLLM_USE_FLASHINFER_SAMPLER: "0"
+          vllm0.32.0:
+            # Same plugin CI settings as the 13.3 line.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            USE_FLAGTUNE: "0"
+            OMP_NUM_THREADS: "1"
+            NCCL_NVLS_ENABLE: "0"
+      app_launch:
+        vllm: "--ipc=host --shm-size 64g --ulimit nofile=65535:65535"
       deps:
         - torch==2.13.0+cu130
         - torchaudio==2.11.0+cu130
