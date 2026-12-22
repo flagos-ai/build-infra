@@ -31,7 +31,8 @@ Usage:
 runners don't need Python/pyyaml installed.  --app mode is the
 same superset plus the per-backend app-layer env vars
 (configs.yaml env.app.{app} — a versioned app key like vllm0.24.0 or
-megatron_training0.17.1 resolves to the bare name vllm / megatron_training) serialized as
+megatron_training0.17.1 resolves through scripts/app_env.py: the bare app
+entry with an optional version-qualified overlay) serialized as
 "KEY=value\n...".  Only backends whose deps_app carries the app
 key are included (key presence = verified in the app's matrix).
 
@@ -54,7 +55,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import urllib.parse
 from pathlib import Path
@@ -62,6 +62,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app_env import app_env as resolve_app_env
 from app_public import public_name
 from backend_enabled import frozen_backends
 from build_base import nexus_overrides, rewrite_host
@@ -233,8 +234,8 @@ def _runtime_matrix(
     (space-separated) under ``app_deps``.  ``app`` is a deps_app key —
     every app key is the app name + its packaged version (vllm0.24.0 /
     sglang0.5.18 / megatron_training0.17.1) while env.app keys stay bare
-    ('vllm' / 'sglang' / 'megatron_training'), so the env
-    lookup strips a trailing version suffix.
+    ('vllm' / 'sglang' / 'megatron_training') with an optional version-
+    qualified overlay resolved by scripts/app_env.py.
     """
     host, prefixes = _registry(repo_root)
     base_prefix = prefixes.get("base", "flagos-base")
@@ -301,11 +302,9 @@ def _runtime_matrix(
         app_deps = ""
         if app is not None:
             # env.app keys stay bare app names ('vllm' / 'sglang' /
-            # 'megatron_training') while the --app key is the app name +
-            # packaged version ('vllm0.24.0' / 'megatron_training0.17.1') —
-            # resolve to the bare name by stripping the trailing version.
-            env_key = re.sub(r"\d[\d.]*$", "", app) or app
-            app_env = ((backend_info.get("env") or {}).get("app") or {}).get(env_key, {})
+            # 'megatron_training'), optionally overlaid by a version-qualified
+            # entry for that exact deps_app key (scripts/app_env.py).
+            app_env = resolve_app_env((backend_info.get("env") or {}).get("app"), app)
             app_env_lines = "\n".join(
                 f"{k}={v}" for k, v in (app_env or {}).items()
             )

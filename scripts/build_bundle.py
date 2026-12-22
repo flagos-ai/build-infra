@@ -48,6 +48,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from app_env import app_env as resolve_app_env
 from build_runtime import load_yaml, resolve_backend, resolve_build_args
 
 FILESTORE = "https://resource.flagos.net/repository/flagos-filestore"
@@ -274,11 +275,17 @@ def main() -> None:
     entrypoint = manifest.get("entrypoint", "")
     smoke = manifest.get("smoke", [])
     # App env the image sets outside configs.yaml (e.g. vllm's VLLM_PLUGINS=fl
-    # in app/vllm/Containerfile) merged under the per-backend env.app.<app>.
+    # in app/vllm/Containerfile) merged with each version's resolved env.app
+    # entry (bare app entry plus the version-qualified overlay, if any).
     app_env_map = dict(manifest.get("env") or {})
-    app_env_map.update((backend_info.get("env") or {}).get("app", {}).get(args.app, {}))
+    app_env_map.update(resolve_app_env((backend_info.get("env") or {}).get("app"), args.app))
     app_env = "\n".join(f"{k}={v}" for k, v in app_env_map.items())
     app_deps = backend_info.get("deps_app") or {}
+    app_envs_by_version: dict[str, str] = {}
+    for ver in versions:
+        per_ver = dict(manifest.get("env") or {})
+        per_ver.update(resolve_app_env((backend_info.get("env") or {}).get("app"), f"{args.app}{ver}"))
+        app_envs_by_version[ver] = "\n".join(f"{k}={v}" for k, v in per_ver.items())
 
     # Runtime top-level pins (requirements.txt) — installed into site-packages.
     # Compilers are NOT here: install.sh puts them in side dirs via the pins
@@ -386,6 +393,10 @@ def main() -> None:
     # Read by verify_bundle.sh for the app/launcher it must smoke-test.
     (stage_root / "meta.env").write_text(
         f"APP={args.app}\nVERSION={version}\nLAUNCHER={launcher}\n")
+    # Per-version app env (a version-qualified env.app overlay is only
+    # installed for that --app-version).
+    for ver, ver_env in app_envs_by_version.items():
+        (stage_root / f"app_env-{ver}.env").write_text(ver_env)
 
     # ── MANIFEST ────────────────────────────────────────────────────────────
     sources = merge_reports(reports)

@@ -80,6 +80,11 @@ from pathlib import Path
 
 import yaml
 
+_scripts_dir = Path(__file__).resolve().parents[1]
+if str(_scripts_dir) not in sys.path:
+    sys.path.insert(0, str(_scripts_dir))
+from app_env import app_env as resolve_app_env  # noqa: E402
+
 
 # Prose and section headers per language. Keys mirror the labels in
 # i18n/zh-cn.toml so the two Chinese renderings stay consistent. Everything the
@@ -127,6 +132,7 @@ STRINGS = {
         "launch_raw_heading": "Without a toolkit — plain docker / podman",
         "launch_generic_heading": "Plain docker / podman",
         "launch_img_var": "The image name is long — assign it to a variable first:",
+        "launch_extra_flags": "The commands below include the extra `docker run` options this backend recommends for this image.",
         "launch_choose": "The two approaches below are alternatives — pick the one that matches how your host runs containers:",
         "launch_shell": "Start an interactive shell:",
         "app_image": "Application image",
@@ -176,6 +182,7 @@ STRINGS = {
         "launch_raw_heading": "无需工具包——直接使用 docker / podman",
         "launch_generic_heading": "直接使用 docker / podman",
         "launch_img_var": "镜像名较长——先将其设为变量：",
+        "launch_extra_flags": "下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。",
         "launch_choose": "以下两种方式任选其一：",
         "launch_shell": "启动交互式 shell：",
         "app_image": "应用镜像",
@@ -893,6 +900,9 @@ def _app_launch(entry: dict, s: dict, data: dict, image: str) -> list[str]:
     else:
         lines += [f"**{s['not_published']}**", "", f"`{image}`", ""]
     lines += [s["launch_img_var"], "", "```bash", f"IMG={image}", "```", ""]
+    extra = data.get("launch_flags") or ""
+    if extra:
+        lines += [s["launch_extra_flags"], ""]
     if both:
         lines += [s["launch_choose"], ""]
     for t in tiers:
@@ -904,13 +914,14 @@ def _app_launch(entry: dict, s: dict, data: dict, image: str) -> list[str]:
             hdr = s["launch_generic_heading"]
         lines += [f"### {hdr}", ""]
         runner, flags, tail = _tier_parts(t["template"])
+        merged_flags = " ".join(x for x in (flags, extra) if x)
         lines += [s["launch_shell"], "", "```bash",
-                  _app_run(runner, flags, tail), "```", ""]
+                  _app_run(runner, merged_flags, tail), "```", ""]
         if launcher and example:
             lines += [s["launch_default"], "", "```bash",
-                      _app_run(runner, flags, ""), "```", ""]
+                      _app_run(runner, merged_flags, ""), "```", ""]
             lines += [s["launch_custom"], "", "```bash",
-                      _app_run(runner, flags, " ".join(example)), "```", ""]
+                      _app_run(runner, merged_flags, " ".join(example)), "```", ""]
         else:
             lines += [s["launch_none"], "", ""]
     return lines
@@ -997,10 +1008,11 @@ def render_app(entry: dict, app: str, lang: str = "en", flavor: str = "web") -> 
         lines += ["", f"`{data['plugin_package']}`", ""]
 
     # ── Environment (per-app env vars) ──
-    # env.app keys stay bare app names ('vllm' / 'sglang'), while app keys may
-    # be versioned ('vllm0.24.0' / 'sglang0.5.18') — strip the trailing version
-    # to resolve. Same rule as gen_data.split_app / generate_matrix.py.
-    env = (entry["app"].get("env") or {}).get(re.sub(r"\d[\d.]*$", "", app) or app) or {}
+    # Resolved by gen_data.py per app key (bare app entry plus any
+    # version-qualified overlay); fall back for an older images.yaml.
+    env = data.get("env")
+    if env is None:
+        env = resolve_app_env(entry["app"].get("env"), app)
     if env:
         lines += [f"## {s['environment']}", ""]
         for k, v in env.items():
