@@ -752,6 +752,18 @@ vendors:
       triton: triton==3.6.0+das185.dtk2604.torch2100.2608131719.gb796b1
       flagtree: flagtree==0.7.1a1+hcu3.6
       flagtree_daily: flagtree-hcu
+      env:
+        app:
+          vllm0.32.0:
+            # Plugin 0.5.0-dev CI (hygon.yml) + platform test defaults: V2
+            # runner explicit, allow long model lengths, and disable torch
+            # backend autoload so the base flagcx wheel does not monkey-patch
+            # torch.distributed (Hygon uses native RCCL).
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+            TORCH_DEVICE_BACKEND_AUTOLOAD: "0"
+      app_launch:
+        vllm: "--ipc=host --cap-add=SYS_PTRACE"
       deps:
         - apex==1.7.0+dtk2604.torch2100.2609201739.g9783d4
         - flash_attn==2.8.3+das185.dtk2604.torch2100.2608132155.g9febea
@@ -790,6 +802,15 @@ vendors:
       triton: triton==3.7.0+dtk2610.torch2120.2611032029.g56f888
       flagtree: flagtree==0.7.1a1+hcu3.6
       flagtree_daily: flagtree-hcu-dtk2610
+      env:
+        app:
+          vllm0.32.0:
+            # Same as the dtk26.04 row.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+            TORCH_DEVICE_BACKEND_AUTOLOAD: "0"
+      app_launch:
+        vllm: "--ipc=host --cap-add=SYS_PTRACE"
       deps:
         - apex==1.7.0+dtk2610.torch2130.2610221147.gfa848d
         - flash_attn==2.8.4+dtk2610.torch2130.2612011409.g42325a
