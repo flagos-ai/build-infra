@@ -463,6 +463,14 @@ vendors:
             TORCHINDUCTOR_COMPILE_THREADS: "1"
             SGLANG_IS_FLASHINFER_AVAILABLE: "false"
             SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK: "1"
+          vllm0.32.0:
+            # Plugin 0.5.0-dev CI (ascend.yml): shared CI selects the V2
+            # runner; the 1800s model-execute timeout replaces upstream's 300s
+            # default for NPU startup/compilation.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - torch==2.10.0+cpu
         - torch-npu==2.10.0
@@ -513,6 +521,14 @@ vendors:
       flagtree_daily: flagtree-ascend-cann9-0-0
       triton_post_install:
         - triton_ascend==3.2.1
+      env:
+        app:
+          vllm0.32.0:
+            # Same reason as the 9.0.0 910B row.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - torch==2.10.0+cpu
         - torch-npu==2.10.0
@@ -586,6 +602,13 @@ vendors:
             # Every ascend line already runs the generic kernels (the 9.0/8.5
             # ones never had TLE), so this only states it explicitly.
             FLAGGEMS_ASCEND_TENSORVIEW: "0"
+          vllm0.32.0:
+            # Same as the 9.0.0 rows: plugin 0.5.0-dev CI selects V2 and
+            # extends the model-execute timeout to 1800s.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - torch==2.13.0+cpu
         - torch-npu==2.13.0
@@ -639,6 +662,12 @@ vendors:
           vllm:
             # Same as the 910B row of this CANN version -- see the block comment.
             FLAGGEMS_ASCEND_TENSORVIEW: "0"
+          vllm0.32.0:
+            # Same as the 910B row of this CANN version.
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
+      app_launch:
+        vllm: "--ipc=host"
       deps:
         - torch==2.13.0+cpu
         - torch-npu==2.13.0
