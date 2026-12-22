@@ -1104,6 +1104,12 @@ vendors:
           MUSA_HOME: /usr/local/musa
           PATH: /usr/local/musa/bin:${PATH}
           LD_LIBRARY_PATH: /usr/local/musa/lib
+        app:
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      app_launch:
+        vllm: "--ipc=private --shm-size=64g"
       deps:
         - torch==2.9.1+musa5.2.0
         - torch_musa==2.9.1
@@ -1140,6 +1146,12 @@ vendors:
           MUSA_HOME: /usr/local/musa
           PATH: /usr/local/musa/bin:${PATH}
           LD_LIBRARY_PATH: /usr/local/musa/lib
+        app:
+          vllm0.32.0:
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      app_launch:
+        vllm: "--ipc=private --shm-size=64g"
       deps:
         - torch==2.13.0.post1+musa20261110
         - torchada==0.1.117
