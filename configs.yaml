@@ -728,6 +728,16 @@ vendors:
           PATH: /opt/evas/base_env/hgss/bin:/opt/evas/tools/ev-smi/bin:/opt/evas/tools/ev-qual:$PATH
           # libzop.so.0 wants more optional static TLS than glibc 2.39 reserves.
           GLIBC_TUNABLES: glibc.rtld.optional_static_tls=0x40000
+        app:
+          vllm0.32.0:
+            GEMS_VENDOR: evas
+            USE_FLAGGEMS: "1"
+            ENABLE_DOUBLE_DIE: "1"
+            VLLM_USE_V2_MODEL_RUNNER: "1"
+            FLAGTREE_AABS: "0"
+            TRITON_ALWAYS_COMPILE: "0"
+      app_launch:
+        vllm: "--shm-size 16g"
       deps:
         - torch==2.11.0+cpu
         - torch_lpu==2.11.0+tag.cxx11.abi
@@ -744,7 +754,7 @@ vendors:
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
         vllm0.32.0:
-          - flaggems_vllm==0.3.0.dev20261219
+          - flaggems_vllm==0.3.0.dev20261223
       sdk:
         - EVAS Epoch SDK 0.2.6.65  # epoch-evas_e200_sdk_ubuntu2204_x86_0.2.6.65_sp8_release.tar.gz
 
