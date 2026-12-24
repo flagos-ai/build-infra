@@ -31,3 +31,7 @@ AI 应用与 FlagOS 软件栈打包在一起。每个应用都按后端发布镜
 选择一个应用和后端，查看它的启动方式：
 
 {{< app-catalog >}}
+
+## 原生部署
+
+- [ggml-fl · 进迭时空 K3（原生部署）]({{< relref "/application/ggml-fl-spacemit-k3" >}})

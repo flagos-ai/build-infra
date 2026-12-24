@@ -33,3 +33,7 @@ the application was built from, under its real name.
 Pick an application and a backend to see how to run it:
 
 {{< app-catalog >}}
+
+## Native deployments
+
+- [ggml-fl on SpacemiT K3 (native)]({{< relref "/application/ggml-fl-spacemit-k3" >}})
