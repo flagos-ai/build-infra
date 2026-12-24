@@ -60,8 +60,8 @@ nexus_overrides:
 # A backend with no `overrides` entry rides `default` for both.
 runners:
   default:
-    labels: [self-hosted, h20]
-    alias: h20
+    labels: [self-hosted, h100]
+    alias: h100
   overrides:
     amd-rocm7.2.4:
       labels: [self-hosted, amd]

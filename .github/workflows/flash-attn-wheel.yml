@@ -35,7 +35,7 @@ permissions:
 # TORCH_INDEX defaults inside the Containerfile to the vendor PyPI
 # (flagos-pypi-nvidia) — the same index the runtime installs torch from.
 #
-# Build machine = the h20 runner (devel images cached on node); no GPU
+# Build machine = the h100 runner (devel images cached on node); no GPU
 # needed — pure compilation. The Containerfile's own gates (wheel shape,
 # METADATA version, ABI-load smoke) fail `docker build` on a broken
 # wheel, so a bad wheel never reaches the extract/upload steps. Uploads
@@ -78,8 +78,8 @@ jobs:
 
   build:
     needs: authorize
-    # h20 hosts both nvcr devel images; the build needs nvcc + cuDNN only.
-    runs-on: [self-hosted, h20]
+    # The build needs nvcc + cuDNN only.
+    runs-on: [self-hosted, h100]
     env:
       IMAGE: flash-attn-wheel:${{ github.run_id }}
     steps:

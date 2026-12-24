@@ -15,7 +15,7 @@ description: >-
 ## Context
 
 Verification and debugging happen on remote GPU/NPU nodes reached through SSH
-aliases (h20, hw25, metax124, ...). These disciplines are hard-won and
+aliases (h100, hw25, metax124, ...). These disciplines are hard-won and
 platform-agnostic: every one of them caused a false conclusion or a wasted
 loop at least once. Read this skill before the first `ssh` of a session; the
 facts (which alias maps to which backend) live in
@@ -41,11 +41,11 @@ iteration, no visibility into where it hangs). Instead:
 
 ```bash
 # start once, container lives until the job is done
-ssh h20 "docker rm -f <name> 2>/dev/null; docker run -d --name <name> --gpus all \
+ssh h100 "docker rm -f <name> 2>/dev/null; docker run -d --name <name> --gpus all \
   --entrypoint sleep -e http_proxy=... -e https_proxy=... \
   -v /host/repo:/container/repo:ro <image> infinity"
 # one logical step per exec — short, clear, fails fast
-ssh h20 "docker exec <name> bash -c '...single command...'"
+ssh h100 "docker exec <name> bash -c '...single command...'"
 ```
 
 - One exec = one logical step; do not chain 10 commands.

@@ -278,7 +278,7 @@ jobs:
           fi
           # runson is a JSON-encoded array STRING: emitted verbatim it
           # double-encodes, and runs-on becomes one label reading
-          # ["self-hosted", "h20"] — which no runner has. fromjson unpacks it.
+          # ["self-hosted", "h100"] — which no runner has. fromjson unpacks it.
           runson=$(jq -c '.runson | fromjson' <<<"${row}")
           # A shared lane carries every flavor at one version, so a bare == pin
           # would resolve to whichever .so sorts last (measured: cp312 picked

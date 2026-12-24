@@ -161,7 +161,7 @@ jobs:
             evas)         backend="evas-e200-0.2.6.65";   in_base=no  ;;
           esac
           if [ -z "$backend" ]; then
-            echo 'runson=["self-hosted","h20"]' >> "$GITHUB_OUTPUT"
+            echo 'runson=["self-hosted","h100"]' >> "$GITHUB_OUTPUT"
             echo "base_image=" >> "$GITHUB_OUTPUT"
             echo "extra_pypi=" >> "$GITHUB_OUTPUT"
             echo "pypi_repo=" >> "$GITHUB_OUTPUT"

@@ -179,7 +179,7 @@ jobs:
               image_fedora43=fedora:43
               image_openeuler2403=openeuler/openeuler:24.03-lts
               image_rhel9=
-              publish_runs_on='["self-hosted", "h20"]' ;;
+              publish_runs_on='["self-hosted", "h100"]' ;;
             FlagTree-ascend)
               # A second package class out of the same repository, not a second
               # repository: this one is assembled from the wheel the ascend
@@ -211,7 +211,7 @@ jobs:
               image_fedora43=
               image_openeuler2403=openeuler/openeuler:24.03-lts
               image_rhel9=
-              publish_runs_on='["self-hosted", "h20"]' ;;
+              publish_runs_on='["self-hosted", "h100"]' ;;
             FlagDNN)
               repo=FlagDNN
               script=packaging/rpm/build-flag-dnn-rpm.sh
@@ -620,7 +620,7 @@ jobs:
           retention-days: 7
 
   # Sign verified packages on a hosted runner so RPM_GPG_PRIVATE_KEY never
-  # enters shared self-hosted upload nodes (such as h20) and signing does not
+  # enters shared self-hosted upload nodes (such as h100) and signing does not
   # depend on self-hosted host packages or docker.io reachability.
   sign:
     needs: [build, verify]
