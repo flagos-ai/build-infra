@@ -32,6 +32,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-mthreads-musa5.2.0:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -42,6 +44,8 @@ Start an interactive shell:
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG bash
 ```
 
@@ -51,6 +55,8 @@ Start the app with its default settings:
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG
 ```
 
@@ -60,6 +66,8 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -72,6 +80,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG bash
 ```
 
@@ -82,6 +92,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG
 ```
 
@@ -92,6 +104,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

@@ -24,7 +24,7 @@ title: "sglang0.5.18-ascend-cann9.0.0"
 
 - **Architecture:** aarch64
 - **Chip models:** Ascend 910B
-- **Host driver:** 26.0.rc1
+- **Host driver:** 25.5.2
 - **Container toolkit** <em>(optional)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="only for the toolkit launch below; the plain docker/podman command needs none" aria-label="only for the toolkit launch below; the plain docker/podman command needs none">&#9432;</button>: Ascend-docker-runtime >= 6.0.RC3
 
 ## Image contents

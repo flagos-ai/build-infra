@@ -31,6 +31,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-sunrise-tangrt1.2.0:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 ### Without a toolkit — plain docker / podman
 
 Start an interactive shell:
@@ -40,6 +42,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -50,6 +53,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG
 ```
 
@@ -60,6 +64,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

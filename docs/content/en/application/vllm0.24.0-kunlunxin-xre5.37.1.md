@@ -61,6 +61,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-kunlunxin-xre5.37.1:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -71,6 +73,14 @@ Start an interactive shell:
 docker run --rm -it \
   --runtime xpu \
   -e CXPU_VISIBLE_DEVICES=0 \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG bash
 ```
 
@@ -80,6 +90,14 @@ Start the app with its default settings:
 docker run --rm -it \
   --runtime xpu \
   -e CXPU_VISIBLE_DEVICES=0 \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG
 ```
 
@@ -89,6 +107,14 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --runtime xpu \
   -e CXPU_VISIBLE_DEVICES=0 \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -100,6 +126,14 @@ Start an interactive shell:
 docker run --rm -it \
   --device /dev/xpu0 \
   --device /dev/xpuctrl \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG bash
 ```
 
@@ -109,6 +143,14 @@ Start the app with its default settings:
 docker run --rm -it \
   --device /dev/xpu0 \
   --device /dev/xpuctrl \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG
 ```
 
@@ -118,6 +160,14 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --device /dev/xpu0 \
   --device /dev/xpuctrl \
+  --ipc=host \
+  --privileged \
+  --security-opt seccomp=unconfined \
+  --cap-add=SYS_PTRACE \
+  --ulimit memlock=-1 \
+  --ulimit nofile=120000 \
+  --ulimit stack=67108864 \
+  --shm-size=128g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

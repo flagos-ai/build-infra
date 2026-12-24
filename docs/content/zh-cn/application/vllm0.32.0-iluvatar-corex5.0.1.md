@@ -44,6 +44,14 @@ title: "vllm0.32.0-iluvatar-corex5.0.1"
 
 `vllm-plugin-fl==0.5.0.dev0+g814b6d3.d20261117`
 
+## 环境变量
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `VLLM_ENGINE_ITERATION_TIMEOUT_S=72000`
+- `VLLM_RPC_TIMEOUT=72000000`
+- `VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=7200`
+- `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`
+
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117`
@@ -53,6 +61,8 @@ title: "vllm0.32.0-iluvatar-corex5.0.1"
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117
 ```
+
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
 
 以下两种方式任选其一：
 
@@ -64,6 +74,9 @@ IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -73,6 +86,9 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -82,6 +98,9 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -93,6 +112,9 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -102,6 +124,9 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -111,6 +136,9 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

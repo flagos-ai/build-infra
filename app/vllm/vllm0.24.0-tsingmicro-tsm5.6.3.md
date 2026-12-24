@@ -32,6 +32,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-tsingmicro-tsm5.6.3:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -42,6 +44,8 @@ Start an interactive shell:
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -51,6 +55,8 @@ Start the app with its default settings:
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG
 ```
 
@@ -60,6 +66,8 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -71,6 +79,8 @@ Start an interactive shell:
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -80,6 +90,8 @@ Start the app with its default settings:
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG
 ```
 
@@ -89,6 +101,8 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
