@@ -151,6 +151,15 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
+  - version: 0.8.0+tsingmicro3.6
+    pypi_index: flagos-pypi-tsingmicro
+    desc_zh: 面向清微智能（TsingMicro）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for TsingMicro, built against Triton 3.6.
+    notes: 适用于 TSM260610 环境（python 3.10）。
+    notes_en: For TSM260610 environments (python 3.10).
+    python: cp310
+    os: linux
+    arch: linux_x86_64
   - version: 0.7.0+xpu3.6
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向昆仑芯（Kunlunxin）的 FlagTree 编译器安装包，基于 Triton 3.6。
