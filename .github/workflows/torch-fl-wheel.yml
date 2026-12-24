@@ -232,13 +232,9 @@ jobs:
             ip=$(getent hosts "$h" 2>/dev/null | awk '{print $1; exit}' || true)
             [ -n "$ip" ] && add_host="$add_host --add-host $h:$ip"
           done
-          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
           pass_env=""
           if [ -n "${FLAGTREE_INDEX}" ]; then
-            # The Nexus this node can reach, and it must bypass the proxy: an
-            # internal name through the tunnel answers 500.
             pass_env="-e TORCH_FL_FLAGTREE_INDEX_URL=${FLAGTREE_INDEX}"
-            no_proxy_val="${no_proxy_val:+$no_proxy_val,}resource-inner.flagos.net"
           fi
           if [ -n "${FLAGGEMS_INDEX}" ]; then
             pass_env="$pass_env -e TORCH_FL_FLAGGEMS_INDEX_URL=${FLAGGEMS_INDEX}"
@@ -262,7 +258,8 @@ jobs:
             -v "${SRC}:/src" -w /src \
             -e FLAGOS_ACCELERATOR="${PLATFORM}" \
             -e CI_STAGE=build \
-            -e http_proxy -e https_proxy -e no_proxy="${no_proxy_val}" \
+            -e http_proxy -e https_proxy -e no_proxy \
+            -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
             ${pass_env} \
             "$IMAGE" \
             bash -euo pipefail -c '

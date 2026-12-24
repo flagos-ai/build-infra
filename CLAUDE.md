@@ -247,4 +247,10 @@ until on-node dual-compiler verification passes.
 - **Review-gated descriptions.** System package versions are extracted from built images and injected into description PRs.
   Human review of version bumps happens before descriptions go live on the docs site or Harbor.
 
+- **Proxy config lives on the node, not in workflows.** Workflows relay the runner's
+  `http_proxy`/`https_proxy`/`no_proxy` (and uppercase) verbatim into builds and containers;
+  they never blank, hardcode, append to, or fall back on a secret for a proxy value or a
+  `no_proxy` carve-out. The runner systemd unit and the docker daemon drop-in carry the
+  node's proxy and exceptions.
+
 - **Apache 2.0 license.** All source files carry the license header. `license-tool/` provides header scanning + auto-adding.
