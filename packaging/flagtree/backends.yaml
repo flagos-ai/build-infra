@@ -598,12 +598,7 @@ backends:
       # it), which is what makes an RC runtime image on this backend possible:
       # without a `+evas3.6` wheel on the lane, scripts/rc_pins.py refuses the
       # row rather than handing it the release wheel.
-      #
-      # Off until a wheel from this line has been proven on the E200 runtime
-      # (install + import against the daily's own `+evas3.6` behaviour); a
-      # manual dispatch reaches a disabled row, and the one it needs now is a
-      # named run, not tonight's schedule.
-      enabled: false
+      enabled: true
       version_base: "0.8.0rc1"
       ref: release/v0.8.0-triton3.6
       label: evas3.6
