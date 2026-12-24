@@ -16,10 +16,10 @@
 
 """Release the TransformerEngine-FL dispatch-layer wheel.
 
-One pure-Python (py3-none-any) wheel, built once and uploaded to every
-NON-NVIDIA vendor PyPI plus the daily index. See
-packaging/transformer-engine/DESIGN.md for why NVIDIA is excluded and why the
-wheel is SDK-independent.
+One pure-Python (py3-none-any) wheel, built once and uploaded to every vendor
+PyPI (NVIDIA included), the hosted index and the daily index. See
+packaging/transformer-engine/DESIGN.md for why the wheel is SDK-independent
+and why NVIDIA is a lane.
 
 Usage::
 
@@ -43,11 +43,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Vendors this line never uploads to. NVIDIA uses the official TransformerEngine:
-# TE-FL's native build is stock-TE kernels and its dispatch layer only adds the
-# (slower, flagos-default) indirection there. See DESIGN.md "Why NVIDIA is not
-# on this line".
-NON_TE_FL_VENDORS = {"nvidia"}
+# Every vendor in configs.yaml receives the wheel, NVIDIA included: the Megatron
+# app line installs TE-FL on all backends including nvidia-cuda13.3 (2026-12-24
+# decision). See DESIGN.md "NVIDIA is a lane".
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -58,7 +56,7 @@ def _load_configs() -> dict:
 
 
 def _pypi_urls(cfg: dict) -> dict[str, str]:
-    """Return {lane: pypi_url} for every non-NVIDIA vendor, plus hosted.
+    """Return {lane: pypi_url} for every vendor, plus hosted.
 
     The dispatch-layer wheel is pure Python, so by the catalog rule its
     advertised lane is flagos-pypi-hosted; the vendor copies are distribution
@@ -67,8 +65,6 @@ def _pypi_urls(cfg: dict) -> dict[str, str]:
     template = cfg.get("pypi_base", "")
     urls: dict[str, str] = {}
     for vendor in cfg.get("vendors") or {}:
-        if vendor in NON_TE_FL_VENDORS:
-            continue
         urls[vendor] = template.replace("{vendor}", vendor)
     if template:
         urls["hosted"] = template.replace("{vendor}", "hosted")
@@ -104,7 +100,7 @@ def cmd_build_python(args: argparse.Namespace) -> str:
 
 
 def cmd_upload_python(args: argparse.Namespace) -> None:
-    """Push the same py3-none-any wheel to every non-NVIDIA vendor PyPI.
+    """Push the same py3-none-any wheel to every vendor PyPI (NVIDIA included).
 
     The tagged release wheel also goes to the daily index (flagos-pypi-daily),
     for the same reason as the flaggems line: a daily build off a freshly-pushed
@@ -201,7 +197,7 @@ def main() -> None:
     bp.set_defaults(func=cmd_build_python)
 
     up = subs.add_parser(
-        "upload-python", help="Upload wheel to every non-NVIDIA vendor PyPI"
+        "upload-python", help="Upload wheel to every vendor PyPI (NVIDIA included)"
     )
     up.add_argument("wheel", help="path to the built wheel")
     up.add_argument("--dry-run", action="store_true", help="list lanes, no upload")

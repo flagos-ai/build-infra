@@ -16,8 +16,8 @@ name: TransformerEngine-FL Release Wheel
 
 # Build the pure-Python TransformerEngine-FL dispatch-layer wheel
 # (TE_FL_SKIP_CUDA=1, py3-none-any) once and push the SAME wheel to every
-# NON-NVIDIA vendor PyPI plus the daily index. NVIDIA uses the official
-# TransformerEngine and is never a lane — see packaging/transformer-engine/.
+# vendor PyPI (NVIDIA included), the hosted index and the daily index — see
+# packaging/transformer-engine/.
 #
 # There is no cpp/native matrix (unlike flaggems-release): this wheel carries no
 # native code, so one build serves every backend of every vendor.
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/check-trigger-author
 
-  # ── pure-Python wheel, all non-NVIDIA vendor PyPIs ───────────────────
+  # ── pure-Python wheel, every vendor PyPI (NVIDIA included) ───────────
   python-wheel:
     needs: authorize
     # Self-hosted runner for fast upload. The build itself is pure Python and
@@ -80,7 +80,7 @@ jobs:
           args=(--ref "$TE_FL_REF")
           [ -n "$TE_FL_VERSION" ] && args+=(--version "$TE_FL_VERSION")
           python3 scripts/release_te_fl.py build-python "${args[@]}"
-      - name: Upload to all non-NVIDIA vendor PyPIs
+      - name: Upload to every vendor PyPI
         run: |
           wheel=$(ls -t wheels/transformer_engine-*.whl 2>/dev/null | head -1)
           python3 scripts/release_te_fl.py upload-python "$wheel"
@@ -89,7 +89,7 @@ jobs:
           set -euo pipefail
           mkdir -p .wheel-info
           # One line per lane the upload above reached. The lane set is asked of
-          # release_te_fl.py (every non-NVIDIA vendor in configs.yaml + daily),
+          # release_te_fl.py (every vendor in configs.yaml + hosted + daily),
           # so the record and the upload cannot drift.
           mapfile -t lanes < <(python3 - <<'PY'
           import sys

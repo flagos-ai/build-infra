@@ -17,8 +17,8 @@
 # Build the pure-Python TransformerEngine-FL wheel (the plugin dispatch layer).
 #
 # Build the pure-Python TransformerEngine-FL dispatch-layer wheel
-# (TE_FL_SKIP_CUDA=1 -> py3-none-any, no native ext). Non-NVIDIA only.
-# Why this shape, why not NVIDIA, and how the version is formed: DESIGN.md.
+# (TE_FL_SKIP_CUDA=1 -> py3-none-any, no native ext), for every vendor.
+# Why this shape and how the version is formed: DESIGN.md.
 #
 # Version: written into the clone's VERSION.txt before the build, as the
 # release tag minus its `v` (or TE_FL_VERSION); must carry a +fl.<flver> label.
