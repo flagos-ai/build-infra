@@ -116,10 +116,13 @@
   `flagos-pypi-hosted`；按 vendor/backend 分别打包的包发到各自的 vendor 索引，
   此时该索引就是它的 `pypi_index`。`configs.yaml wheel_hosted_publishers` 按
   `(python, arch)` 指定由哪个后端推送 hosted，避免同名文件互相覆盖。
-- **三类 wheel 不进目录**：repacked 的 wheel（如 `vllm`，只发 per-vendor 索引
-  供内部使用，不对外二次分发）、daily 构建、以及从分支 head 打包的 wheel
-  （版本里带 `.devN` 或 `+g<sha>…` 的提交标识）。`record` 遇到这些事件跳过并打
-  note，不写行、不产生提交。
+- **四类 wheel 不进目录**：repacked 的 wheel（如 `vllm`，只发 per-vendor 索引
+  供内部使用，不对外二次分发）、daily 构建、从分支 head 打包的 wheel
+  （版本里带 `.devN` 或 `+g<sha>…` 的提交标识）、以及**预发布版本**
+  （版本里带 `aN` / `bN` / `rcN`，公版段或 local 段皆算，如 `0.7.1a1+ascend3.5`、
+  `2.17.0+fl.0.4.0rc1`）。预发布版只供测试、不对外提供下载，正式 tag 打出
+  之后由正式版本的记录接替（单独一行），目录里不保留预发布行。`record` 遇到
+  这些事件跳过并打 note，不写行、不产生提交。
   另有一类**候选车道**：仓库名为纯数字（`flagos-pypi-230`，2.3.0 周期的 RC 仓）
   时同样跳过——那里是待测的预发布版，写进目录会让官网拿 RC 当正式版提供下载。
 - **manifest 中的 `pkg` 是目录中的包名，不是 wheel 文件名。** 文件名不足以

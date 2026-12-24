@@ -112,6 +112,11 @@ _REPACKED_PACKAGES = ("vllm", "sglang")
 # with `.d<date>`) and the `.devN` marker.
 _BRANCH_HEAD_RE = re.compile(r"\.dev\d|(?:^|\+)g[0-9a-f]{7}(?:\.|$)|\.d\d{8}")
 
+# PEP 440 pre-release markers on one version segment: `aN` / `bN` / `rcN`, in
+# the public segment or in a local label (TE-FL carries its fork version there:
+# 2.17.0+fl.0.4.0rc1).
+_PRERELEASE_RE = re.compile(r"^\d*(?:a|b|rc)\d+$")
+
 # A version row's key order. A row created here has to match what a hand-written
 # one looks like, or the merge would silently reformat the file around it.
 _ROW_KEYS = ("version", "pypi_index", "desc_zh", "desc_en", "notes", "notes_en",
@@ -246,6 +251,11 @@ def _new_row(version: str, py: str, os_: str, arch: str) -> dict:
     return row
 
 
+def _is_prerelease(version: str) -> bool:
+    """True when any version segment carries an ``aN`` / ``bN`` / ``rcN`` marker."""
+    return any(_PRERELEASE_RE.match(part) for part in re.split(r"[.+-]", version))
+
+
 def _skip_reason(pkg: str, version: str, index: str) -> str | None:
     """Why a publish event must not create or touch a catalog row, if it must not.
 
@@ -253,7 +263,8 @@ def _skip_reason(pkg: str, version: str, index: str) -> str | None:
     distributed only on the vendor indexes, so it is never a download the site
     offers. Daily builds, release-cycle candidate lanes, and wheels cut from a
     branch head have no release identity; the latter's version carries the
-    commit or a ``.dev`` marker.
+    commit or a ``.dev`` marker. A pre-release (``aN`` / ``bN`` / ``rcN``) is
+    published for testing only, so the catalog records just the formal release.
     """
     if pkg in _REPACKED_PACKAGES:
         return "repacked wheels are internal, not catalogued"
@@ -261,6 +272,8 @@ def _skip_reason(pkg: str, version: str, index: str) -> str | None:
         return f"`{index}` is a scratch lane, not a release"
     if _BRANCH_HEAD_RE.search(version):
         return "branch-head builds are not catalogued"
+    if _is_prerelease(version):
+        return "pre-release wheels are not catalogued"
     return None
 
 
