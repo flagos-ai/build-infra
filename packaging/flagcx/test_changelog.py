@@ -90,6 +90,30 @@ class FlagCXChangelogTest(unittest.TestCase):
                 subprocess.check_call(["dpkg", "--compare-versions", "0.15.0~~dev0-1", "lt", "0.15.0~rc0-1"])
                 subprocess.check_call(["dpkg", "--compare-versions", "0.15.0~~dev0-1", "lt", "0.15.0-1"])
 
+    def test_unhyphenated_rc_tag_maps_below_release(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            repo.mkdir()
+            self._seed_repo(repo)
+            for tag, version in (
+                ("v0.15.0rc1", "0.15.0~rc1-1"),
+                ("v0.15.0rc1.post1", "0.15.0~rc1.post1-1"),
+                ("v0.15.0", "0.15.0-1"),
+            ):
+                subprocess.check_call(["git", "commit", "-q", "--allow-empty", "-m", tag], cwd=repo)
+                subprocess.check_call(["git", "tag", tag], cwd=repo)
+                subprocess.check_call(
+                    ["bash", str(SCRIPT), "libflagcx-nvidia-cuda13.3", "debian/changelog"],
+                    cwd=repo,
+                )
+                body = (repo / "debian" / "changelog").read_text(encoding="utf-8")
+                self.assertIn(f"libflagcx-nvidia-cuda13.3 ({version}) unstable; urgency=medium", body)
+            self.assertIn("(0.15.0~rc1-1)", body)
+            if shutil.which("dpkg"):
+                subprocess.check_call(["dpkg", "--compare-versions", "0.15.0~~dev0-1", "lt", "0.15.0~rc1-1"])
+                subprocess.check_call(["dpkg", "--compare-versions", "0.15.0~rc1-1", "lt", "0.15.0~rc1.post1-1"])
+                subprocess.check_call(["dpkg", "--compare-versions", "0.15.0~rc1.post1-1", "lt", "0.15.0-1"])
+
     def test_rejects_unmapped_tag_reachable_from_head(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
