@@ -60,7 +60,7 @@ jobs:
     needs: authorize
     # Self-hosted runner for fast upload.
     # The build itself is pure Python and runs anywhere.
-    runs-on: [self-hosted, h20]
+    runs-on: [self-hosted, h100]
     env:
       FLAGGEMS_REF: ${{ inputs.flaggems_ref }}
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}

@@ -14,7 +14,7 @@
 
 # Build a FlagTree wheel for the NVIDIA backend on Ubuntu 22.04 (glibc 2.35) so
 # the resulting libtriton.so links against an older glibc and loads on
-# older-glibc nodes (e.g. the h20 CI runner, ubuntu 22.04 / glibc 2.35).
+# older-glibc nodes (e.g. the h100 CI runner, ubuntu 22.04 / glibc 2.35).
 #
 # TWO STAGES, ONE FILE. `--target builder` is the build machine -- apt toolchain,
 # python 3.12 and the prebuilt LLVM, everything that does not depend on the

@@ -53,7 +53,7 @@ include:
     runson: '["self-hosted", "amd"]'
     pypi_repos: flagos-pypi-amd flagos-pypi-cambricon flagos-pypi-enflame flagos-pypi-hygon flagos-pypi-iluvatar flagos-pypi-metax flagos-pypi-mthreads flagos-pypi-thead flagos-pypi-tsingmicro
   - name: nvidia-cuda13.3          # python 3.12, x86_64 — NON-EMPTY (standard)
-    runson: '["self-hosted", "h20"]'
+    runson: '["self-hosted", "h100"]'
     mode: standard
     pypi_repos: flagos-pypi-nvidia
   - name: ascend-cann9.0.0         # python 3.11, aarch64

@@ -98,7 +98,7 @@ jobs:
           fetch-depth: 0  # tags needed for version computation (git rev-list)
 
       - name: Install PyYAML
-        # Self-hosted runners (h20) have an externally-managed system Python
+        # Self-hosted runners (h100) have an externally-managed system Python
         # (PEP 668) that rejects `pip install`. Skip if PyYAML is already
         # importable; otherwise install to the user site with the override.
         run: |

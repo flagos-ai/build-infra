@@ -62,7 +62,7 @@ jobs:
 
   build:
     needs: authorize
-    runs-on: [self-hosted, h20]
+    runs-on: [self-hosted, h100]
     env:
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
     steps:
@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install PyYAML
-        # Self-hosted runners (h20) have an externally-managed system Python
+        # Self-hosted runners (h100) have an externally-managed system Python
         # (PEP 668) that rejects `pip install`. Skip if PyYAML is already
         # importable; otherwise install to the user site with the override.
         run: |

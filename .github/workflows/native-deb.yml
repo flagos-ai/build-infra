@@ -196,7 +196,7 @@ jobs:
               outdir=dist/output
               suites=ubuntu24.04
               image=ubuntu:24.04
-              publish_runs_on='["self-hosted", "h20"]' ;;
+              publish_runs_on='["self-hosted", "h100"]' ;;
             FlagTree-metax|FlagTree-amd|FlagTree-enflame|FlagTree-ppu|FlagTree-tileir|FlagTree-hcu|FlagTree-mthreads|FlagTree-tsingmicro|FlagTree-xpu)
               # The other package class out of FlagTree: python3-flagtree-<vendor>
               # assembled from the wheel the vendor's delivery workflow has
@@ -228,7 +228,7 @@ jobs:
                   suites=ubuntu24.04
                   image=ubuntu:24.04 ;;
               esac
-              publish_runs_on='["self-hosted", "h20"]' ;;
+              publish_runs_on='["self-hosted", "h100"]' ;;
             FlagDNN)
               repo=FlagDNN
               script=packaging/debian/build-helpers/build-flag-dnn.sh

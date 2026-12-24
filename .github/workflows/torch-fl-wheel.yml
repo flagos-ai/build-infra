@@ -93,7 +93,7 @@ jobs:
           ROWS = {
               "cuda": {
                   "lane": "nvidia", "python": "cp312",
-                  "runner": ["self-hosted", "h20"],
+                  "runner": ["self-hosted", "h100"],
                   "image": "harbor.baai.ac.cn/flagos-dev/pytorch-plugin-fl@sha256:eea3302ee25e0e3390aef4aa1a603dfe03aa93ab043f1571cb86f7a2a3026e02",
                   "device": "--gpus all",
                   "flagcx": "0.14.1+cuda13.3",

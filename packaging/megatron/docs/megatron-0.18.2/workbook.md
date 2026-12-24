@@ -125,7 +125,7 @@ SSH 别名均经 `bastion.aiops.baai.ac.cn`（Port 2224）；Rule 22：登录后
 
 | runner 标签 | 用途 | SSH 入口 | 备注 |
 |---|---|---|---|
-| `[self-hosted, h20]` | nvidia | `ssh h20`（登录 `secure`） | H20 cluster；`--gpus all` |
+| `[self-hosted, h100]` | nvidia | `ssh h100`（登录 `secure`） | H100 cluster；`--gpus all` |
 | `[self-hosted, cambricon]` | cambricon | `ssh cambricon`（root，`secure` 在 docker 组） | MLU590-M9DE 8 卡；`--device /dev/cambricon_dev0 --device /dev/cambricon_ctl` |
 | hygon | hygon | `ssh hygon25`（root，`secure` 在 docker 组） | Hygon BW1000 8× HCU，DTK 26.04；kfd+mkfd 双设备 |
 | metax | metax | `ssh metax124`（root，`secure`/`tengqm`） | MACA 3.8.1.3；`--device /dev/mxcd --device /dev/dri` |

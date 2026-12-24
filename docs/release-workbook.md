@@ -147,7 +147,7 @@ gh workflow run flaggems-release.yml -f flaggems_ref="v5.3.1"
 ```
 
 工作流自动：
-- `python-wheel` (h20)：纯 Python wheel → 推送到全部 14 个 vendor PyPI
+- `python-wheel` (h100)：纯 Python wheel → 推送到全部 14 个 vendor PyPI
 - `cpp-wheels` (各硬件 runner)：在本地 runtime 镜像内编译 cpp wheel → 推送到对应 vendor PyPI
 - `update-config` (ubuntu-latest)：自动回填 `flaggems:` 字段 → 开 PR
 

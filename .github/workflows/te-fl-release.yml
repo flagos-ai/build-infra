@@ -59,7 +59,7 @@ jobs:
     needs: authorize
     # Self-hosted runner for fast upload. The build itself is pure Python and
     # runs anywhere.
-    runs-on: [self-hosted, h20]
+    runs-on: [self-hosted, h100]
     env:
       TE_FL_REF: ${{ inputs.te_fl_ref }}
       TE_FL_VERSION: ${{ inputs.te_fl_version }}
