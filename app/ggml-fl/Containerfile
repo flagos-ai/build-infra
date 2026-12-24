@@ -1,0 +1,102 @@
+# syntax=docker/dockerfile:1
+# Copyright 2026 FlagOS Contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# ggml-fl with llama.cpp v1.2.0 (b13368) on SpacemiT K3.
+# Set BUILDER to a linux/riscv64 Debian-family toolchain image with Bash,
+# GCC/G++ 15+, SpacemiT IME2 binutils (xsmtvdotii), LP64D glibc, OpenMP,
+# CMake, Ninja, GNU coreutils, tar, gzip, dpkg and package copyright files.
+# Generic RISC-V emulation alone does not supply the IME2 assembler.
+#
+# From build-infra, set FL to a ggml-fl clone with its submodule initialized.
+# Export committed sources only. Both Git objects must be available locally.
+#
+#   set -euo pipefail
+#   rev=8844a18f592b58f6d8de7c16f344befca3c27dc4
+#   llama=7b923e60af99239b876f33c192b736623ab573cf
+#   test "$(git -C "$FL" rev-parse "${rev}:llama.cpp")" = "$llama"
+#   ctx=$(mktemp -d)
+#   git -C "$FL" archive "$rev" | tar -xf - -C "$ctx"
+#   mkdir -p "$ctx/llama.cpp"
+#   git -C "$FL/llama.cpp" archive "$llama" | tar -xf - -C "$ctx/llama.cpp"
+#   docker buildx build --platform linux/riscv64 --load --build-arg BUILDER="$BUILDER" \
+#     -f app/ggml-fl/Containerfile -t ggml-fl-k3:8844a18 "$ctx"
+#
+# On K3, supply /dev/tcm and mount the host's SPERT 0.7.2 and TCM libraries
+# read-only at /opt/libspert.so.1 and /opt/libspine_tcm.so. Mount GGUFs in
+# /models. The host policy must allow SPERT to write /proc/set_ai_thread.
+# Confirm actual generation on K3. Discovery alone cannot verify AI core placement.
+
+ARG BUILDER
+FROM ${BUILDER} AS build
+USER root
+WORKDIR /work
+ARG JOBS=4
+ADD --checksum=sha256:00fc10b33a8cd984e2fe4efed8fb7c3b64292e70fabd3ffb4687eaece332af16 https://github.com/spacemit-com/spine-runtime/releases/download/0.7.2/spine-runtime.riscv64.0.7.2.tar.gz sdk.tgz
+COPY . src/
+RUN --network=none <<'BUILD'
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C CC=gcc CXX=g++
+[[ $(gcc -dumpmachine) == riscv64*-linux-gnu* ]]
+mkdir sdk
+tar -xzf sdk.tgz --strip-components=1 -C sdk
+cmake -S src -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DLLAMA_BUILD_IS_DEV=OFF -DLLAMA_BUILD_NUMBER=13368 -DLLAMA_BUILD_COMMIT=7b923e60a \
+    -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_OPENSSL=OFF \
+    -DGGML_FLAGOS_SPACEMIT=ON -DGGML_FLAGOS_ILUVATAR=OFF \
+    -DFLAGOS_SPACEMIT_SPERT_DIR="$PWD/sdk" -DCMAKE_SKIP_RPATH=ON
+cmake --build build --parallel "$JOBS" --target ggml-fl flagos-provider-spacemit \
+    ggml-cpu llama-completion llama-bench llama-server
+
+mkdir -p rootfs/{bin,lib,opt,tmp,models,licenses}
+chmod 1777 rootfs/tmp
+touch rootfs/opt/{libspert.so.1,libspine_tcm.so}
+cp -a build/bin/llama-{bench,completion,server} \
+    build/bin/lib{ggml,ggml-base,llama,llama-common,mtmd}.so* \
+    build/bin/lib{ggml-cpu,ggml-fl,flagos-provider-spacemit,llama-{bench,completion,server}-impl}.so rootfs/bin/
+
+# Include the LP64D loader and only the required system libraries.
+cp -L /lib/ld-linux-riscv64-lp64d.so.1 rootfs/lib/
+for lib in libc.so.6 libm.so.6 libgcc_s.so.1 libgomp.so.1 libstdc++.so.6; do
+    cp -L "$(gcc -print-file-name="$lib")" rootfs/lib/
+done
+# Check the dependency closure including libraries loaded via dlopen.
+for elf in rootfs/bin/* rootfs/lib/* sdk/lib/libspert.so.1; do
+    readelf -h "$elf" | grep 'Machine:.*RISC-V' >/dev/null
+    readelf -d "$elf" | sed -n 's/.*(NEEDED).*\[\([^]]*\)\].*/\1/p' >> needed
+done
+while read -r lib; do
+    if [[ $lib != libspert.so.1 && ! -f rootfs/bin/$lib && ! -f rootfs/lib/$lib ]]; then
+        echo "Missing runtime dependency: $lib" >&2
+        exit 1
+    fi
+done < needed
+
+cp src/LICENSE rootfs/licenses/ggml-fl
+cp src/llama.cpp/LICENSE rootfs/licenses/llama.cpp
+cp sdk/LICENSE rootfs/licenses/spine-runtime
+(
+    cd src/llama.cpp
+    cp --parents licenses/LICENSE-jsonhpp vendor/{cpp-httplib,wuffs}/LICENSE \
+        vendor/hash/*/LICENSE* ../../rootfs/licenses/
+    sed -n '/ALTERNATIVE 1 - Public Domain/,$p' vendor/miniaudio/miniaudio.h > ../../rootfs/licenses/miniaudio
+    head -n 32 vendor/sheredom/subprocess.h > ../../rootfs/licenses/subprocess
+    head -n 4 vendor/hash/sha1/sha1.c > ../../rootfs/licenses/sha1
+)
+for pkg in libc6 libgcc-s1 libstdc++6 libgomp1; do
+    cp -L "/usr/share/doc/$pkg/copyright" "rootfs/licenses/$pkg"
+    dpkg-query -W "$pkg" >> rootfs/licenses/runtime-packages.tsv
+done
+cp -L /usr/share/common-licenses/{GPL-2,GPL-3,LGPL-2.1} rootfs/licenses/
+BUILD
+
+FROM scratch
+COPY --from=build /work/rootfs/ /
+LABEL org.opencontainers.image.source="https://github.com/flagos-ai/ggml-fl" \
+      org.opencontainers.image.revision="8844a18f592b58f6d8de7c16f344befca3c27dc4" \
+      org.ggml-fl.llama.cpp="7b923e60af99239b876f33c192b736623ab573cf" \
+      org.ggml-fl.spert="0.7.2"
+ENV PATH=/bin HOME=/tmp LD_LIBRARY_PATH=/bin:/lib:/opt GGML_BACKEND_PATH=/bin/libggml-fl.so
+EXPOSE 8080
+CMD ["/bin/llama-bench", "--list-devices"]
