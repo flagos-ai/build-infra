@@ -44,6 +44,14 @@ title: "vllm0.32.0-thead-ppu2.1.0"
 
 `vllm-plugin-fl==0.5.0.dev0+g814b6d3.d20261117`
 
+## 环境变量
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `USE_FLAGTUNE=0`
+- `VLLM_ENGINE_ITERATION_TIMEOUT_S=72000`
+- `VLLM_RPC_TIMEOUT=72000000`
+- `VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=7200`
+
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.1.0:2.3.0-0.5.0.dev0_g814b6d3.d20261117`
@@ -53,6 +61,8 @@ title: "vllm0.32.0-thead-ppu2.1.0"
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.1.0:2.3.0-0.5.0.dev0_g814b6d3.d20261117
 ```
+
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
 
 ### 无需工具包——直接使用 docker / podman
 
@@ -65,6 +75,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG bash
 ```
 
@@ -77,6 +90,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG
 ```
 
@@ -89,6 +105,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

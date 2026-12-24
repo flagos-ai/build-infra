@@ -54,6 +54,8 @@ title: "vllm0.24.0-tsingmicro-tsm5.6.3"
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-tsingmicro-tsm5.6.3:2.3.0-0.3.0
 ```
 
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
+
 以下两种方式任选其一：
 
 ### 使用容器工具包
@@ -64,6 +66,8 @@ IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-tsingmicro-tsm5.6.3:2.3.0-0.3.0
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -73,6 +77,8 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG
 ```
 
@@ -82,6 +88,8 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime=tsingmicro \
   -e TSINGMICRO_VISIBLE_DEVICES=all \
+  --init \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -93,6 +101,8 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -102,6 +112,8 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG
 ```
 
@@ -111,6 +123,8 @@ docker run --rm -it \
 docker run --rm -it \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
+  --init \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

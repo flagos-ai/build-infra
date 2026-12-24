@@ -53,6 +53,8 @@ title: "vllm0.24.0-sunrise-tangrt1.2.0"
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-sunrise-tangrt1.2.0:2.3.0-0.3.0
 ```
 
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
+
 ### 无需工具包——直接使用 docker / podman
 
 启动交互式 shell：
@@ -62,6 +64,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -72,6 +75,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG
 ```
 
@@ -82,6 +86,7 @@ docker run --rm -it \
   --privileged \
   -v /dev:/dev \
   -e TANG_VISIBLE_DEVICES=all \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

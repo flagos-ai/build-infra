@@ -2,7 +2,7 @@
 
 - **Architecture:** aarch64
 - **Chip models:** Ascend 910B
-- **Host driver:** 26.0.rc1
+- **Host driver:** 25.5.2
 - **Container toolkit** *(optional)*: Ascend-docker-runtime >= 6.0.RC3
 
 ## Image contents

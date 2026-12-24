@@ -44,6 +44,14 @@ title: "vllm0.32.0-iluvatar-corex5.0.1"
 
 `vllm-plugin-fl==0.5.0.dev0+g814b6d3.d20261117`
 
+## Environment
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `VLLM_ENGINE_ITERATION_TIMEOUT_S=72000`
+- `VLLM_RPC_TIMEOUT=72000000`
+- `VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=7200`
+- `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`
+
 ## Launch
 
 **Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117`
@@ -53,6 +61,8 @@ The image name is long — assign it to a variable first:
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-iluvatar-corex5.0.1:2.3.0-0.5.0.dev0_g814b6d3.d20261117
 ```
+
+The commands below include the extra `docker run` options this backend recommends for this image.
 
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
@@ -64,6 +74,9 @@ Start an interactive shell:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -73,6 +86,9 @@ Start the app with its default settings:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -82,6 +98,9 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -93,6 +112,9 @@ Start an interactive shell:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -102,6 +124,9 @@ Start the app with its default settings:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -111,6 +136,9 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

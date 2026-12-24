@@ -54,6 +54,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -65,6 +67,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -75,6 +78,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG
 ```
 
@@ -85,6 +89,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -103,6 +108,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -119,6 +125,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG
 ```
 
@@ -135,6 +142,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

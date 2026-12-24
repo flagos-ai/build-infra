@@ -44,6 +44,10 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 
 `vllm-plugin-fl==0.5.0rc1`
 
+## 环境变量
+
+- `USE_FLAGGEMS=1`
+
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1`
@@ -53,6 +57,8 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1
 ```
+
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
 
 以下两种方式任选其一：
 
@@ -65,6 +71,8 @@ docker run --rm -it \
   --runtime amd \
   --device /dev/kfd \
   --device /dev/dri \
+  --ipc=host \
+  --shm-size=16g \
   $IMG bash
 ```
 
@@ -75,6 +83,8 @@ docker run --rm -it \
   --runtime amd \
   --device /dev/kfd \
   --device /dev/dri \
+  --ipc=host \
+  --shm-size=16g \
   $IMG
 ```
 
@@ -85,6 +95,8 @@ docker run --rm -it \
   --runtime amd \
   --device /dev/kfd \
   --device /dev/dri \
+  --ipc=host \
+  --shm-size=16g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -98,6 +110,8 @@ docker run --rm -it \
   --device /dev/dri \
   --group-add video \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --shm-size=16g \
   $IMG bash
 ```
 
@@ -109,6 +123,8 @@ docker run --rm -it \
   --device /dev/dri \
   --group-add video \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --shm-size=16g \
   $IMG
 ```
 
@@ -120,6 +136,8 @@ docker run --rm -it \
   --device /dev/dri \
   --group-add video \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --shm-size=16g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

@@ -54,6 +54,8 @@ title: "vllm0.24.0-hygon-dtk26.04"
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-hygon-dtk26.04:2.3.0-0.3.0
 ```
 
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
+
 以下两种方式任选其一：
 
 ### 使用容器工具包
@@ -63,6 +65,8 @@ IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-hygon-dtk26.04:2.3.0-0.3.0
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG bash
 ```
 
@@ -71,6 +75,8 @@ docker run --rm -it \
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG
 ```
 
@@ -79,6 +85,8 @@ docker run --rm -it \
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -94,6 +102,8 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG bash
 ```
 
@@ -107,6 +117,8 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG
 ```
 
@@ -120,6 +132,8 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

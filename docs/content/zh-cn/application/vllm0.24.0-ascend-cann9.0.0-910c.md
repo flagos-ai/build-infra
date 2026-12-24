@@ -54,6 +54,8 @@ title: "vllm0.24.0-ascend-cann9.0.0-910c"
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.0
 ```
 
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
+
 以下两种方式任选其一：
 
 ### 使用容器工具包
@@ -65,6 +67,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -75,6 +78,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG
 ```
 
@@ -85,6 +89,7 @@ docker run --rm -it \
   --privileged \
   --shm-size=1g \
   -e ASCEND_VISIBLE_DEVICES=0,1 \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -103,6 +108,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG bash
 ```
 
@@ -119,6 +125,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG
 ```
 
@@ -135,6 +142,7 @@ docker run --rm -it \
   -v /usr/local/Ascend/driver:/usr/local/Ascend/driver \
   -v /usr/local/dcmi:/usr/local/dcmi \
   -v /usr/local/sbin/npu-smi:/usr/local/sbin/npu-smi \
+  --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
