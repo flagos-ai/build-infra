@@ -108,7 +108,8 @@ wheels:
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
-    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。该版本的 cp312 wheel 无法编译 `tl.dot`，5.3.0 线请用 0.8.0rc1。
+    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。该版本的 cp312 wheel 无法编译 `tl.dot`，5.3.0 线请用
+      0.8.0rc1。
     notes_en: For MUSA 5.3.x environments (python 3.12). Its cp312 wheel cannot compile
       `tl.dot`; the 5.3.0 line uses 0.8.0rc1 instead.
     python: cp312
@@ -581,6 +582,42 @@ wheels:
     python: cp312
     os: linux
     arch: linux_aarch64
+  - version: 0.18.2+0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp311
+    os: linux
+    arch: linux_aarch64
+  - version: 0.18.2+0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_aarch64
+  - version: 0.18.2+0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.18.2+0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
 - name: torch-fl
   short_name: Torch-FL
   versions:
@@ -662,12 +699,12 @@ wheels:
     desc_zh: 面向沐曦（MetaX）MACA 3.8.1.3 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
     desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8.1.3, exposing the unified
       flagos device.
-    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA
-      3.8.1.3 后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
-    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label comes
-      from upstream's platform table wheel_local and serves the MACA 3.8.1.3 backend
-      line. The +metax3.8.0 beside it is the other SDK's build, from upstream's CI
-      image — they are not the same SDK.
+    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA 3.8.1.3
+      后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
+    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label
+      comes from upstream's platform table wheel_local and serves the MACA 3.8.1.3
+      backend line. The +metax3.8.0 beside it is the other SDK's build, from upstream's
+      CI image — they are not the same SDK.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -826,10 +863,11 @@ wheels:
     desc_en: TransformerEngine-FL dispatch-layer wheel — lets training stacks such
       as Megatron run Transformer ops on supported chips via FlagGems/Triton or a
       vendor backend.
-    notes: 纯 Python（py3-none-any，TE_FL_SKIP_CUDA 构建，无原生扩展），一个 wheel 服务所有后端（含 NVIDIA）。公版段为上游 TE 版本，+fl.<FL 版本> 本地标签标记 FlagOS 构建。
+    notes: 纯 Python（py3-none-any，TE_FL_SKIP_CUDA 构建，无原生扩展），一个 wheel 服务所有后端（含 NVIDIA）。公版段为上游
+      TE 版本，+fl.<FL 版本> 本地标签标记 FlagOS 构建。
     notes_en: Pure Python (py3-none-any, built with TE_FL_SKIP_CUDA, no native extension);
-      one wheel serves every backend, NVIDIA included. The public segment is the
-      upstream TE version; the +fl.<flver> local label marks the FlagOS build.
+      one wheel serves every backend, NVIDIA included. The public segment is the upstream
+      TE version; the +fl.<flver> local label marks the FlagOS build.
     python: py3
     os: any
     arch: any
