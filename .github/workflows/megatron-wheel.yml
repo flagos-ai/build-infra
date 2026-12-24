@@ -207,17 +207,6 @@ jobs:
           else
             echo "note: ${nexus_host} does not resolve on this node — uploading without --add-host"
           fi
-          # The inner Nexus is plain HTTP on the LAN and must not go through the
-          # tunnel: an internal name proxied answers 500 (torch-fl-wheel.yml).
-          # The public host is left alone — a node that reaches it through its
-          # proxy must keep doing so.
-          no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
-          if [ "${nexus_host}" != "resource.flagos.net" ]; then
-            case "$no_proxy_val" in
-              *"${nexus_host}"*) ;;
-              *) no_proxy_val="${no_proxy_val:+$no_proxy_val,}${nexus_host}" ;;
-            esac
-          fi
           pypi_repo="${{ inputs.pypi_repo }}"
           # Blank input -> this backend's vendor index, plus hosted when it
           # represents its (python, arch) pair. Explicit value overrides both.
@@ -248,8 +237,8 @@ jobs:
           # a log or an image layer.
           docker run --rm \
             -e NEXUS_TOKEN \
-            -e HTTP_PROXY -e HTTPS_PROXY \
-            -e NO_PROXY="${no_proxy_val}" \
+            -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
+            -e http_proxy -e https_proxy -e no_proxy \
             -e pypi_repo="${pypi_repo}" \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
             -e INDEX_URL="${index_url}" \

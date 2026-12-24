@@ -436,25 +436,17 @@ jobs:
       # Build the wheel inside the runtime image: same python/ABI as delivery.
       # The container gets the resolved source tree (read-only) and the derived
       # version — nothing else; it talks to git only through setuptools-scm.
-      # Everything (pip) egresses the way the host does — the runner's proxy,
-      # and the host's own no_proxy if it has one, are relayed by name. This
-      # workflow invents no proxy values of its own.
       - name: Build the wheel in the runtime image
         run: |
           set -euo pipefail
           docker pull "${BASE_IMAGE}"
           mkdir -p "${WORK}/out"
-          # Prefer the proxy the runner relays into this step (lowercase wins)
-          proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
-          proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
           # No NO_PROXY of this workflow's making.
           docker run --rm \
             -e PLUGIN_VERSION \
             -e EXTRA_PYPI \
-            -e HTTPS_PROXY="${proxy_url}" \
-            -e HTTP_PROXY="${proxy_url}" \
-            -e no_proxy="${no_proxy:-}" \
-            -e NO_PROXY="${NO_PROXY:-}" \
+            -e HTTPS_PROXY -e HTTP_PROXY -e https_proxy -e http_proxy \
+            -e no_proxy -e NO_PROXY \
             -v "${WORK}/src:/work/src:ro" \
             -v "${WORK}/out:/work/out" \
             "${BASE_IMAGE}" \
@@ -524,21 +516,12 @@ jobs:
             exit 1
           fi
           echo ">>> uploading $(ls "${WORK}"/out/*.whl | xargs -n1 basename) to: ${PYPI_REPOS}"
-          # Same egress rule as the build step: relay the runner's proxy, and
-          # relay the host's no_proxy verbatim (usually unset) instead of
-          # carving out hosts ourselves. Without any proxy this container
-          # cannot resolve mirrors.aliyun.com (twine/pkginfo install) or reach
-          # resource.flagos.net (the upload).
-          proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
-          proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
           docker run --rm \
             -e NEXUS_TOKEN \
             -e PYPI_REPOS \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
-            -e HTTPS_PROXY="${proxy_url}" \
-            -e HTTP_PROXY="${proxy_url}" \
-            -e no_proxy="${no_proxy:-}" \
-            -e NO_PROXY="${NO_PROXY:-}" \
+            -e HTTPS_PROXY -e HTTP_PROXY -e https_proxy -e http_proxy \
+            -e no_proxy -e NO_PROXY \
             -v "${WORK}/out:/wheels" \
             "${BASE_IMAGE}" \
             bash -euo pipefail -c '
@@ -843,8 +826,6 @@ jobs:
           docker pull "${BASE_IMAGE}"
           mkdir -p "${WORK}/out"
           cfg="$(cat "${WORK}.cfg")"
-          proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
-          proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
           # Build needs the device: `import torch` aborts on some backends
           # without it (hygon's libamd_smi.so), and cmake's LoadHIP finds no
           # GPU arch without /dev/kfd.
@@ -857,10 +838,8 @@ jobs:
             ${RUN_FLAGS} \
             -e PLUGIN_VERSION \
             -e EXTRA_PYPI \
-            -e HTTPS_PROXY="${proxy_url}" \
-            -e HTTP_PROXY="${proxy_url}" \
-            -e no_proxy="${no_proxy:-}" \
-            -e NO_PROXY="${NO_PROXY:-}" \
+            -e HTTPS_PROXY -e HTTP_PROXY -e https_proxy -e http_proxy \
+            -e no_proxy -e NO_PROXY \
             -e CFG_JSON="${cfg}" \
             -v "${WORK}/src:/work/src:ro" \
             -v "${WORK}/out:/work/out" \
@@ -1164,16 +1143,12 @@ jobs:
             repo=$(printf '%s' "${FLAGOS_PYPI}" | sed 's#.*/repository/##; s#/simple$##')
           fi
           echo ">>> uploading $(ls "${WORK}"/out/*.whl | xargs -n1 basename) to ${repo}"
-          proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
-          proxy_url="${proxy_url:-${{ secrets.HTTP_PROXY }}}"
           docker run --rm \
             -e NEXUS_TOKEN \
             -e repo="${repo}" \
             -e EXTRA_PYPI="${EXTRA_PYPI}" \
-            -e HTTPS_PROXY="${proxy_url}" \
-            -e HTTP_PROXY="${proxy_url}" \
-            -e no_proxy="${no_proxy:-}" \
-            -e NO_PROXY="${NO_PROXY:-}" \
+            -e HTTPS_PROXY -e HTTP_PROXY -e https_proxy -e http_proxy \
+            -e no_proxy -e NO_PROXY \
             -v "${WORK}/out:/wheels" \
             "${BASE_IMAGE}" \
             bash -euo pipefail -c '
