@@ -17,12 +17,12 @@
 # TransformerEngine-FL wheel builder
 
 **`DESIGN.md` is the design of record** — why this is a pure-Python
-`py3-none-any` wheel, why NVIDIA is excluded, and how the `+fl` version is
+`py3-none-any` wheel, why NVIDIA is a lane, and how the `+fl` version is
 formed. This file is only how to run it.
 
 Builds the **pure-Python dispatch-layer `transformer_engine` wheel** from
 TransformerEngine-FL (`TE_FL_SKIP_CUDA=1`) and uploads the one wheel to every
-**non-NVIDIA** vendor PyPI plus the daily index.
+vendor PyPI (NVIDIA included) plus the daily index.
 
 Like `packaging/flaggems/` (and unlike `packaging/flagcx/`, which compiles
 native device code in a builder image), this wheel carries no native code, so it
@@ -48,7 +48,7 @@ OUTDIR=/tmp/wheels ./build.sh
 The build fails loudly if the wheel is not `py3-none-any` (TE_FL_SKIP_CUDA did
 not take) or if the version carries no `+fl.<flver>` local label.
 
-## Release (build + fan-out to all non-NVIDIA vendor PyPIs)
+## Release (build + fan-out to every vendor PyPI)
 
 Driven by `scripts/release_te_fl.py`, run from the workflow
 `.github/workflows/te-fl-release.yml`:
@@ -59,8 +59,12 @@ python3 scripts/release_te_fl.py upload-python  wheels/transformer_engine-2.17.0
 #   --dry-run lists the lanes without uploading
 ```
 
-`NEXUS_TOKEN` (`user:token`) is required for upload. NVIDIA is never a lane —
-see `NON_TE_FL_VENDORS` in the script and the reason in `DESIGN.md`.
+`NEXUS_TOKEN` (`user:token`) is required for upload. Every vendor in
+`configs.yaml` is a lane, NVIDIA included — see `DESIGN.md`.
+
+For a non-tag release ref (e.g. `v0.4.0rc1`, whose tag name carries no
+`+fl.<flver>`), pass the full version: `te_fl_ref=v0.4.0rc1`,
+`te_fl_version=2.17.0+fl.0.4.0rc1`.
 
 ## Installing the wheel
 

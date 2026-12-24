@@ -41,19 +41,26 @@ layer**, built with `TE_FL_SKIP_CUDA=1`:
 | Payload | Dispatch layer only (`TE_FL_SKIP_CUDA=1`), `py3-none-any`. No native ext. |
 | Build env | Any node — pure Python, no vendor toolchain, **no builder image**. |
 | Identity axis | None below the vendor. The wheel bytes are vendor- and SDK-independent, so **no backendlabel** (contrast `packaging/flagcx/`, whose `.so` *is* an SDK function and needs one). |
-| Distribution | Build once, upload the same wheel to **every non-NVIDIA vendor index** (`flagos-pypi-<vendor>`) + the daily index. |
-| NVIDIA | **Excluded.** On NVIDIA the native path is stock TE and the dispatch layer adds nothing (it even defaults to the slower `flagos` path); NVIDIA uses the official TransformerEngine. |
+| Distribution | Build once, upload the same wheel to **every vendor index** (`flagos-pypi-<vendor>`, NVIDIA included) + hosted + the daily index. |
+| NVIDIA | **A lane (changed 2026-12-24).** The Megatron app line installs TE-FL on every backend, nvidia-cuda13.3 included, per the 2.3.0 vendor recipes. The wheel is the same `TE_FL_SKIP_CUDA=1` dispatch layer; its CUDA vendor backend stays skipped because the wheel carries no native kernels. |
 | Version | `<upstream>+fl.<flver>`, e.g. `2.17.0+fl.0.3.0`. |
 
-## Why NVIDIA is not on this line
+## Why NVIDIA is a lane now
 
-TE-FL's native build is NVIDIA-CUDA-specific (nvcc / `CMAKE_CUDA`), so a native
-TE-FL build on NVIDIA produces exactly stock TE's kernels — no gain. The only
-thing the fork adds there is the dispatch indirection, whose default
-(`TE_FL_PREFER=flagos`) would route NVIDIA ops to FlagGems/Triton, slower than
-TE's own CUDA. NVIDIA therefore stays on the official TransformerEngine; this
-line never uploads to `flagos-pypi-nvidia`. The exclusion lives in
-`scripts/release_te_fl.py` (`NON_TE_FL_VENDORS`).
+The line originally excluded NVIDIA: the argument was that on NVIDIA stock
+TE's CUDA kernels are the native path and the dispatch indirection
+(`TE_FL_PREFER=flagos` by default) only adds a slower path. The 2.3.0 Megatron
+recipes install `transformer_engine` from TransformerEngine-FL on NVIDIA too
+(`TE_FL_SKIP_CUDA=1`, same wheel), so the fork runs `--transformer-impl
+transformer_engine` through the plugin dispatch layer there as well. NVIDIA is
+therefore an ordinary fan-out lane from 2026-12-24 on; `scripts/release_te_fl.py`
+has no vendor exclusion list.
+
+The wheel bytes are identical to every other vendor's copy — it still has
+`SKIP_CUDA_BUILD = True` and no native kernel. On `flagos-pypi-nvidia` the
+index also carries the stock `transformer_engine` front-end (2.18.0), which
+sorts above the fork's 2.17.0 public segment: consumers must pin the exact
+`==2.17.0+fl.<flver>` version, never a bare name.
 
 ## Version — upstream public, FL version in the local label
 
@@ -78,8 +85,10 @@ The goal is that Megatron-LM-FL resolves `transformer-engine` to **our** wheel,
 never stock TE from PyPI or a vendor's own fork off an extra index.
 
 - **Primary guard: index isolation.** The vendor image installs from
-  `flagos-pypi-<vendor>` only; the public PyPI / an NVIDIA extra index is not on
-  the search path.
+  `flagos-pypi-<vendor>` only; the public PyPI is not on the search path. On
+  NVIDIA the vendor index also carries the stock `transformer_engine`
+  front-end (2.18.0), so the exact `==2.17.0+fl.<flver>` pin is what picks the
+  fork's wheel over it.
 - **Secondary guard: the `+fl` local label.** PEP 440 makes a version with a
   local label sort **above** the same public version without one, so on a tie
   (`2.17.0` stock vs `2.17.0+fl.0.3.0`) ours wins. It is not a convention
@@ -92,8 +101,9 @@ satisfied unchanged, since the public `2.17.0` segment is what those checks read
 ## What is NOT decided here
 
 - **Wiring the pin into images.** For Megatron to actually install this wheel, a
-  non-NVIDIA backend must carry `transformer_engine==<ver>` in `configs.yaml`
-  (`deps` / `deps_app`) the way `hygon` carries its vendor TE today. That change
+  backend must carry `transformer_engine==<ver>` in `configs.yaml`
+  (`deps` / `deps_app`) the way `hygon` carries its vendor TE today; on NVIDIA
+  the pin is mandatory because the index also carries stock TE. That change
   is per-vendor and gated on FlagGems op coverage for the ops Megatron triggers
   on that chip — tracked with the Megatron-LM-FL integration, not here.
 - **Op coverage.** Whether the `flagos` path actually covers a given chip's
