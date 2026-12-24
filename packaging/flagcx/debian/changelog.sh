@@ -24,6 +24,7 @@
 #
 #   vX.Y.Z                  -> X.Y.Z-1
 #   vX.Y.Z-rcN[.M][.postP]  -> X.Y.Z~rcN[.M][.postP]-1
+#   vX.Y.ZrcN[.postP]       -> X.Y.Z~rcN[.postP]-1
 #   vX.Y.Z.devN             -> X.Y.Z~~devN-1
 #
 # Anything else exits non-zero rather than guessing.
@@ -39,6 +40,8 @@ deb_version() {
     local tag="${1#v}"
     if [[ "$tag" == *-* ]]; then
         tag="${tag%%-*}~${tag#*-}"
+    elif [[ "$tag" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(rc[0-9].*)$ ]]; then
+        tag="${BASH_REMATCH[1]}~${BASH_REMATCH[2]}"
     fi
     if [[ "$tag" =~ ^(.*)\.dev([0-9]+)$ ]]; then
         tag="${BASH_REMATCH[1]}~~dev${BASH_REMATCH[2]}"
