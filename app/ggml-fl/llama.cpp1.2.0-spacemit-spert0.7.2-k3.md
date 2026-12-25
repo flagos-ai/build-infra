@@ -21,14 +21,14 @@
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-stable/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0`
 
 **Manifest digest:** `sha256:b94fcb9b8a08bd4caa3a0e642f4812f88a41d8e285b83c1421fc769d0f8eeed2`
 
 Run one SPERT workload at a time. Use the same Bash session for the Docker commands. Adjust the model path and the library paths to match your host.
 
 ```bash
-IMG='harbor.baai.ac.cn/flagos-stable/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0'
+IMG='harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0'
 MODEL="$HOME/models/Qwen3-4B-Q4_0.gguf"
 docker pull --platform linux/riscv64 "$IMG"
 ```
@@ -91,6 +91,6 @@ Check for a successful response with a nonempty `choices` array.
 
 ### 2.3.0-0.1.0
 
-*2026-12-25 06:41:23 UTC*
+*2026-12-25 07:02:43 UTC*
 
 Republished the SpacemiT K3 image under the application naming convention. The manifest digest and image contents are unchanged.
