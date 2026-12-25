@@ -44,6 +44,10 @@ title: "vllm0.24.0-metax-maca3.8.1.3"
 
 `vllm-plugin-fl==0.3.0`
 
+## 环境变量
+
+- `GEMS_VENDOR=metax`
+
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-metax-maca3.8.1.3:2.3.0-0.3.0`
@@ -54,6 +58,8 @@ title: "vllm0.24.0-metax-maca3.8.1.3"
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-metax-maca3.8.1.3:2.3.0-0.3.0
 ```
 
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
+
 以下两种方式任选其一：
 
 ### 使用容器工具包
@@ -61,19 +67,28 @@ IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-metax-maca3.8.1.3:2.3.0-0.3.0
 启动交互式 shell：
 
 ```bash
-metax-docker run --rm -it $IMG bash
+metax-docker run --rm -it \
+  --ipc=host \
+  --shm-size=64g \
+  $IMG bash
 ```
 
 以默认设置启动应用：
 
 ```bash
-metax-docker run --rm -it $IMG
+metax-docker run --rm -it \
+  --ipc=host \
+  --shm-size=64g \
+  $IMG
 ```
 
 向启动器传参：
 
 ```bash
-metax-docker run --rm -it $IMG vllm-serve --model <path> --port 9000
+metax-docker run --rm -it \
+  --ipc=host \
+  --shm-size=64g \
+  $IMG vllm-serve --model <path> --port 9000
 ```
 
 ### 无需工具包——直接使用 docker / podman
@@ -85,6 +100,8 @@ docker run --rm -it \
   --device /dev/mxcd \
   --device /dev/dri \
   --group-add video \
+  --ipc=host \
+  --shm-size=64g \
   $IMG bash
 ```
 
@@ -95,6 +112,8 @@ docker run --rm -it \
   --device /dev/mxcd \
   --device /dev/dri \
   --group-add video \
+  --ipc=host \
+  --shm-size=64g \
   $IMG
 ```
 
@@ -105,6 +124,8 @@ docker run --rm -it \
   --device /dev/mxcd \
   --device /dev/dri \
   --group-add video \
+  --ipc=host \
+  --shm-size=64g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

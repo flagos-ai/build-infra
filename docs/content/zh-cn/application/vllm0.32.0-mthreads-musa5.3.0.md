@@ -44,6 +44,11 @@ title: "vllm0.32.0-mthreads-musa5.3.0"
 
 `vllm-plugin-fl==0.5.0rc1+g843ed1d.d20261214`
 
+## 环境变量
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`
+
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-mthreads-musa5.3.0:2.3.0-0.5.0rc1_g843ed1d.d20261214`
@@ -53,6 +58,8 @@ title: "vllm0.32.0-mthreads-musa5.3.0"
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-mthreads-musa5.3.0:2.3.0-0.5.0rc1_g843ed1d.d20261214
 ```
+
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
 
 以下两种方式任选其一：
 
@@ -64,6 +71,8 @@ IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-mthreads-musa5.3.0:2.3.0-0.5.0rc1_g8
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG bash
 ```
 
@@ -73,6 +82,8 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG
 ```
 
@@ -82,6 +93,8 @@ docker run --rm -it \
 docker run --rm -it \
   --runtime mthreads \
   --env MTHREADS_VISIBLE_DEVICES=all \
+  --ipc=private \
+  --shm-size=64g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -94,6 +107,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG bash
 ```
 
@@ -104,6 +119,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG
 ```
 
@@ -114,6 +131,8 @@ docker run --rm -it \
   --device /dev/mtgpu.0 \
   --device /dev/dri \
   -v /usr/bin/mthreads-gmi:/usr/bin/mthreads-gmi:ro \
+  --ipc=private \
+  --shm-size=64g \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

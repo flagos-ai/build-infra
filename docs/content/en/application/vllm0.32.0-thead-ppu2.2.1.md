@@ -43,6 +43,14 @@ title: "vllm0.32.0-thead-ppu2.2.1"
 
 `vllm-plugin-fl==0.5.0.dev0+g00a52d1.d20261129`
 
+## Environment
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `USE_FLAGTUNE=0`
+- `VLLM_ENGINE_ITERATION_TIMEOUT_S=72000`
+- `VLLM_RPC_TIMEOUT=72000000`
+- `VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=7200`
+
 ## Launch
 
 **Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.2.1:2.3.0-0.5.0.dev0_g00a52d1.d20261129`
@@ -52,6 +60,8 @@ The image name is long — assign it to a variable first:
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-thead-ppu2.2.1:2.3.0-0.5.0.dev0_g00a52d1.d20261129
 ```
+
+The commands below include the extra `docker run` options this backend recommends for this image.
 
 ### Without a toolkit — plain docker / podman
 
@@ -64,6 +74,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG bash
 ```
 
@@ -76,6 +89,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG
 ```
 
@@ -88,6 +104,9 @@ docker run --rm -it \
   --ipc host \
   --network host \
   -v /dev:/dev \
+  --ulimit memlock=-1 \
+  --ulimit stack=67108864 \
+  --init \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

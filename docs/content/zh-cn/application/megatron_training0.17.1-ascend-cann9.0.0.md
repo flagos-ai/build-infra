@@ -24,7 +24,7 @@ title: "megatron_training0.17.1-ascend-cann9.0.0"
 
 - **架构:** aarch64
 - **芯片型号:** Ascend 910B
-- **宿主机驱动:** 26.0.rc1
+- **宿主机驱动:** 25.5.2
 - **容器工具包** <em>(可选)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装" aria-label="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装">&#9432;</button>: Ascend-docker-runtime >= 6.0.RC3
 
 ## 镜像内容
