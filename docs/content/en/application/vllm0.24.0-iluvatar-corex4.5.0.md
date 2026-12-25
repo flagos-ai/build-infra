@@ -54,6 +54,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-iluvatar-corex4.5.0:2.3.0-0.3.0
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -64,6 +66,9 @@ Start an interactive shell:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -73,6 +78,9 @@ Start the app with its default settings:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -82,6 +90,9 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --runtime iluvatar \
   --env IX_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -93,6 +104,9 @@ Start an interactive shell:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -102,6 +116,9 @@ Start the app with its default settings:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -111,6 +128,9 @@ Pass arguments to the launcher:
 docker run --rm -it \
   --device /dev/iluvatar0 \
   --device /dev/itrctl \
+  --ipc=host \
+  --shm-size=64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

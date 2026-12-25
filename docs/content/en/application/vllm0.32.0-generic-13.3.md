@@ -47,6 +47,10 @@ title: "vllm0.32.0-generic-13.3"
 ## Environment
 
 - `VLLM_USE_FLASHINFER_SAMPLER=0`
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `USE_FLAGTUNE=0`
+- `OMP_NUM_THREADS=1`
+- `NCCL_NVLS_ENABLE=0`
 
 ## Launch
 
@@ -58,6 +62,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-generic-13.3:2.3.0-0.5.0.dev0_g814b6d3.d20261117
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -67,6 +73,9 @@ Start an interactive shell:
 ```bash
 docker run --rm -it \
   --gpus all \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -75,6 +84,9 @@ Start the app with its default settings:
 ```bash
 docker run --rm -it \
   --gpus all \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -83,6 +95,9 @@ Pass arguments to the launcher:
 ```bash
 docker run --rm -it \
   --gpus all \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -98,6 +113,9 @@ docker run --rm -it \
   -v /usr/bin/nvidia-smi:/usr/bin/nvidia-smi:ro \
   -v /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:ro \
   -v /usr/lib/x86_64-linux-gnu/libcuda.so.1:/usr/lib/x86_64-linux-gnu/libcuda.so.1:ro \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG bash
 ```
 
@@ -111,6 +129,9 @@ docker run --rm -it \
   -v /usr/bin/nvidia-smi:/usr/bin/nvidia-smi:ro \
   -v /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:ro \
   -v /usr/lib/x86_64-linux-gnu/libcuda.so.1:/usr/lib/x86_64-linux-gnu/libcuda.so.1:ro \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG
 ```
 
@@ -124,6 +145,9 @@ docker run --rm -it \
   -v /usr/bin/nvidia-smi:/usr/bin/nvidia-smi:ro \
   -v /usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1:ro \
   -v /usr/lib/x86_64-linux-gnu/libcuda.so.1:/usr/lib/x86_64-linux-gnu/libcuda.so.1:ro \
+  --ipc=host \
+  --shm-size 64g \
+  --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
 

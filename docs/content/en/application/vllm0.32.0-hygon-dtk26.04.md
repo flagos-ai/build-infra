@@ -44,6 +44,12 @@ title: "vllm0.32.0-hygon-dtk26.04"
 
 `vllm-plugin-fl==0.5.0.dev0+g4856534.d20261125`
 
+## Environment
+
+- `VLLM_USE_V2_MODEL_RUNNER=1`
+- `VLLM_ALLOW_LONG_MAX_MODEL_LEN=1`
+- `TORCH_DEVICE_BACKEND_AUTOLOAD=0`
+
 ## Launch
 
 **Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125`
@@ -54,6 +60,8 @@ The image name is long — assign it to a variable first:
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125
 ```
 
+The commands below include the extra `docker run` options this backend recommends for this image.
+
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
 
 ### With the container toolkit
@@ -63,6 +71,8 @@ Start an interactive shell:
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG bash
 ```
 
@@ -71,6 +81,8 @@ Start the app with its default settings:
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG
 ```
 
@@ -79,6 +91,8 @@ Pass arguments to the launcher:
 ```bash
 docker run --rm -it \
   -e DCU_VISIBLE_DEVICES=all \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
@@ -94,6 +108,8 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG bash
 ```
 
@@ -107,6 +123,8 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG
 ```
 
@@ -120,5 +138,7 @@ docker run --rm -it \
   --group-add video \
   -v /opt/hyhal:/opt/hyhal \
   --security-opt seccomp=unconfined \
+  --ipc=host \
+  --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
