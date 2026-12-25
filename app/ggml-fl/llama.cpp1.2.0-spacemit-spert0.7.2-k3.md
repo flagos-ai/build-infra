@@ -11,7 +11,7 @@
 
 ### Application
 
-- **ggml-fl release line:** `v0.1.0rc` (SpacemiT provider, source revision `727971c`)
+- **ggml-fl source:** `727971cac3935026971862011d4e34900dc59439` (SpacemiT provider), four commits after `v0.1.0rc` (`906bf64`).
 - **llama.cpp:** `v1.2.0` (b13368, `7b923e60a`), built from a separate source checkout
 - **ggml:** `1.3.0`
 
@@ -21,14 +21,14 @@
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-stable/ggml-fl-k3:llama-v1.2.0`
+**Published:** `harbor.baai.ac.cn/flagos-stable/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0`
 
 **Manifest digest:** `sha256:b94fcb9b8a08bd4caa3a0e642f4812f88a41d8e285b83c1421fc769d0f8eeed2`
 
 Run one SPERT workload at a time. Use the same Bash session for the Docker commands. Adjust the model path and the library paths to match your host.
 
 ```bash
-IMG='harbor.baai.ac.cn/flagos-stable/ggml-fl-k3:llama-v1.2.0'
+IMG='harbor.baai.ac.cn/flagos-stable/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0'
 MODEL="$HOME/models/Qwen3-4B-Q4_0.gguf"
 docker pull --platform linux/riscv64 "$IMG"
 ```
@@ -89,8 +89,8 @@ Check for a successful response with a nonempty `choices` array.
 
 ## Changelog
 
-### llama-v1.2.0
+### 2.3.0-0.1.0
 
-*2026-12-25 03:19:56 UTC*
+*2026-12-25 06:41:23 UTC*
 
-Initial SpacemiT K3 image for ggml-fl with llama.cpp v1.2.0, local text generation and single-slot HTTP serving.
+Republished the SpacemiT K3 image under the application naming convention. The manifest digest and image contents are unchanged.
