@@ -39,6 +39,8 @@ MIXED = frozenset({"vllm_plugin_fl"})
 
 # A build from a branch head, not a release: `<version>+g<sha>.d<date>`.
 TEMP_RE = re.compile(r"\+g[0-9a-f]{7,40}\.d\d{8}")
+# The `d<date>` part of a temp version — the day its branch head was built.
+_TEMP_DATE_RE = re.compile(r"\.d(\d{8})")
 
 AARCH64_VENDORS = frozenset({"ascend"})
 
@@ -88,6 +90,35 @@ def _public(version: str) -> object:
     return Version(version.split("+")[0])
 
 
+def _order(version: str) -> tuple:
+    """Sort key for lane versions: public part, then the temp build date.
+
+    The label is not part of the order — two flavours of one version differ
+    only in the local segment, and the caller has already selected one. A
+    branch-head build (`+g<sha>.d<date>`) and a tag-form wheel of the same
+    public version would otherwise tie, and `max` would pick whichever the
+    index listed last rather than the newer build.
+    """
+    m = _TEMP_DATE_RE.search(version)
+    return (_public(version), int(m.group(1)) if m else 0)
+
+
+def _carries(version: str, label: str) -> bool:
+    """Whether `version`'s local segment names the flavour `label`.
+
+    Tag form: `+<label>` directly. Temp form (`+g<sha>.d<date>` already fills
+    the local segment): the label follows a dot. Without the temp branch a
+    lane whose only current wheel came from a branch head would read as "no
+    wheel for this flavour" and a stale tag-built wheel would be pinned.
+    """
+    if "+" not in version:
+        return False
+    local = version.rpartition("+")[2]
+    if local == label:
+        return True
+    return bool(TEMP_RE.search(version)) and local.endswith("." + label)
+
+
 class Lane:
     """One run's view of the candidate lane, each index page read once."""
 
@@ -131,25 +162,23 @@ class Lane:
         ]
 
     def latest(self, dist: str, label: str, python: str, arch: str) -> str:
-        """The lane's newest `dist` for this row and label, or ""."""
+        """The lane's newest `dist` for this row and label, or "".
+
+        A label sits in the local segment: tag form `0.5.0rc1+py3`; a temp
+        build puts its commit/date there instead, so the label follows a dot
+        (`0.5.0rc1+ge95a7fc.d20261225.py3`). Between the two, the temp build's
+        build date on the same public version decides, so the newest branch
+        head wins over the tag-built wheel it supersedes.
+        """
         out = []
         for v in self.versions(dist, python, arch):
             if label:
-                if "+" not in v or v.rpartition("+")[2] != label:
+                if not _carries(v, label):
                     continue
             elif "+" in v:
                 continue
             out.append(v)
-        return max(out, key=_public) if out else ""
-
-    def released(self, dist: str, label: str, python: str, arch: str) -> str:
-        """The newest non-temp `dist` carrying `label`."""
-        out = [
-            v
-            for v in self.versions(dist, python, arch)
-            if not TEMP_RE.search(v) and v.rpartition("+")[2] == label
-        ]
-        return max(out, key=_public) if out else ""
+        return max(out, key=_order) if out else ""
 
     def pin(self, requirement: str, python: str, arch: str, where: str = "") -> str:
         """Rewrite one exact requirement line to the lane's latest for the row."""
@@ -238,16 +267,21 @@ def resolve_row(
         ]
     if _app_name(app_key) == "vllm":
         # The plugin is not a configs.yaml pin; its label comes from the lane.
+        # The lane's newest wheel for the label counts, branch-head build
+        # included: the plugin line has no scheduled build, so a backend added
+        # on its release branch (evas, 2026-12-24) exists only as a temp-form
+        # wheel until a tag is cut, and refusing it would pin an older tag
+        # wheel the backend cannot load.
         label = vllm_plugin.label(where, lane.repo)
-        got = lane.released("vllm_plugin_fl", label, python, arch)
+        got = lane.latest("vllm_plugin_fl", label, python, arch)
         if not got:
             raise SystemExit(
                 f"rc_pins: {where or 'row'} needs the plugin wheel "
-                f"'vllm-plugin-fl+{label}', but {lane.base} carries no released "
-                f"wheel for it. Publish that flavor's RC wheel first — an RC "
-                f"image must not fall back to the release pin, and a native row "
-                f"must not take the pure-python wheel (the identity "
-                f"weak_ref_tensor leaks VRAM, see packaging/vllm/plugin-build.yaml)."
+                f"'vllm-plugin-fl+{label}', but {lane.base} carries no wheel "
+                f"for it. Publish that flavor's RC wheel first — an RC image "
+                f"must not fall back to the release pin, and a native row must "
+                f"not take the pure-python wheel (the identity weak_ref_tensor "
+                f"leaks VRAM, see packaging/vllm/plugin-build.yaml)."
             )
         out["plugin_fl_version"] = got
     return out
