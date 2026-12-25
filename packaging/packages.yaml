@@ -967,31 +967,6 @@ debs:
     notes_en: Pure-Python DEB package; pair with backend-matched FlagTree and PyTorch.
     os: ubuntu22.04
     arch: all
-- name: flagcx
-  short_name: FlagCX
-  versions:
-  - version: 0.14.0+cann9.0.0
-    apt_repo: flagos-apt-ubuntu24.04
-    binary_pkg: libflagcx-ascend-cann9.0.0
-    pkg_version: 0.14.0-1
-    desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 FlagCX 集合通信共享库 DEB 安装包。
-    desc_en: FlagCX collective-communication shared library DEB package for Ascend
-      CANN 9.0.0.
-    notes: 开发头文件可额外安装伴生包 libflagcx-ascend-cann9.0.0-dev。
-    notes_en: Install companion package libflagcx-ascend-cann9.0.0-dev for C/C++ headers.
-    os: ubuntu24.04
-    arch: arm64
-  - version: 0.14.0+dtk2604
-    apt_repo: flagos-apt-ubuntu24.04
-    binary_pkg: libflagcx-hygon-dtk26.04
-    pkg_version: 0.14.0-1
-    desc_zh: 面向海光（Hygon）DTK 26.04 的 FlagCX 集合通信共享库 DEB 安装包。
-    desc_en: FlagCX collective-communication shared library DEB package for Hygon
-      DTK 26.04.
-    notes: 开发头文件可额外安装伴生包 libflagcx-hygon-dtk26.04-dev。
-    notes_en: Install companion package libflagcx-hygon-dtk26.04-dev for C/C++ headers.
-    os: ubuntu24.04
-    arch: amd64
 - name: flag_attn
   short_name: FlagAttention
   versions:
