@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# 6 FlagOS operator libraries (纯 Python) — builds each as a py3-none-any wheel
+# FlagOS operator libraries (纯 Python) — builds each as a py3-none-any wheel
 # from its upstream release tag.
 #
 # This is the packaging companion to .github/workflows/flaglibs-wheel.yml.
@@ -26,7 +26,7 @@
 # for flag_attn. We build exactly the tag, so the wheel carries the release
 # version (`v0.3.0` -> `0.3.0`). No build-infra-synthesized version number.
 #
-# Selection:   FLAGLIBS="flag_attn flagsparse"   (default: all seven)
+# Selection:   FLAGLIBS="flag_attn flagsparse"   (default: all entries in build-config.yaml)
 # Output:      OUTDIR=/tmp/wheels                 (default: ./wheels)
 # Ref override: REF_flag_attn=v0.4.0 per lib       (default: build-config.yaml)
 #               a commit SHA also works — it names the tree, a tag name only
@@ -159,13 +159,24 @@ for key in $FLAGLIBS; do
   fi
 
   echo "   version: $(cd "$src" && git describe --tags 2>/dev/null || echo "$ref")"
-  "$py" -m pip wheel "$src" --no-deps --no-build-isolation -w "$OUTDIR"
+  wheel_log="$workdir/$key-pip-wheel.log"
+  "$py" -m pip wheel "$src" --no-deps --no-build-isolation -w "$OUTDIR" 2>&1 | tee "$wheel_log"
 
   # Exactly one wheel for this lib, and it must be py3-none-any. A platform tag
   # means the build accidentally compiled C++ (wrong ref) — fail loudly.
-  wheel="$(ls -t "$OUTDIR"/"${key//-/_}"-*.whl 2>/dev/null | head -1)"
-  if [ -z "$wheel" ]; then
-    echo "ERROR: no ${pkg} wheel produced" >&2
+  # The wheel's normalized distribution name may differ from the config key.
+  wheel_name="$("$py" - "$wheel_log" <<'PY'
+import re
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as log:
+    filenames = re.findall(r"Created wheel for .+: filename=(\S+)", log.read())
+print(filenames[-1] if filenames else "")
+PY
+)"
+  wheel="$OUTDIR/$wheel_name"
+  if [ -z "$wheel_name" ] || [ ! -f "$wheel" ]; then
+    echo "ERROR: no ${key} wheel produced" >&2
     exit 1
   fi
   case "$wheel" in
