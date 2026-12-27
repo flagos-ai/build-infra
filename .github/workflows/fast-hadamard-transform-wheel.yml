@@ -14,12 +14,9 @@
 
 name: fast-hadamard-transform Wheel
 
-# The `fast_hadamard_transform` wheel for the nvidia backends. PyPI serves only
-# an sdist and it has no csrc/, so no install can compile it (issue #1892);
-# the GitHub tag archive does. Built on the nvcr devel image with the backend's
-# exact torch — see packaging/fast-hadamard-transform/README.md.
-#
-# Uploads are manual and off by default. No schedule.
+# `fast_hadamard_transform` wheel for the nvidia backends: PyPI's sdist has no
+# csrc/ so cannot compile (issue #1892); the GitHub tag archive can. Built on
+# the nvcr devel image with the backend's exact torch. Uploads are manual.
 
 on:
   workflow_dispatch:
@@ -50,8 +47,7 @@ permissions:
 
 jobs:
   authorize:
-    # builders.txt gate; checkout first because local composite actions are
-    # resolved from the workspace.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -59,8 +55,7 @@ jobs:
 
   set-matrix:
     needs: authorize
-    # ubuntu-latest: the row comes off configs.yaml, so no PyYAML on the build
-    # node; it also reaches github.com without the runner's proxy.
+    # Row comes off configs.yaml; no PyYAML on the build node.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.build-args.outputs.matrix }}
@@ -92,12 +87,9 @@ jobs:
 
           vendor, key = backend.split("-", 1)
           cfg = yaml.safe_load(open("configs.yaml"))
-          # "cuda13.0.3" -> (13, 0, 3).
           def ver(b):
               return tuple(int(x) for x in b[len("cuda"):].split("."))
 
-          # This line is the nvidia CUDA one: the devel base image and the
-          # pinned torch are both NVIDIA's.
           if vendor != "nvidia" or not key.startswith("cuda"):
               sys.exit(f"error: '{backend}' is not an nvidia-CUDA backend; "
                        "this wheel line builds only on those")
@@ -114,8 +106,7 @@ jobs:
 
           cuda = ".".join(str(p) for p in ver(key))
           major, minor = ver(key)[:2]
-          # The exact dep the runtime installs, local label included: same
-          # index, same file, so the ABI matches without building inside it.
+          # The exact dep the runtime installs; same index, same file.
           torch_pin = next(d for d in row["deps"].split()
                            if d.startswith("torch=="))
           torch = torch_pin.split("==", 1)[1]
@@ -123,8 +114,7 @@ jobs:
               f"{backend} installs torch {torch}, which is not a cu{major}{minor} "
               "build — the extension would compile against another CUDA line")
 
-          # The tag moves; the commit does not. codeload then serves one fixed
-          # tarball and the build does not depend on the tag still pointing here.
+          # Pin the commit so codeload serves one fixed tarball.
           version = os.environ["FHT_VERSION"]
           refs = subprocess.run(
               ["git", "ls-remote", os.environ["FHT_REPO"],
@@ -164,8 +154,6 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # No Harbor login: both bases (nvcr devel, vendor index) are direct.
-
       - name: Build the wheel image
         working-directory: packaging/fast-hadamard-transform
         env:
@@ -179,14 +167,11 @@ jobs:
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
         run: |
           set -euo pipefail
-          # Relay the RUNNER's own proxy for the codeload fetch; runners that
-          # reach GitHub directly have none set and stay direct. Never
-          # hardcoded — a value baked in here would bypass the tunnel.
+          # Relay the runner's own proxy; never hardcode.
           proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
-          # The gates and the ABI smoke run inside the build; a failure means
-          # the wheel is broken and must not be published. The source is
-          # commit-pinned, so the layers stay cacheable across runs.
+          # Gates and ABI smoke run inside the build; source is commit-pinned
+          # so layers stay cacheable.
           docker build \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg TORCH_PIN="${TORCH_PIN}" \
@@ -201,7 +186,7 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection; the upload reads /wheels from the image.
+      # Host-side copy for inspection; upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/fast-hadamard-transform
         run: |
@@ -224,16 +209,14 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
-          # Upload from inside the build image: the wheel and a python live
-          # there. The secret travels via `-e` so it lands in no process list
-          # or image layer.
+          # Wheel and python live in the build image; the secret travels via
+          # -e so it lands in no process list or image layer.
           docker run --rm \
             -e NEXUS_TOKEN \
             -e pypi_repo="${pypi_repo}" \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # pkginfo >=1.11 reads the Metadata-Version 2.4 that setuptools
-              # >=77 stamps; older pkginfo aborts the upload.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               python3 -m pip install --quiet --break-system-packages \
                 --index-url "https://mirrors.cloud.tencent.com/pypi/simple" \
                 --upgrade twine pkginfo
@@ -251,8 +234,6 @@ jobs:
           PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
-          # Same derivation as the upload step's (its shell does not survive
-          # into this step).
           pypi_repo="${PYPI_REPO:-flagos-pypi-nvidia}"
           mkdir -p .wheel-info
           for w in packaging/fast-hadamard-transform/wheels/*.whl; do
@@ -272,8 +253,7 @@ jobs:
         if: ${{ always() }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
     if: ${{ always() && inputs.upload && !cancelled() }}

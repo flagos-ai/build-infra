@@ -17,22 +17,16 @@ name: Publish documentation for runtime images
 permissions:
   contents: read
 
-# Publication is gated on review+merge: when reviewed per-image descriptions
-# land on main (a runtime-changelog PR merged), push them to the Harbor
-# repository. Nothing goes live until the description diff has been reviewed
-# and merged. Mirrors pubdoc-base.yml for the runtime layer.
+# Push reviewed per-image descriptions to Harbor on merge; mirrors
+# pubdoc-base.yml.
 
 on:
-  # Whenever a runtime image description changes on main (usually a followup
-  # to the runtime image rebuild), the image repository description is
-  # automatically updated.
   push:
     branches: [main]
     paths:
       - 'runtime/*.md'
 
-  # For the occasional github failure when changes on 'runtime/*.md' files
-  # fail to trigger this workflow.
+  # Backstop when path filters miss.
   workflow_dispatch:
 
 defaults:
@@ -41,10 +35,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -67,10 +58,7 @@ jobs:
       - name: Build the image list
         run: python3 scripts/docs/gen_data.py
       - name: Refresh the Changelog section
-        # Recompute it from the changelog files rather than trusting the copy
-        # committed in the readme: a changelog entry dated after the last
-        # description refresh is on main but not yet in the readme, and this is
-        # what publishes it.
+        # Recompute from changelogs: the readme copy may lag behind main.
         run: python3 scripts/docs/gen_descriptions.py --changelog-only --layer runtime
       - name: Upload descriptions to Harbor
         run: python3 scripts/docs/upload_descriptions.py --layer runtime

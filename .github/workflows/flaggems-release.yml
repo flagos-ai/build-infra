@@ -14,14 +14,9 @@
 
 name: FlagGems Release Wheels
 
-# This workflow:
-#
-# — build the pure-Python flag_gems wheel → push to every vendor PyPI.
-# — Build cpp operator wheels inside the runtime image (step 6).
-# — Write flaggems: into configs.yaml, commit, open a PR.
-#
-# Prerequisites: runtime images at the stack version must be present on each
-# vendor's self-hosted runner.
+# Builds the pure-Python flag_gems wheel and the cpp operator wheels, pushes
+# both to every vendor PyPI, and opens a PR bumping configs.yaml. Requires
+# runtime images at the stack version on each vendor runner.
 
 on:
   workflow_dispatch:
@@ -49,7 +44,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
+    # builders.txt gate.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -94,10 +89,8 @@ jobs:
           if [ -n "${PYPI_REPO}" ]; then
             lanes=("${PYPI_REPO}")
           else
-            # One line per lane the upload above reached. That set is what
-            # scripts/release_flaggems.py itself uploads to — every vendor in
-            # configs.yaml plus the daily index — so it is asked of that module
-            # rather than listed here, and the two cannot drift.
+            # Same lanes as release_flaggems.py uploads to; asked of the module
+            # so the two cannot drift.
             mapfile -t lanes < <(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
@@ -112,8 +105,6 @@ jobs:
             )
           fi
           echo ">>> publish lanes: ${lanes[*]}"
-          # The distribution name is the wheel's own, read off the file, and
-          # the version is spelled in the filename too — the record reads it.
           for w in wheels/*.whl; do
             for lane in "${lanes[@]}"; do
               printf '%s\t%s\t%s\t%s\n' "$(basename "$w" | cut -d- -f1)" "" \
@@ -170,7 +161,6 @@ jobs:
 
       - name: Pull runtime image
         run: |
-          # Tag derives from configs.yaml version: — never hardcode it.
           version=$(python3 -c "import yaml;print(yaml.safe_load(open('configs.yaml'))['version'])")
           reg=$(python3 -c "import yaml;c=yaml.safe_load(open('.github/build-config.yml'));print(c['registry']['host']+'/'+c['registry']['prefixes']['runtime'])")
           echo "RUNTIME_IMAGE=${reg}/flagos-runtime-${BACKEND}:${version}" >> "$GITHUB_ENV"
@@ -196,15 +186,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          # Same lane derivation as upload-cpp: the vendor is the backend's
-          # first segment, and its index is flagos-pypi-<vendor>. A named repo
-          # replaces that, exactly as the upload did.
+          # Same lane derivation as upload-cpp.
           vendor="${BACKEND%%-*}"
           lane="${PYPI_REPO:-flagos-pypi-${vendor}}"
           for w in wheels-cpp/*.whl; do
             # One distribution per cmake backend, suffixed into the wheel name
-            # (flag_gems_cpp_cuda / _npu / _musa); the catalog name is the
-            # wheel's own stem, as for the other packages here.
+            # (flag_gems_cpp_cuda / _npu / _musa); catalog name is the stem.
             printf '%s\t%s\t%s\t%s\n' "$(basename "$w" | cut -d- -f1)" "" \
               "${lane}" "$(basename "$w")" >> .wheel-info/manifest.tsv
           done
@@ -232,15 +219,12 @@ jobs:
       - name: Set FlagGems version + open PR
         run: python3 scripts/release_flaggems.py update-config "${{ inputs.flaggems_ref }}"
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml; one committer per run keeps
+  # fan-out dispatches from racing on packaging/packages.yaml.
   record-wheel-info:
     needs: [python-wheel, cpp-wheels]
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped
+    # needs-job must not read as success.
     if: ${{ always() && needs.python-wheel.result == 'success' && !cancelled() }}
     permissions:
       contents: write

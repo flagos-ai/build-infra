@@ -14,20 +14,12 @@
 
 name: Wheel Uploader Image
 
-# Publishes packaging/upload/ (twine + pkginfo, nothing else) to the builder
-# prefix. Every wheel line's upload step runs `docker run --rm` on this image
-# instead of installing twine into the runner's own python -- see the
-# Containerfile for why that dependency had to go.
-#
-# ONE IMAGE, BOTH ARCHITECTURES. Upload steps run wherever their wheel line
-# runs, and that includes the ascend pair on aarch64 CANN nodes. Each arch is
-# built natively on a node that has it and the two are combined into one tag:
-# Docker Hub is unreachable from every node, so a cross-arch build has no base
-# image to resolve and no emulator is installed to run one.
-#
-# Manual trigger only: this image changes when the upload tooling changes, not
-# on a cadence. The release tag is configs.yaml's stack version, the same tag
-# every other tool image in the builder prefix carries.
+# Publishes packaging/upload/ (twine + pkginfo) to the builder prefix; wheel
+# lines upload via `docker run --rm` on this image (see the Containerfile for
+# why twine is not on the runner). One image, both architectures: each arch is
+# built natively on a node that has it, then combined — Docker Hub is
+# unreachable, so cross-arch emulation is not an option. Manual trigger;
+# tag = configs.yaml's stack version.
 
 on:
   workflow_dispatch:
@@ -77,10 +69,7 @@ jobs:
           IMAGE: ${{ steps.ref.outputs.image }}
         run: |
           set -euo pipefail
-          # The node that took this job must be the architecture the tag claims.
-          # A mislabelled runner would publish an `arm64` tag holding amd64
-          # layers, and nothing would notice until the other architecture's
-          # node failed to pull it.
+          # A mislabelled runner would publish the wrong arch into the tag.
           case "$(uname -m)" in
             x86_64)  actual=amd64 ;;
             aarch64) actual=arm64 ;;
@@ -91,25 +80,19 @@ jobs:
             exit 1
           fi
           build_args=()
-          # The runner's proxy, relayed verbatim: all three, never a value
-          # invented here. The runner reaches an internal mirror directly, and
-          # no_proxy is what keeps it off the tunnel.
+          # Relay the runner's proxy verbatim; no_proxy keeps the mirror
+          # direct.
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
           [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
           [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
           [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
-          # Attestations off where the builder offers them: an attestation is an
-          # extra manifest, which makes this arch tag an INDEX, and an index
-          # cannot be a member of the list `publish` builds. The nodes do not
-          # agree on their docker version, so probe rather than pass a flag the
-          # other node's builder would reject.
+          # Attestations make this tag an INDEX, which the publish manifest
+          # list cannot include; probe for the flag (node docker versions differ).
           if docker build --help 2>&1 | grep -q -- '--provenance'; then
             build_args+=(--provenance=false --sbom=false)
           fi
-          # -f is required: the directory holds more than the Containerfile, and
-          # a build context with no `Dockerfile` is not a Containerfile build.
           docker build "${build_args[@]}" -f packaging/upload/Containerfile -t "$IMAGE" packaging/upload
           # ENTRYPOINT is empty by design, so this is `python3 -m twine --version`.
           docker run --rm "$IMAGE" python3 -m twine --version
@@ -137,9 +120,7 @@ jobs:
           IMAGE: ${{ steps.ref.outputs.image }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # The tag every call site pulls. Kept separate from `build` because the list
-  # can only be assembled once both architectures are in the registry, and
-  # because it is the only step that has to touch both.
+  # Tag call sites pull; needs both architectures in the registry.
   publish:
     needs: build
     if: ${{ inputs.push }}
@@ -169,14 +150,12 @@ jobs:
           IMAGE: ${{ steps.ref.outputs.image }}
         run: |
           set -euo pipefail
-          # --amend, so a re-run after one arch was re-pushed replaces its entry
-          # instead of being refused for a duplicate platform.
+          # --amend lets a re-run replace one arch instead of refusing.
           docker manifest create --amend "$IMAGE" "$IMAGE-amd64" "$IMAGE-arm64"
           docker manifest push "$IMAGE"
           docker manifest rm "$IMAGE" 2>/dev/null || true
-          # Read the list back and assert both platforms are on it: a manifest
-          # that silently kept one architecture would only show up as a pull
-          # failure on the other node's next upload.
+          # Assert both platforms made the list; a silent one-arch manifest
+          # would surface as a pull failure on the other node.
           docker manifest inspect "$IMAGE" \
             | python3 -c '
           import json, sys

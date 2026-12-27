@@ -14,12 +14,8 @@
 
 name: Knowledge Index
 
-# The knowledge layer's index rules are stated in docs/README.md and
-# docs/agent-protocol.md but were enforced by nothing, so they drifted: the
-# workflow table missed files, a document became unreachable, a vendor had no
-# page. scripts/docs/check_knowledge.py turns each rule into a check. It reads
-# the whole tracked tree, not the diff — the rules are about the tree — so any
-# markdown, workflow or configs.yaml change triggers it.
+# Enforces the knowledge-layer index rules from docs/README.md via
+# scripts/docs/check_knowledge.py (checks the whole tree, not the diff).
 
 on:
   push:

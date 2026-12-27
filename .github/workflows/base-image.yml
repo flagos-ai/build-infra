@@ -14,13 +14,8 @@
 
 name: Build Base Image (manual)
 
-# Base images are built on demand, not on every push/PR. Vendor SDKs change
-# rarely, so with 10+ backends auto-building on each change is more noise than
-# value at the current maturity. Trigger this manually to build a backend (or
-# all). A future job may detect configs.yaml drift and remind maintainers.
-
-# The run title self-labels each dispatch so a push, a no-push debug run and a
-# record-only recovery run are told apart at a glance in the Actions run list.
+# Base images: manual builds (SDKs change rarely; auto-builds would be noise).
+# Runs self-label push / debug / record-only in the Actions run list.
 run-name: >-
   base
   · ${{ inputs.backend }}
@@ -44,17 +39,13 @@ on:
         type: boolean
         default: false
 
-# The record step commits a dated changelog and opens a PR.
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -98,9 +89,7 @@ jobs:
           fetch-depth: 0  # tags needed for version computation (git rev-list)
 
       - name: Install PyYAML
-        # Self-hosted runners (h100) have an externally-managed system Python
-        # (PEP 668) that rejects `pip install`. Skip if PyYAML is already
-        # importable; otherwise install to the user site with the override.
+        # PEP 668 on self-hosted runners rejects plain pip install.
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
@@ -115,7 +104,6 @@ jobs:
             echo "ERROR: secret HARBOR_PASSWORD is empty or unset" >&2
             exit 1
           fi
-          # registry host = build-config.yml registry.host
           host=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['host'])")
           for i in 1 2 3; do
             if printf '%s' "${HARBOR_PW}" | docker login "${host}" -u "${HARBOR_USER}" --password-stdin; then
@@ -127,14 +115,7 @@ jobs:
           echo "::error::Harbor login failed after 3 attempts"
           exit 1
 
-      # Runner guard: base-image builds run on self-hosted hardware runners,
-      # which can be left with a nearly-full disk by a previous job. Fail fast
-      # here rather than silently dying mid-build.
-      #
-      # The check asks Docker where its data root is rather than reading `df .`:
-      # on the runners whose data root is its own volume (`/data/docker`,
-      # `/flagos-cim/dockerRootDir`) the checkout's filesystem is nearly empty
-      # while layers and build cache fill another disk entirely.
+      # Fail fast on a full docker data root (df . would check the wrong disk).
       - name: Check disk space
         if: ${{ !inputs.record_only }}
         shell: bash
@@ -144,14 +125,11 @@ jobs:
 
       - name: Env + parameters
         run: |
-          # Resolved once, here: the changelog gate, the build and the record
-          # step must agree on the tag being pushed.
+          # One place: gate, build and record must agree on the tag.
           echo "IMAGE_TAG=${{ matrix.image_tag }}" >> "$GITHUB_ENV"
           echo "image_tag: ${{ matrix.image_tag }}"
 
-      # Changelog gate: a push must be authorized by a pending entry (reason,
-      # empty date) for this tag, checked before the build. Debug builds
-      # (push=false) are exempt.
+      # Push requires a pending changelog entry for this tag; debug exempt.
       - name: Changelog gate
         if: ${{ inputs.push && !inputs.record_only }}
         run: |
@@ -166,9 +144,7 @@ jobs:
           python3 scripts/build_base.py "${{ matrix.name }}" --tag "${IMAGE_TAG}" \
             ${{ inputs.push && '--push' || '' }}
 
-      # record_only recovery path: date a changelog for a tag already in the
-      # registry without rebuilding it. The registry query makes github.sha
-      # irrelevant, but matrix.version must still be the pushed one.
+      # record_only: date a changelog for a tag already in the registry.
       - name: Record base image push
         if: ${{ success() && (inputs.record_only || inputs.push) }}
         uses: ./.github/actions/record-image

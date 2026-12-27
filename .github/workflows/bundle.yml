@@ -53,8 +53,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
+    # builders.txt gate.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -70,9 +69,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install PyYAML
-        # Self-hosted runners (h100) have an externally-managed system Python
-        # (PEP 668) that rejects `pip install`. Skip if PyYAML is already
-        # importable; otherwise install to the user site with the override.
+        # PEP 668 on self-hosted runners rejects plain pip install.
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
@@ -80,8 +77,7 @@ jobs:
       - name: Build the bundle
         run: |
           set -euo pipefail
-          # pip download / curl / uv inherit the runner's proxy env verbatim
-          # (the same relay the image builds use); the script adds nothing.
+          # pip download / curl / uv inherit the runner's proxy env verbatim.
           python3 scripts/build_bundle.py \
             "${{ inputs.app }}" "${{ inputs.backend }}"
 

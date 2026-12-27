@@ -14,11 +14,9 @@
 
 name: Docs site
 
-# Build the Hugo docs site and publish it to the flagos-ai/release-info repo,
-# which serves it at https://flagos-ai.github.io/release-info/ (release-info's
-# Pages is set to "Deploy from a branch" -> gh-pages). The catalog / per-image
-# tables are generated from configs.yaml + base/ by scripts/docs/gen_data.py before build,
-# so the published docs always match the source.
+# Build the Hugo docs site and publish it to flagos-ai/release-info
+# (gh-pages). Catalog tables are generated from configs.yaml + base/ before
+# build.
 
 on:
   push:
@@ -28,8 +26,7 @@ on:
       - 'docs/**'
       - 'configs.yaml'
       - 'base/**'
-      # Every layer's changelog feeds the Changelog section of its pages, so a
-      # changelog-only change has to rebuild the site too.
+      # Changelogs feed the pages' Changelog sections.
       - 'runtime/changelogs/**'
       - 'app/*/changelogs/**'
       - '.github/build-config.yml'
@@ -45,10 +42,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -63,13 +57,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          # Theme + Bootstrap come from Hugo Modules (see docs/go.mod), not a
-          # submodule, so submodule checkout is no longer required.
+          # Theme + Bootstrap come from Hugo Modules (docs/go.mod), not a
+          # submodule.
           fetch-depth: 0
 
       - name: Install Go
-        # Hugo Modules are Go modules under the hood; Hugo shells out to `go`
-        # to download the theme and Bootstrap SCSS during the build.
+        # Hugo shells out to `go` for Hugo Modules.
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: 'stable'
@@ -88,11 +81,7 @@ jobs:
         run: python3 scripts/docs/gen_data.py
 
       - name: Refresh the Changelog sections
-        # Recompute them from the changelog files rather than trusting the copy
-        # committed in each page: a changelog entry dated since the last page
-        # render is on main but not yet in the page, and the site must show what
-        # the changelog says. Only the workspace is rewritten — the committed
-        # copy stays a cache that the next record or gendoc run corrects.
+        # Recompute from changelog files; the committed page copy may lag.
         run: python3 scripts/docs/gen_descriptions.py --changelog-only
 
       - name: Build the site
@@ -103,8 +92,7 @@ jobs:
       - name: Deploy to flagos-ai/release-info
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
         with:
-          # FLAGOS_RELEASE_INFO is an SSH deploy key for flagos-ai/release-info.
-          # If it is a PAT instead, replace `deploy_key` with `personal_token`.
+          # SSH deploy key; swap to personal_token if it becomes a PAT.
           deploy_key: ${{ secrets.FLAGOS_RELEASE_INFO }}
           external_repository: flagos-ai/release-info
           publish_branch: gh-pages
