@@ -123,8 +123,7 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection/debugging; the upload step reads
-      # /wheels from the image directly and does not use this directory.
+      # For inspection only; the upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/flash-attn
         run: |
@@ -135,9 +134,8 @@ jobs:
           docker rm "$cid" >/dev/null
           ls -la wheels/*.whl
 
-      # Upload only when explicitly requested (default false so a manual build
-      # from a branch is safe). The wheel is published as-is — the build gates
-      # already vetted it.
+      # Default false so a manual build from a branch is safe; the build gates
+      # already vetted the wheel.
       - name: Upload to internal PyPI
         if: ${{ inputs.upload }}
         env:
@@ -150,10 +148,8 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
-          # Upload FROM INSIDE the build image: the wheel and the
-          # python3/pip/twine toolchain both live in $IMAGE, so no host python
-          # is needed. The secret travels via `-e NEXUS_TOKEN` (inherits the
-          # step env) so it never appears in a process list or image layer.
+          # Upload inside the build image (the toolchain lives there); the
+          # secret travels via `-e NEXUS_TOKEN`, never an argument list.
           # resource.flagos.net is inside the Containerfile's baked NO_PROXY.
           # --break-system-packages: the nvcr devel image's python3 is PEP 668
           # externally-managed (the Containerfile already overrides it).

@@ -77,9 +77,7 @@ jobs:
 
           want = (os.environ.get("SELECTED") or "").split()
           data = yaml.safe_load(open("packaging/flagtree/backends.yaml"))["backends"]
-          # Runner labels have one home, and it is not this file: a copy here
-          # outlived the enflame node's relabelling and left its rows queued
-          # forever on a label nothing carries.
+          # Runner labels have one home, and it is not this file.
           sys.path.insert(0, "scripts")
           from runner_info import DEFAULT_KEY, labels_for
           runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
@@ -202,9 +200,8 @@ jobs:
           echo "image=${host}/${prefix}/${{ matrix.builder_image }}:${version}" >> "$GITHUB_OUTPUT"
 
       - name: Harbor login
-        # Also when the cold base is a registry ref: a row whose build machine is
-        # its backend's runtime image pulls that from Harbor even on a push-less
-        # run.
+        # Also when the cold base is a registry ref, which pulls from Harbor
+        # even on a push-less run.
         if: ${{ inputs.push || matrix.cold_base != '' }}
         env:
           IMAGE_REF: ${{ steps.ref.outputs.image }}
@@ -427,8 +424,6 @@ jobs:
         if: ${{ matrix.verify }}
         env:
           IMAGE_REF: ${{ steps.ref.outputs.image }}
-          # Already a JSON string -- the plan job encoded it, because a matrix
-          # value has to be a scalar.
           VERIFY: ${{ matrix.verify }}
           NAME: ${{ matrix.name }}
         run: |

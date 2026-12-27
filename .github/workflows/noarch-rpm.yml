@@ -87,11 +87,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # One build per target distribution, not one shared build: the rpm
-        # carries the distribution in its Release field (.fc43, .oe2403), and
-        # a package tagged for one distribution does not belong in another's
-        # repository even when its contents are arch-independent.
-        #
         # Each row builds, verifies and publishes its own suite, so one
         # distribution failing does not hold back another.
         include:

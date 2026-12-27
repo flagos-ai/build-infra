@@ -42,8 +42,7 @@ run-name: App Image · ${{ inputs.app || 'megatron_training' }}${{ inputs.megatr
 # with a single-step `pip install` (no --no-deps) selecting the app's extra
 # ([training] / [rl]) — the wheel keeps its torch>=2.6.0 Requires-Dist and the
 # runtime's vendor torch satisfies it, so the runtime's
-# torch/triton/flag_gems matrix cannot be disturbed (the repack facility was
-# removed 2026-08-14).
+# torch/triton/flag_gems matrix cannot be disturbed.
 #
 # Backend matrix comes from scripts/generate_matrix.py --app {app}{app_version},
 # the versioned app key configs.yaml deps_app is keyed by (same
@@ -179,8 +178,8 @@ jobs:
           }
 
       - name: Build megatron app image
-        # Config values arrive through env, not inlined here: this shell would
-        # otherwise expand any variable reference inside them.
+        # Config values arrive through env: inlining would expand any
+        # variable reference inside them.
         env:
           APP_ENV: ${{ matrix.app_env }}
           APP_DEPS: ${{ matrix.app_deps }}
@@ -188,15 +187,8 @@ jobs:
           set -euo pipefail
           host="${{ needs.set-matrix.outputs.harbor_host }}"
           app_prefix=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['prefixes']['app'])")
-          # Tag naming (same as the images already in flagos-app, cf. vllm):
-          #   {app}{megatron-core version}-{app_name}:
-          #     {stack_version}-{mlf_version}
-          # The repo segment is the app-layer public name (matrix.app_name) —
-          # the app layer is published vendor-neutral, so the real vendor must
-          # not reach the tag.
-          # The mlf_version (git describe of the MLF fork, e.g. 0.2.1 or
-          # 0.2.1-9-g48b97a13f) may carry '+'/'-', which are not allowed in an
-          # image tag — use '_'.
+          # mlf_version (git describe, e.g. 0.2.1-9-g48b97a13f) may carry
+          # '+'/'-' — not allowed in an image tag; use '_'.
           app_name='${{ inputs.app }}'
           fork_ver=$(printf '%s' '${{ inputs.mlf_version }}' | tr '+' '_' | tr '-' '_')
           app_tag="${host}/${app_prefix}/${app_name}${{ inputs.megatron_version }}-${{ matrix.app_name }}:${{ matrix.version }}-${fork_ver}"
@@ -298,11 +290,8 @@ jobs:
           docker push "${APP_TAG}"
 
       # image_tag in the status matrix is the single source of truth for
-      # "this backend is published" (docs/status-matrix.md). Only the
-      # workflow knows the exact tag at push time, so it records it itself
-      # right after the push — this regenerates the verification matrix and
-      # app launch pages and opens a review-gated PR (scripts/
-      # record_image.py --layer app). Idempotent: same tag → no-op.
+      # "this backend is published" (docs/status-matrix.md); only the workflow
+      # knows the exact tag at push time. Idempotent: same tag → no-op.
       - name: Record app image tag
         if: ${{ success() && inputs.push }}
         uses: ./.github/actions/record-image

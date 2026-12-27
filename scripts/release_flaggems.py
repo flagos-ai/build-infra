@@ -43,7 +43,6 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 FLAGGEMS_REPO = "https://github.com/flagos-ai/FlagGems.git"
 
-# ── helpers ──────────────────────────────────────────────────────────────────
 
 
 def _load_configs() -> dict:
@@ -81,7 +80,6 @@ def _repo_urls(cfg: dict, repos: list[str]) -> dict[str, str]:
     return {r: f"{head}/{r}/simple" for r in repos}
 
 
-# ── build-python ─────────────────────────────────────────────────────────────
 
 
 def cmd_build_python(args: argparse.Namespace) -> str:
@@ -103,7 +101,6 @@ def cmd_build_python(args: argparse.Namespace) -> str:
     return str(wheels[-1])
 
 
-# ── upload-python ─────────────────────────────────────────────────────────────
 
 
 def cmd_upload_python(args: argparse.Namespace) -> None:
@@ -185,7 +182,6 @@ def _twine_upload(wheel: Path, repo_url: str) -> None:
     )
 
 
-# ── build-cpp ─────────────────────────────────────────────────────────────────
 
 VENDOR_MAP: dict[str, str] = {
     "CUDA": "cuda",
@@ -246,7 +242,6 @@ def cmd_build_cpp(args: argparse.Namespace) -> str:
     return str(wheels[-1])
 
 
-# ── upload-cpp ───────────────────────────────────────────────────────────────
 
 
 def cmd_upload_cpp(args: argparse.Namespace) -> None:
@@ -270,7 +265,6 @@ def cmd_upload_cpp(args: argparse.Namespace) -> None:
         print(f"  OK  {name}")
 
 
-# ── update-config ────────────────────────────────────────────────────────────
 
 
 def cmd_update_config(args: argparse.Namespace) -> None:
@@ -322,7 +316,6 @@ def cmd_update_config(args: argparse.Namespace) -> None:
     print(f"PR opened: flaggems → {version}")
 
 
-# ── CLI ──────────────────────────────────────────────────────────────────────
 
 
 def main() -> None:

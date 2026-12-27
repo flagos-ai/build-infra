@@ -58,7 +58,6 @@ def main() -> None:
             if val:
                 headers.append(f"# {key}: {val}")
 
-    # Prepend the headers to the TSV content in place.
     tsv_file.write_text("\n".join(headers) + "\n" + tsv_file.read_text())
     print(f"Annotated {backend}.tsv with {len(headers)} metadata headers")
 

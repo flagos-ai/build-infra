@@ -102,10 +102,6 @@ def main() -> None:
             continue
         for index, entry in enumerate(block.get("entries") or []):
             if not (entry.get("date") or ""):
-                # The reason is the deliverable, and it is published in both
-                # languages, so a pending entry has to carry both. The workflow
-                # calls this gate before the build, so catching it here refuses
-                # the push while a reason can still be written cheaply.
                 missing = [
                     field
                     for field in ("reason", "reason_zh")

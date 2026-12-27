@@ -483,7 +483,6 @@ def _verify(entry: dict, s: dict) -> list[str]:
     return lines
 
 
-# ── Changelog ────────────────────────────────────────────────────────────────
 # Every image layer keeps a per-image changelog (base/changelogs/<backend>.yaml,
 # runtime/changelogs/<backend>.yaml, app/<component>/changelogs/<image>.yaml) —
 # why the image was rebuilt and what the rebuild brought. Those reasons are the

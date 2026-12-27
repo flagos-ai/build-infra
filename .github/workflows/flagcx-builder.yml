@@ -33,9 +33,8 @@ name: FlagCX Builder
 # GLIBC_2.38 and aborted on import on those hosts. Never a vendor `-devel` image:
 # the wheel build imports torch and asserts Python.h, so one environment has to
 # carry torch and the toolchain at once, and a builder that could not be the
-# wheel's BASE_IMAGE would be the wrong artifact. Measured: neither nvidia
-# `-devel` tag ships any clang/llvm, so the LLVM 22 pin is unavoidable on any
-# base.
+# wheel's BASE_IMAGE would be the wrong artifact. Neither nvidia `-devel` tag
+# ships any clang/llvm, so the LLVM 22 pin is unavoidable on any base.
 #
 # VERIFICATION IS A STEP AND NOT A JOB because the image cannot travel: a
 # builder image is tens of GB and cannot be uploaded to another job at all, so
@@ -164,10 +163,9 @@ jobs:
       - name: Check disk space
         shell: bash
         run: |
-          # 30 GB: this build stages the CUDA SDK, python and torch from scratch
-          # (no runtime base), and holds the LLVM tarball and the two NCCL .debs
-          # in the build container while it unpacks them. Docker's data root is
-          # what must hold them, so that is what the check measures.
+          # 30 GB: the build stages CUDA SDK, python and torch from scratch and
+          # unpacks the LLVM tarball and NCCL .debs in the build container —
+          # all on Docker's data root.
           python3 scripts/check_disk_space.py --min-gb 30 --workspace-min-gb 5
       - name: Harbor login (push only)
         if: ${{ inputs.push }}

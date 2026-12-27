@@ -386,7 +386,6 @@ def main() -> None:
         pip_download(pip, deltas[ver], wheelhouse, rep, flagos_pypi, [extra_pypi], pre=False)
         reports.append(rep)
 
-    # ── requirements files + metadata ───────────────────────────────────────
     (stage_root / "requirements.txt").write_text("\n".join(runtime_top) + "\n")
     for ver in sorted(deltas):
         (stage_root / f"requirements-{ver}.txt").write_text("\n".join(deltas[ver]) + "\n")
@@ -398,7 +397,6 @@ def main() -> None:
     for ver, ver_env in app_envs_by_version.items():
         (stage_root / f"app_env-{ver}.env").write_text(ver_env)
 
-    # ── MANIFEST ────────────────────────────────────────────────────────────
     sources = merge_reports(reports)
     write_manifest(stage_root, sorted(wheelhouse.glob("*.whl")), sources)
 
@@ -422,7 +420,6 @@ def main() -> None:
         "SMOKE_IMPORTS": smoke_imports,
     })
 
-    # ── assemble the tarball ────────────────────────────────────────────────
     print(f"==> assembling {tarball}")
     with tarfile.open(tarball, "w:gz") as tf:
         tf.add(stage_root, arcname=bundle_name)

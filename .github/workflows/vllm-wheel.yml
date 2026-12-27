@@ -131,10 +131,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Wraps build-and-repack.sh; the runtime image must already exist on the
-      # runner (pulled by the script, `|| true`). Wheels land in
-      # /tmp/vllm-repack-<vendor>-<backend>/output on the runner host.
-      # HTTPS_PROXY is not needed: the build pulls vllm source from the
-      # internal filestore / aliyun, never github.com.
+      # runner (pulled by the script, `|| true`). No HTTPS_PROXY needed: the
+      # source comes from the internal filestore / aliyun, never github.com.
       - name: Build + repack the vllm wheel set
         run: |
           set -euo pipefail
@@ -150,10 +148,8 @@ jobs:
       - name: Audit the wheel dependencies
         run: |
           set -euo pipefail
-          # `${{ matrix.name }}` cannot be substituted inside a bash
-          # parameter-expansion expression — ${matrix.name%%-*} reaches bash
-          # unexpanded and dies with "bad substitution". Expand into a local
-          # var first (same fix as vllm-plugin-wheel.yml, run 32138523697).
+          # ${{ matrix.name }} cannot be substituted inside a bash
+          # parameter-expansion expression; expand into a local var first.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"

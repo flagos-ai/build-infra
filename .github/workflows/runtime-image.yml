@@ -238,9 +238,9 @@ jobs:
         if: ${{ inputs.push && !inputs.record_only }}
         run: docker push "${IMAGE_TAG}"
 
-      # record_only recovery path: date a changelog for a tag already in the
-      # registry without rebuilding it. The registry query makes github.sha
-      # irrelevant, but matrix.version must still be the pushed one.
+      # record_only recovery: date a changelog for a tag already in the
+      # registry, without rebuilding it. matrix.version must still be the
+      # pushed one.
       - name: Record runtime image push
         if: ${{ success() && (inputs.record_only || inputs.push) }}
         uses: ./.github/actions/record-image

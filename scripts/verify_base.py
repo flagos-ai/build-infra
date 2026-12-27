@@ -42,7 +42,6 @@ def main() -> None:
         sys.exit("usage: verify_base.py <backend-name>")
     name = sys.argv[1]
 
-    # Image ref from generated data.
     images = yaml.safe_load(
         (REPO_ROOT / "docs" / "data" / "images.yaml").read_text()
     )
@@ -53,7 +52,6 @@ def main() -> None:
         sys.exit(f"Error: '{name}' not in images.yaml")
     image = entry["base"]["image"]
 
-    # Verify command from build-config.
     build_cfg = yaml.safe_load(
         (REPO_ROOT / ".github" / "build-config.yml").read_text()
     )

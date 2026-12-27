@@ -97,7 +97,6 @@ def _missing(versions_dir: Path, expected_backends: list[str] | None = None) -> 
         missing = sorted(expected_set - got)
         return missing, len(expected_set)
 
-    # Full run: discover expected backends from generate_matrix.py.
     subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "docs" / "gen_data.py")],
         capture_output=True, cwd=REPO_ROOT,
@@ -151,7 +150,6 @@ def main() -> None:
     now = len(_collected(versions_dir))
     print(f"After merging: {now} (was {prev})", file=sys.stderr)
 
-    # Check completeness.
     expected_backends = args.expected.split() if args.expected else None
     missing_names, expected = _missing(versions_dir, expected_backends)
     done = (not missing_names) and now >= expected

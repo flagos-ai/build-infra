@@ -144,11 +144,8 @@ jobs:
           python3 scripts/docs/gen_data.py
           python3 scripts/verify_runtime.py "${{ matrix.name }}"
 
-      # The TSV is a metadata transport only — description content is
-      # configs-driven and regenerated at finalize. An empty TSV still carries
-      # the # verify: outcome (real e2e result → PR body counts) and # run: id,
-      # and marks the backend as collected (annotate_version_tsv.py requires
-      # the file to exist; collect_version_tsvs.py counts .tsv files).
+      # An empty TSV still carries the # verify: outcome and # run: id, and
+      # marks the backend as collected.
       - name: Create version TSV (transport)
         run: |
           mkdir -p versions
@@ -232,10 +229,8 @@ jobs:
             mkdir -p versions
           fi
 
-      # collect: merge TSVs → check completeness.
-      # State was restored above; this step overwrites any stale entries
-      # with freshly-downloaded data. Always exits 0 — the next step
-      # (Finalize or Retry) acts on the done/missing outputs.
+      # State was restored above; this step overwrites stale entries with
+      # fresh data. Always exits 0 — Finalize or Retry acts on the outputs.
       - id: collect
         env:
           GIT_AUTHOR_NAME: flagos-ci
@@ -243,10 +238,8 @@ jobs:
           GIT_COMMITTER_NAME: flagos-ci
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
-          # Collect: merge TSVs → check completeness.
-          # Determine the expected backend set — the same scope set-matrix
-          # used, so scoped runs don't auto-retry for backends that were
-          # never requested.
+          # Expected backend set = the same scope set-matrix used, so scoped
+          # runs don't auto-retry for backends never requested.
           SCOPE="${{ github.event.inputs.backend || 'all' }}"
           if [[ "${SCOPE}" == "all" ]]; then
             EXPECTED=""
@@ -291,12 +284,9 @@ jobs:
             echo "::warning::Not collected (retry ${RETRY_COUNT:-0}/${MAX_RETRIES:-10}): ${MISSING} — its extract job failed on the runner."
           fi
 
-      # Persist collected TSVs to the state branch so they survive
-      # across retries (each accumulate runs on a fresh ubuntu-latest VM).
-      # The save merges into the previous snapshot instead of replacing it: a
-      # scoped retry restores only the backends it is retrying, so versions/
-      # holds a subset of what the branch already carries, and writing that
-      # subset as the new snapshot drops every other backend's TSV.
+      # Persist collected TSVs to the state branch across retries. Merges
+      # into the previous snapshot: a scoped retry's subset must not drop the
+      # other backends' TSVs.
       - name: Save state for next retry
         if: always() && steps.collect.outcome == 'success'
         env:
