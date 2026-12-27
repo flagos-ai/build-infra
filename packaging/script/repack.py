@@ -147,9 +147,8 @@ PURE_TAG = "py3-none-any"
 def _downgrade_metadata_version(text: str) -> str:
     """Rewrite Metadata-Version 2.4 → 2.2, converting 2.4-only fields.
 
-    Core Metadata 2.4 (PEP 639) introduced License-Expression and License-File,
-    and bumped the Dynamic list. Nexus rejects 2.4 wheels, so we downgrade to
-    2.2 by rewriting the version line and converting license fields.
+    Nexus rejects 2.4 wheels, so we downgrade to 2.2 by rewriting the version line
+    and converting license fields.
     """
     # Check if already 2.2 or earlier
     m = re.search(r"^Metadata-Version:\s*([\d.]+)", text, re.MULTILINE | re.IGNORECASE)
@@ -159,26 +158,19 @@ def _downgrade_metadata_version(text: str) -> str:
     if float(ver) < 2.3:
         return text  # already 2.2 or older — nothing to do
 
-    # Extract License-Expression value (we'll convert it to License:)
+    # Convert License-Expression to License
     license_text = None
     mle = re.search(r"^License-Expression:\s*(.+)$", text, re.MULTILINE | re.IGNORECASE)
     if mle:
         license_text = mle.group(1).strip()
 
-    # 1. Rewrite Metadata-Version
     text = _METADATA_VERSION_RE.sub("Metadata-Version: 2.2", text)
-
-    # 2. Replace License-Expression with License (2.2 format)
     if license_text:
         text = _LICENSE_EXPRESSION_RE.sub(f"License: {license_text}", text)
 
-    # 3. Remove License-File (not supported in 2.2)
+    # Remove License-File, Dynamic fields, and collapse multiple blank lines
     text = _LICENSE_FILE_RE.sub("", text)
-
-    # 4. Remove Dynamic fields (2.2 Dynamic list is incomplete for 2.4-made wheels)
     text = _DYNAMIC_RE.sub("", text)
-
-    # 5. Collapse multiple blank lines
     text = re.sub(r"\n{3,}", "\n\n", text)
 
     return text
@@ -187,17 +179,13 @@ def _downgrade_metadata_version(text: str) -> str:
 def _drop_requires_python(text: str) -> str:
     """Remove the Requires-Python line.
 
-    The declared floor is upstream's packaging/QA pin, not a runtime
-    dependency — 0.32.0's >=3.11 only reflects five names moving from
-    typing_extensions to typing. pip enforces the line at install, so leaving
-    it in refuses interpreters the wheel does run on; the real floor is what
-    the on-node verification says.
+    Rationale in packaging/script/README.md ("tag 与 RECORD").
     """
     return _REQUIRES_PYTHON_RE.sub("", text)
 
 
 def _strip_local_version(text: str) -> str:
-    """Strip local version suffix (+xxx) from the Version: line in METADATA.
+    """Strip local version suffix (+xxx) from the Version line.
 
     e.g. 'Version: 0.20.2+empty' → 'Version: 0.20.2'
     """
@@ -205,7 +193,7 @@ def _strip_local_version(text: str) -> str:
 
 
 def _add_version_suffix(text: str, suffix: str) -> str:
-    """Add local version suffix (+suffix) to the Version: line in METADATA.
+    """Add local version suffix (+suffix) to the Version line.
 
     e.g. 'Version: 0.20.2' -> 'Version: 0.20.2+flagos'
     """
@@ -223,19 +211,16 @@ def _add_version_suffix(text: str, suffix: str) -> str:
 
 
 def _read_wheel_file(whl_path: Path, dist_info_dir: str) -> str:
-    """Read the WHEEL file from a wheel's .dist-info directory."""
     with zipfile.ZipFile(whl_path) as z:
         return z.read(f"{dist_info_dir}/WHEEL").decode("utf-8")
 
 
 def _get_wheel_tag(wheel_text: str) -> str:
-    """Extract the Tag value from a WHEEL file."""
     m = _WHEEL_TAG_RE.search(wheel_text)
     return m.group(1).strip() if m else PURE_TAG
 
 
 def _rewrite_wheel_tag(wheel_text: str, new_tag: str) -> str:
-    """Replace the Tag line in a WHEEL file."""
     return _WHEEL_TAG_RE.sub(f"Tag: {new_tag}", wheel_text)
 
 
@@ -244,17 +229,8 @@ def _honest_wheel_tag(whl_path: Path, wheel_text: str,
     """Return (wheel_text, tag) with the tag this wheel's contents justify.
 
     setuptools-rust stamps the *build* interpreter's tag as soon as a Rust
-    extension is declared, compiled or not: vllm's empty build comes out with
-    no `.so`, no `.data/`, and `Tag: cp312-cp312-linux_x86_64`. That tag
-    refuses interpreters the wheel's own Requires-Python admits. So the tag is
-    read off the members, never inherited.
-
-    python_tag: a pure wheel normally folds to `py3-none-any`, which installs
-    on every interpreter. When the build consumed a source patch that makes
-    the tree interpreter-specific (the py3.10 typing backport), pass the
-    building interpreter's tag — the wheel then folds to `cp310-none-any` and
-    a py3.12 backend cannot resolve it. `none` stays: there is no compiled
-    extension, so claiming an ABI (`cp310-cp310-any`) would be false.
+    extension is declared, compiled or not, so the tag is read off the
+    members, never inherited. Rationale in packaging/script/README.md.
     """
     with zipfile.ZipFile(whl_path) as z:
         names = z.namelist()
@@ -270,8 +246,7 @@ def _honest_wheel_tag(whl_path: Path, wheel_text: str,
 
 
 def _parse_requires_dist_body(body: str) -> tuple[str, str, str] | None:
-    """Parse a Requires-Dist body (without the 'Requires-Dist:' prefix) into
-    (name, extras, marker).
+    """Parse a Requires-Dist body into (name, extras, marker).
 
     - name: bare package name (may contain `-` or `_`).
     - extras: extras string with brackets, e.g. '[cu13]', or '' if none.
@@ -292,8 +267,7 @@ def _pin_requires_dist_line(line: str, dep_name: str, pinned_version: str) -> st
     """Rewrite one Requires-Dist line to pin dep_name==<pinned_version>.
 
     Preserves extras and environment markers. Range specifiers (<,>,>=,<=)
-    and exact pins (==X) are both collapsed into a single exact pin so pip
-    cannot resolve a higher un-repacked version from a secondary index.
+    and exact pins (==X) are both collapsed into a single exact pin.
     Returns None if the line doesn't refer to dep_name.
     """
     if not line.startswith("Requires-Dist:"):
@@ -333,8 +307,7 @@ def _cap_requires_dist_line(line: str, caps: dict[str, str]) -> str | None:
     Matches both plain and extra-gated (`; extra == …`) lines: a bare
     `Requires-Dist: scipy` resolves on every install, while an extra-gated one
     only when that extra is requested, and both need the bound. A line that
-    already carries an upper bound (or an exact pin) is left alone so the cap
-    stays idempotent and never contradicts a pin.
+    already carries an upper bound (or an exact pin) is left alone.
     """
     if not line.startswith("Requires-Dist:"):
         return None
@@ -362,7 +335,7 @@ def _cap_requires_dist(meta_text: str, caps: dict[str, str]) -> tuple[str, list[
 
     Returns (new_text, capped_lines). Must run after the version pins: an
     exact pin already settles the version, and a cap appended to a pinned
-    line would be a second, contradicting bound (the cap helper skips those).
+    line would be a second, contradicting bound.
     """
     if not caps:
         return meta_text, []
@@ -419,7 +392,7 @@ def _record_digest(data: bytes) -> str:
 
 def _rewrite_record(record_text: str, members: set[str], renames: dict[str, str],
                     new_contents: dict[str, tuple[str, int]]) -> str:
-    """Rewrite RECORD rows so the manifest describes the wheel being written.
+    """Rewrite RECORD rows.
 
     rename for the relocated .dist-info, rehash for the content this repack
     rewrote, drop for a row with no member behind it (an inconsistent input
@@ -449,11 +422,9 @@ def _rewrite_record(record_text: str, members: set[str], renames: dict[str, str]
 
 
 def _verify_wheel_integrity(whl_path: Path):
-    """Fail if the written wheel disagrees with its own RECORD.
+    """Integrity check for the wheel.
 
-    Read back from the finished file, never from what the writer intended:
-    the point is to catch a repack that rewrote members without carrying the
-    manifest along.
+    Verify against the finished file in case that the manifest is lost.
     """
     with zipfile.ZipFile(whl_path) as z:
         names = {i.filename for i in z.infolist()}
@@ -510,8 +481,7 @@ def _rewrite_wheel_impl(src: Path, dst: Path, metadata_text: str,
                          wheel_text=None):
     rename_dir = old_dist_info_dir != dist_info_dir
 
-    # The bytes this repack writes, so RECORD can describe the resulting
-    # archive rather than the one that went in.
+    # The bytes this repack writes, so RECORD can describe the resulting archive.
     new_contents: dict[str, tuple[str, int]] = {}
     meta_bytes = metadata_text.encode("utf-8")
     new_contents[f"{dist_info_dir}/METADATA"] = (_record_digest(meta_bytes), len(meta_bytes))
@@ -525,8 +495,7 @@ def _rewrite_wheel_impl(src: Path, dst: Path, metadata_text: str,
             for name in zin.namelist():
                 if name.startswith(f"{old_dist_info_dir}/"):
                     renames[name] = f"{dist_info_dir}/{name[len(old_dist_info_dir) + 1:]}"
-        # The archive being written: a RECORD row with no member behind it is
-        # dropped rather than re-inherited.
+        # The archive being written: a RECORD row with no member behind it is dropped.
         members = {renames.get(n, n) for n in zin.namelist()}
 
         with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -571,8 +540,6 @@ def wheel_name_to_filename(name: str, version: str, tag: str = "py3-none-any") -
 
 # ── dependency download helpers ─────────────────────────────────────────
 
-
-
 def _is_valid_zip(path: Path) -> bool:
     try:
         with zipfile.ZipFile(path) as z:
@@ -581,17 +548,14 @@ def _is_valid_zip(path: Path) -> bool:
         return False
 
 
-# Cache of the interpreter's own tags so compatibility is computed once per
-# run, not once per candidate wheel.
+# Cache of the interpreter's own tags so compatibility is computed once per run.
 _SYS_TAGS = frozenset(sys_tags())
 
 
 def _resolve_pip_version(name: str, version_spec: str, extra_indexes: list[str]) -> str | None:
-    """Resolve a version specifier to an exact version by fetching the
-    index's PEP 503 simple page and picking the highest compatible wheel
-    file.  This replaces the JSON API (Aliyun's mirror 404s it) and per-version
-    `pip index versions` (a subprocess per dep, minutes each), so it is both
-    correct and fast.
+    """Resolve a version specifier to an exact version.
+
+    This replaces the JSON API and per-version `pip index versions`.
     """
     indexes = ([ei.rstrip("/") + "/" for ei in extra_indexes]
                + ["https://mirrors.aliyun.com/pypi/simple/"])
@@ -612,16 +576,14 @@ def _resolve_pip_version(name: str, version_spec: str, extra_indexes: list[str])
         except Exception:
             continue
 
-        # PEP 503 pages list files as `<a href="...#sha256=...">file.whl</a>`,
-        # possibly with attributes (data-requires-python) between href and `>`.
+        # PEP 503 pages list files as `<a href="...#sha256=...">file.whl</a>`
         for href, fn in re.findall(r'href="([^"]+)"[^>]*>([^<]+)</a>', html):
             norm = fn.replace(".tar.gz", ".whl")
             try:
                 _, ver, _, tags = parse_wheel_filename(norm)
             except (InvalidWheelFilename, InvalidVersion):
                 continue
-            # Match pip's default: never select a prerelease/dev release
-            # unless the spec explicitly asks for one.
+            # Never select a prerelease/dev release unless explicitly asked
             if ver.is_prerelease or ver.is_devrelease:
                 continue
             if spec_set is not None and ver not in spec_set:
@@ -639,10 +601,7 @@ def _resolve_pip_version(name: str, version_spec: str, extra_indexes: list[str])
 def _download_dep_wheel(name: str, version: str, extra_indexes: list[str]) -> Path:
     """Download a dependency wheel at exact version.  Returns wheel path.
 
-    Fetches the PEP 503 simple page and picks the wheel file matching the
-    requested version and a compatible tag, then downloads it directly.
-    (The JSON API 404s on Aliyun's mirror, and a `pip download` subprocess
-    per dep is slow.)
+    Fetches the PEP 503 simple page and picks the wheel file, then downloads it.
     """
     indexes = ([ei.rstrip("/") + "/" for ei in extra_indexes]
                + ["https://mirrors.aliyun.com/pypi/simple/"])
@@ -702,7 +661,7 @@ def _download_url(url: str, dst: Path):
     import urllib.request as _ur
     try:
         # Strip any `#sha256=...` fragment: urllib includes it in the request
-        # path (PEP 503 fragments are client-side only), which 404s on mirrors.
+        # path, which 404s on mirrors.
         with _ur.urlopen(url.split("#", 1)[0], timeout=120) as resp:
             with open(dst, "wb") as f:
                 shutil.copyfileobj(resp, f)
@@ -722,9 +681,8 @@ def _effective_pins(pkg_version: str | None) -> dict[str, str]:
     """Effective indirect pins for one vllm base version.
 
     Merges the global `pin_indirect` with any `pin_indirect_per_version`
-    override keyed by the vllm base version (local suffix stripped).  A
-    version-specific conflict fix (0.24.0 → xgrammar 0.2.3) must not freeze
-    a stale floor into newer vllm releases (0.28.0/0.32.0 → 0.2.8).
+    override keyed by the vllm base version.  A version-specific conflict fix
+    (0.24.0 → xgrammar 0.2.3) must not freeze a stale floor into newer vllm releases.
     """
     config = load_config()
     pins = dict(config.get("pin_indirect") or {})
@@ -739,12 +697,7 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
                          pins: dict[str, str] | None = None) -> dict[str, str]:
     """Resolve every non-extra Requires-Dist to an exact version.
 
-    Resolves per package via the index's PEP 503 simple page (a fast HTTP
-    fetch each).  This replaces the old single `pip install --dry-run
-    --report` pass, which for newer vllm dependency sets either hit pip's
-    1800s resolution timeout or died with ResolutionImpossible before falling
-    back here anyway — so the bulk pass was pure overhead.
-
+    Resolves per package via the index's PEP 503 simple page.
     Returns {name: version} for each retained dep.  Deps that are already
     stripped (torch_chain, cuda_only, orphaned) are excluded.
     """
@@ -755,9 +708,8 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
         for item in config.get(cat, []):
             exclude.add(_normalize(item))
     # The global strip set (torch/triton family, stripped from every audited
-    # dep) must not be resolved/audited as retained sub-deps either — that
-    # would download them (e.g. a 300MB triton wheel) right before they get
-    # stripped.  per-package `strip_extra_from_indirect` stays out: it is
+    # dep) must not be resolved/audited as retained sub-deps either.
+    # per-package `strip_extra_from_indirect` stays out: it is
     # scoped to one dep (opencv → numpy), not a global "never retain".
     for item in config.get("strip_from_indirect", []):
         exclude.add(_normalize(item))
@@ -789,8 +741,7 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
 
     # Apply per-package version pins (config `pin_indirect`, possibly
     # overridden per vllm base version by `pin_indirect_per_version`).  Only
-    # touches deps that survived resolution — a stripped package is never
-    # re-introduced.
+    # touches deps that survived resolution.
     if pins is None:
         pins = _effective_pins(None)
     for pin_name, pin_version in pins.items():
@@ -808,11 +759,9 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
 def _strip_set_for(name: str, config: dict) -> set[str]:
     """Names to strip from a dep's Requires-Dist.
 
-    Union of the global `strip_from_indirect` (torch/triton family, applied
-    to every audited dep) and any per-package `strip_extra_from_indirect`
-    entry keyed by this dep's normalized name (e.g. numpy for
-    opencv-python-headless).  This lets a strip be scoped to one package
-    without applying it to every dep that happens to declare the same name.
+    Union of the global `strip_from_indirect` (torch/triton) and any per-package
+    `strip_extra_from_indirect` entry keyed by this dep's normalized name.
+    Scope the strip to a package without applying it to every dep with the same name.
     """
     strip_set = {_normalize(x) for x in config.get("strip_from_indirect", [])}
     extra_map = config.get("strip_extra_from_indirect", {}) or {}
@@ -823,11 +772,8 @@ def _strip_set_for(name: str, config: dict) -> set[str]:
 
 
 def audit_dep_meta(name: str, version: str, extra_indexes: list[str]) -> dict | None:
-    """Download a dep wheel and inspect its METADATA for torch/triton.
+    """Download a dep wheel and inspect its METADATA for torch/triton."""
 
-    Returns dict with keys: name, version, requires_dist, has_suspect_deps,
-    suspect_deps — or None if download/read fails.
-    """
     config = load_config()
     strip_set = _strip_set_for(name, config)
 
@@ -860,11 +806,8 @@ def audit_dep_meta(name: str, version: str, extra_indexes: list[str]) -> dict | 
 def repack_dep(name: str, version: str, extra_indexes: list[str],
                visited: set[str] | None = None,
                pins: dict[str, str] | None = None) -> tuple[Path, Path, list[tuple[str, str]]] | None:
-    """Download and repack an indirect dep, stripping its torch/triton deps.
+    """Download and repack an indirect dep, stripping its torch/triton deps."""
 
-    Returns (output_wheel, manifest_path, sub_deps) or None if nothing to strip.
-    sub_deps is list of (name, version) for all repacked sub-dependencies.
-    """
     if visited is None:
         visited = set()
 
@@ -884,10 +827,8 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
     meta_text, dist_info_dir = read_wheel_metadata(whl_path)
     all_rd = parse_requires_dist(meta_text)
 
-    # Same rule as the top-level wheel: a dep that carries a compiled member
-    # keeps the platform tag its build earned (opencv-python-headless ships
-    # cp37-abi3-manylinux_2_28_x86_64), one that carries none is the same file
-    # on every interpreter and is tagged so.
+    # Same rule as the top-level wheel (packaging/script/README.md):
+    # the tag follows the wheel's members, not its build environment.
     src_wheel_text, src_wheel_tag = _honest_wheel_tag(
         whl_path, _read_wheel_file(whl_path, dist_info_dir))
 
@@ -901,7 +842,6 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
             print(f"    strip {rd['raw']}")
 
     # Recurse into this dep's own dependencies first
-    # Even if this dep has nothing to strip, its sub-deps might
     key = f"{_normalize(name)}-{version}"
     visited.add(key)
     sub_repacked_deps: list[tuple[str, str]] = []
@@ -924,11 +864,11 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
             sub_repacked_deps.append((dep_name, dep_version))
             sub_repacked_deps.extend(sub_sub_deps)
 
-    # If nothing to strip and no sub-deps repacked, skip this package
+    # Skip if nothing to strip and no sub-deps repacked
     if not removed and not sub_repacked_deps:
         return None
 
-    # Now update this dep's METADATA with +flagos versions of sub-deps
+    # Update METADATA with +flagos versions of sub-deps
     new_meta = _strip_requires_dist_lines(meta_text, strip_set)
     new_meta = _downgrade_metadata_version(new_meta)
     new_meta = _drop_requires_python(new_meta)
@@ -943,11 +883,10 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
             else:
                 print(f"      WARNING: could not pin {dep_name}")
 
-    # Add +flagos suffix for this package
+    # Add +flagos suffix
     new_meta = _add_version_suffix(new_meta, "flagos")
     print(f"    add version suffix: +flagos")
 
-    # Update dist_info_dir to include +flagos suffix
     old_dist_info_dir = dist_info_dir
     if dist_info_dir.endswith(".dist-info"):
         base = dist_info_dir[:-len(".dist-info")]
@@ -968,8 +907,7 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
     with open(manifest_path, "w", encoding="utf-8") as f:
         yaml.dump(manifest_data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
 
-    # Rewrite wheel with updated metadata, carrying the honest tag into both
-    # the WHEEL file and the filename so the two cannot disagree.
+    # Rewrite wheel with updated metadata.
     output_name = wheel_name_to_filename(name, f"{version}+flagos", src_wheel_tag)
     output_path = OUTPUT_DIR / output_name
     rewrite_wheel(whl_path, output_path, new_meta, dist_info_dir,
@@ -987,12 +925,9 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
 def repack_recursive(repacked_meta_text: str, extra_indexes: list[str],
                      visited: set[str] | None = None,
                      pins: dict[str, str] | None = None):
-    """Resolve retained deps, audit each, repack those with torch/triton, recurse.
+    """Resolve retained deps, audit each, repack those with torch/triton, recurse."""
 
-    visited tracks packages already handled to avoid infinite recursion.
-    Returns list of (name, version, output_wheel, manifest_path) for each
-    repacked dep.
-    """
+    # `visited` tracks packages already handled.
     if visited is None:
         visited = set()
 
@@ -1067,15 +1002,13 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
     meta_text = _add_version_suffix(meta_text, "flagos")
     print("  add version suffix: +flagos")
 
-    # Also update dist_info_dir to include +flagos suffix
+    # Update dist_info_dir to include +flagos suffix
     if dist_info_dir.endswith(".dist-info"):
         base = dist_info_dir[:-len(".dist-info")]
         dist_info_dir = f"{base}+flagos.dist-info"
         print(f"  update dist-info dir: {old_dist_info_dir} -> {dist_info_dir}")
 
-    # Read the WHEEL file, then settle on the tag the members justify: the
-    # empty build's tag names the interpreter that ran the build, not one the
-    # wheel is bound to.
+    # Read the WHEEL file, then settle on the tag the members justify.
     wheel_text, wheel_tag = _honest_wheel_tag(
         whl_path, _read_wheel_file(whl_path, old_dist_info_dir), python_tag)
 
@@ -1140,8 +1073,7 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
 
     # 6. Pin Requires-Dist for all repacked deps to their exact +flagos version.
     # This collapses range specifiers (e.g. `xgrammar<1.0.0,>=0.1.32`) into an
-    # exact pin so pip cannot resolve a higher, un-repacked version from Aliyun
-    # that would drag torch/triton back in.
+    # exact pin so pip cannot resolve an un-repacked alternative.
     if all_repacked_packages:
         print(f"\n=== Pinning dependency versions ===")
         for dep_name, dep_version in all_repacked_packages:
