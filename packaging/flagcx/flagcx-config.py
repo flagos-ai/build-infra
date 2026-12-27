@@ -15,33 +15,21 @@
 
 """Join backends.yaml with `generate_matrix.py --runtime`.
 
-The matrix owns what build-infra already knows (base_image, runson, version,
-image_tag); backends.yaml owns the FlagCX packaging facts. This is the join and
-the drift alarm between the two — no version logic, no build logic.
-
   --merge <matrix.json>   joined CI matrix (one entry per enabled backend)
   --check                 drift + consistency gate; non-zero exit on failure
   --build-inputs <key>    KEY=value lines the build script sources
   --render-control <out>  render debian/control from control.in (values from DEB_*)
   --list                  one line per backend, ready or probe-pending
   --check-version-label <key>
-                          print the local version label the row publishes, and
-                          name it when that differs from the matrix suffix
-                          a PEP 440 round trip rewrote
+                          print the published local version label
 
 --channel {deb,wheel,builder} (default deb) picks the product: which rows are
-enabled (`deb.enabled` / `wheel.enabled` / `builder.enabled`) and which fields
-the joined entry carries — the .deb channel derives deb_package and the control
-relationships, the wheel channel the wheel_* identity fields, the builder
-channel the image ref it publishes, built on the row's runtime image. The
-joining and the drift alarm are the same in all three.
+enabled and which fields the joined entry carries. The joining and the drift
+alarm are the same in all three.
 
-This runs on the CI runner's own `python3`, not inside an image — the build and
-verify scripts source `--build-inputs` out of the host shell. The ascend runners
-carry a 3.7 system python (see `docs/vendors/ascend.md`), so the floor here is
-3.7: no walrus, no `str.removeprefix`, and PEP 585 annotations only because
-`from __future__ import annotations` defers them. `build_input_var` spells out
-its prefix strip for exactly that reason.
+Runs on the CI runner's own python3 (floor: 3.7 — the ascend runners have no
+newer system python). No walrus, no `str.removeprefix`, PEP 585 annotations
+only via `from __future__ import annotations`.
 """
 
 from __future__ import annotations
@@ -63,49 +51,26 @@ REGISTRY = HERE / "backends.yaml"
 MATRIX_SCRIPT = REPO / "scripts" / "generate_matrix.py"
 BUILD_CONFIG = REPO / ".github" / "build-config.yml"
 
-# The one resolver for configs.yaml `enabled: false` — shared with the build
-# side so this gate cannot call a deliberate freeze drift. scripts/ is not a
-# package (and the ascend runners' python 3.7 forbids relying on namespace
-# packages), so the directory goes on the path explicitly.
+# The one resolver for configs.yaml `enabled: false`; scripts/ is not a package.
 sys.path.insert(0, str(REPO / "scripts"))
 from backend_enabled import frozen_backends  # noqa: E402
 import run_flags as run_flags_mod  # noqa: E402
 
-# Fields that are lists in the registry and strings in the CI matrix — a build
-# arg can only be a string, and the workflow passes every field through as one.
+# Registry lists -> joined-entry strings (a build arg can only be a string).
 LIST_FIELDS = ("apt", "vendor_libs", "vendor_lib_dirs", "assert")
 REQUIRED_ENABLED = ("vendor", "make_flag", "arch", "glibc_floor", "deb")
-# The wheel channel's own list, deliberately smaller and deliberately separate.
-# glibc_floor and deb are absent because a wheel embodies neither: its platform
-# tag is linux_x86_64, which claims more than any floor states (an open item,
-# see WHEEL-DESIGN.md), and it has no control stanza. `make_flag` stays because
-# a row that names an adaptor has to name its USE_* flag too — the two are one
-# choice spelled twice, and the deb channel is not the only reader of it.
+# No glibc_floor/deb: a wheel claims neither a floor nor a control stanza.
 REQUIRED_WHEEL_ENABLED = ("vendor", "make_flag", "arch")
-# The builder channel needs even less: it installs a toolchain and builds no
-# FlagCX source, so neither the adaptor flag nor the packaging decisions that
-# only a .deb or a wheel embodies apply. `assert` is not listed because
-# check() requires it of every enabled row on every channel — a builder whose
-# SDK assertion list is empty would install a toolchain and prove nothing. The
-# bitcode fields are required the same way and in the same place: of an enabled
-# builder row, not of the eighteen rows that have no builder at all.
+# Toolchain-only image; `assert` is checked separately for every enabled row.
 REQUIRED_BUILDER_ENABLED = ("vendor", "arch")
-# _build_config.py rejects `flagos` for the du/metax adaptors outright, so a row
-# carrying it can only ever build a wheel that fails on import. Widening this is
-# a per-adaptor decision, not a default.
+# _build_config.py rejects `flagos` for the du/metax adaptors.
 VALID_WHEEL_TORCH_BACKENDS = ("vendor",)
 VALID_ARCH = ("amd64", "arm64")
-# Debian's package-name grammar, which is stricter than anything the registry
-# enforces: no uppercase, no underscore. dpkg-gencontrol applies it deep inside
-# the build and names the field rather than the offending character, so a name
-# this far from legal is worth catching at the gate.
+# Debian's package-name grammar (no uppercase, no underscore).
 DEB_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*$")
 
-# What `--build-inputs` hands the build script. Everything else in a matrix row
-# describes the runtime image (deps, pypi indexes, compilers) and a deb build
-# never links against it, so emitting those would only suggest they matter.
-# Every name is prefixed with the channel it belongs to, so the container's
-# build args cannot collide with anything the base image already exports.
+# Fields `--build-inputs` emits; names are prefixed per channel to avoid
+# colliding with what the base image already exports.
 BUILD_INPUT_FIELDS = (
     "name", "version", "base_image", "arch", "glibc_floor", "vendor", "codename",
     "make_flag", "make_env", "apt", "vendor_libs", "vendor_lib_dirs", "assert",
@@ -113,13 +78,7 @@ BUILD_INPUT_FIELDS = (
     "deb_replaces", "deb_conflicts_dev", "deb_replaces_dev",
 )
 
-# The wheel channel's own set, not a superset: it names the image it reads
-# (`builder_image`, where both the build and the verification run) instead of the
-# matrix row's `image_tag`, has no control stanza, and stamps its identity from
-# the wheel_* names instead of a package name.
-#
-# The bitcode pair is the one field it shares with the builder channel: stated
-# there to verify, here to compile.
+# Wheel channel: `builder_image` replaces the matrix's `image_tag`; no control stanza.
 WHEEL_BUILD_INPUT_FIELDS = (
     "name", "version", "builder_image", "arch", "python_version",
     "wheel_version_suffix", "wheel_local_version", "wheel_python_tag",
@@ -164,14 +123,8 @@ CONTROL_VALUES = {
     "BUILD_IMAGE": "DEB_BASE_IMAGE",
     "BUILD_INFRA_VERSION": "DEB_BUILD_INFRA_VERSION",
 }
-# The relationship fields are the ones a backend may legitimately not have, so
-# they carry the field name too. --build-inputs already emits them in control
-# syntax (comma-separated names, `pkg (<< version)`), and the renderer only
-# collapses whitespace: splitting them into tokens would turn
-# `libflagcx-nvidia (<< ${binary:Version})` into three bogus packages. An absent
-# one drops its whole line — these placeholders sit alone on their line, and a
-# blank line inside a stanza would end it, sending Description: into a package
-# of its own.
+# Optional relationship fields; an absent one drops its whole line (a blank
+# line inside a stanza would end it).
 CONTROL_LINES = {
     "PROVIDES": ("Provides", "deb_provides"),
     "CONFLICTS": ("Conflicts", "deb_conflicts"),
@@ -179,24 +132,18 @@ CONTROL_LINES = {
     "CONFLICTS_DEV": ("Conflicts", "deb_conflicts_dev"),
     "REPLACES_DEV": ("Replaces", "deb_replaces_dev"),
 }
-# Not optional: an empty one of these produces a control dpkg-buildpackage
-# rejects, and the message it gives names the field, not the missing input.
+# dpkg-buildpackage rejects an empty one of these.
 CONTROL_REQUIRED = (
     "BACKEND", "VENDOR", "ARCH", "GLIBC_FLOOR", "VENDOR_LIBS",
     "BUILD_IMAGE", "BUILD_INFRA_VERSION",
 )
 PLACEHOLDER_RE = re.compile(r"@([A-Z0-9_]+)@")
 
-# Ubuntu release -> the oldest glibc a binary built on it may assume. The floor
-# itself is a packaging decision and lives in backends.yaml; this table only
-# cross-checks it against the base image's own release, which is the failure
-# that would otherwise ship a package that cannot install on its own runtime.
+# Ubuntu release -> glibc floor it implies (cross-checked against backends.yaml).
 GLIBC_BY_UBUNTU = {"22.04": "2.35", "24.04": "2.39"}
 UBUNTU_RE = re.compile(r"ubuntu[-:]?(\d{2}\.\d{2})", re.I)
 
-# Ubuntu release -> the apt suite its repository is served under. Derived from the
-# same release that names the repo, so the two cannot disagree. Lowercase because
-# apt resolves the suite as a literal path, with no case folding.
+# Ubuntu release -> apt suite (lowercase: apt treats it as a literal path).
 CODENAME_BY_UBUNTU = {"22.04": "jammy", "24.04": "noble"}
 
 
@@ -213,8 +160,7 @@ def load_matrix(path: Path | None) -> list[dict]:
         )
         if proc.returncode != 0:
             sys.exit(f"generate_matrix.py --runtime failed:\n{proc.stderr}")
-        # A note about enabled-but-unbuildable backends goes to stderr; surface
-        # it, because that is exactly the set --check must not call drift.
+        # Surface stderr notes (--check must not call these drift).
         if proc.stderr.strip():
             print(proc.stderr.strip(), file=sys.stderr)
         doc = json.loads(proc.stdout)
@@ -225,11 +171,9 @@ def load_matrix(path: Path | None) -> list[dict]:
 
 
 def base_image_ubuntu(key: str) -> str | None:
-    """Ubuntu release base/<key> is built on, or None if it names != one.
+    """Ubuntu release base/<key> is built on, or None if ambiguous.
 
-    Only FROM lines count: a base Containerfile's comments name other Ubuntu
-    releases on purpose (hygon's DTK is an Ubuntu-22.04 tarball unpacked into a
-    24.04 base), and the release that sets the floor is the one being built on.
+    Only FROM lines count: comments name other releases on purpose.
     """
     containerfile = REPO / "base" / key
     if not containerfile.is_file():
@@ -267,24 +211,15 @@ def load_build_config() -> dict:
 
 
 def registry_prefix(name: str) -> str | None:
-    """One of build-config.yml's image prefixes, or None if it is not there.
-
-    Only the prefix is read: the registry host is taken from the row's own image
-    tag — the same host every other layer is pushed to — so it is one source for
-    it rather than two.
-    """
+    """One of build-config.yml's image prefixes, or None."""
     prefixes = (load_build_config().get("registry") or {}).get("prefixes") or {}
     return prefixes.get(name) or None
 
 
 def run_flags(key: str) -> str:
-    """The device flags a container for `key` starts with, from build-config.yml.
+    """Device flags from build-config.yml, keyed on the build-infra vendor.
 
-    Keyed on the build-infra vendor (the key's prefix), not the FlagCX adaptor:
-    they differ wherever the adaptor carries its own name (iluvatar_corex, musa,
-    tsm), and a miss would leave the device out of the container silently.
-    `scripts/run_flags.py` owns the toolkit/raw/toolkit_cmd rules; a vendor
-    that only declares toolkit_cmd raises there rather than starting bare.
+    Vendor names differ from FlagCX adaptors (iluvatar_corex, musa, tsm).
     """
     vendor = key.split("-", 1)[0]
     flags = " ".join(run_flags_mod.docker_flags(
@@ -297,15 +232,9 @@ def run_flags(key: str) -> str:
 
 
 def builder_image(key: str, image_tag: str, version: str) -> str:
-    """The builder image ref this row publishes, or "" if it cannot be named.
+    """Builder image ref for this row, or "" if it cannot be named.
 
-    Derived here rather than in the build script for the same reason deb_name()
-    is: it is this channel's artifact identity, and the build and the verify
-    scripts both have to arrive at it without either owning a second spelling
-    of it.
-
-    The host is taken from the row's own image tag rather than stated, so a
-    registry move reaches this ref without a second edit.
+    Host comes from the row's own image_tag, so a registry move needs no edit.
     """
     host = image_tag.split("/", 1)[0] if "/" in image_tag else ""
     prefix = registry_prefix("builder")
@@ -315,14 +244,7 @@ def builder_image(key: str, image_tag: str, version: str) -> str:
 
 
 def load_configs() -> dict:
-    """configs.yaml, read only for the facts no matrix row carries.
-
-    The builder image is self-contained, so it installs the interpreter and
-    torch that the runtime image used to provide. `runtime_prereqs` and the
-    per-row `deps` are both configs.yaml facts; the matrix row carries `deps`
-    verbatim but not `runtime_prereqs`, so that one is read here rather than
-    duplicated into backends.yaml (which is FlagCX's registry and must not grow
-    a copy of a stack-wide list).
+    """configs.yaml, read only for `runtime_prereqs` (not in matrix rows).
     """
     with (REPO / "configs.yaml").open() as fh:
         return yaml.safe_load(fh) or {}
@@ -331,9 +253,7 @@ def load_configs() -> dict:
 def _deps_pin(deps: str, name: str) -> str:
     """The `<name>==<version>` pin out of a space-separated `deps` list, or "".
 
-    A matrix row's `deps` is `torch==… torchaudio==… numpy==… flagcx==…`, so the
-    pin is picked out by its leading `<name>==` rather than derived: two of those
-    tokens also start with `torch` (torchaudio, torchvision).
+    Uses `startswith(name + "==")` because torchaudio/torchvision also start with "torch".
     """
     for token in (deps or "").split():
         if token.startswith(name + "=="):
@@ -350,16 +270,7 @@ def numpy_pin(deps: str) -> str:
 
 
 def sdk_apt_and_nccl(apt: list[str]) -> tuple[list[str], tuple[str, str]]:
-    """Split the row's apt list into (SDK packages, the two NCCL .deb names).
-
-    The builder installs the SDK through apt (nvcc and friends) but extracts the
-    NCCL pins from .debs instead: the exact versions exist only in the ubuntu2404
-    suite, whose control block demands libc6 >= 2.38, so apt on a 22.04 image
-    refuses them. The two .deb filenames are derived from the one pin the row
-    states (`libnccl-dev=<version>`): NVIDIA's repo names a .deb
-    `pkg_version_amd64.deb`, and the runtime lib rides at the same version as the
-    -dev one, so stating both pins would be a second copy of one version.
-    """
+    """Split apt list into (SDK packages, the two NCCL .deb names)."""
     sdk = [p for p in apt if not p.startswith("libnccl")]
     dev_pin = next((p for p in apt if p.startswith("libnccl-dev=")), "")
     if not dev_pin:
@@ -369,32 +280,14 @@ def sdk_apt_and_nccl(apt: list[str]) -> tuple[list[str], tuple[str, str]]:
 
 
 def version_label(key: str) -> str:
-    """The local version label a backend's wheel carries.
-
-    Derived from the backend key and not from a field, because the whole point
-    of the label is that it is the matrix name's second segment: two rows of one
-    commit get two versions only if the label is a property of the row. `vendor`
-    cannot stand in for it — that is the FlagCX adaptor family, and hygon's
-    adaptor is `du`, which names no vendor at all.
-    """
+    """The local version label from the backend key (after the first "-")."""
     return key.split("-", 1)[1] if "-" in key else key
 
 
 def label_problem(key: str) -> str | None:
-    """Why a backend's local label cannot be published at all, or None if it can.
+    """Why a backend's local label cannot be published, or None if it can.
 
-    The check is a parse through `packaging` rather than a hand-written grammar
-    because normalisation is its rule, not a syntax question: a `-` inside a
-    local segment is a segment separator, and uppercase is lowercased. A label
-    that parses but reads back spelled differently is not a problem — it is
-    published under the spelling `wheel_label()` returns, and nothing downstream
-    ever sees the raw one. Only a label `packaging` refuses outright is fatal,
-    because setuptools would refuse the version and there would be no artifact
-    to pin.
-
-    The string checked is the published one and not the suffix, because the
-    published one is what setuptools is handed; a row published under a
-    spelled-out label has to clear the gate in that spelling.
+    Parses through `packaging` (not a hand-written grammar) because normalisation is its rule.
     """
     published = wheel_label(key)
     try:
@@ -409,31 +302,14 @@ def label_problem(key: str) -> str | None:
 
 
 def label_round_trip(label: str) -> str:
-    """The label as PEP 440 reads it back (`dtk26.04` -> `dtk26.4`).
-
-    A numeric local segment loses its leading zero. That is a write-through, not
-    a display quirk: a wheel asked for `+dtk26.04` is written as `+dtk26.4`.
-    No enabled row asks for that spelling — wheel_label() answers the one row it
-    would apply to first — so today this rule is what the labels are checked
-    against, not what produces them.
-    """
+    """The label as PEP 440 reads it back (`dtk26.04` -> `dtk26.4`)."""
     from packaging.version import Version
 
     return str(Version("0+" + label))[2:]
 
 
-# The rows whose published label is not what PEP 440 makes of their suffix, or
-# would not read the way the rest of the stack spells them. DTK's releases are
-# spelled `26.04` and `26.10` — the runtime images are
-# `flagos-runtime-hygon-dtk26.04` and `-dtk26.10` — and PEP 440 cannot carry the
-# first: a numeric local segment loses its leading zero, so `+dtk26.04` is
-# written `+dtk26.4`. Publishing the normalised form would rename the vendor SDK
-# in the one place a reader goes to read its name. Spelled out here rather than
-# derived by a rule: no other row has a vendor version whose leading zero is part
-# of its name, and a general rewriting rule would respell a suffix nobody has
-# seen yet. 26.10 needs no rewriting, but it is spelled the way the row's own
-# reminder of the SDK does — torch, apex, triton and flagtree all pin
-# `+dtk2610` — and a label is one more place that name must not drift.
+# PEP 440 strips the leading zero of `dtk26.04` (-> `dtk26.4`); spelled out
+# per row because no general rule covers future suffixes.
 DTK_PUBLISHED_LABELS = {
     "hygon-dtk26.04": "dtk2604",
     "hygon-dtk26.10": "dtk2610",
@@ -441,26 +317,9 @@ DTK_PUBLISHED_LABELS = {
 
 
 def wheel_label(key: str) -> str:
-    """The label as it is actually published: the matrix suffix, normalised.
+    """The label as actually published: the matrix suffix, normalised by PEP 440.
 
-    setuptools writes the version it is given through `packaging`, so a suffix
-    lands spelled as that reading of it. `maca3.7.2.1` survives untouched;
-    `dtk26.04` does not, and a real `pip wheel` asked for it comes back
-    `flagcx-0.14.0.dev14+dtk26.4.20260915.g08ab373-py3-none-any.whl`. Both the
-    exported FLAGCX_VERSION_SUFFIX and the asserted local label have to be the
-    spelling the artifact carries: a row asserting a suffix no artifact has would
-    name a version that does not exist, and the host-side filename assertion in
-    build-flagcx-wheel.sh — deliberately plain string work, because the hygon
-    runner's python has no pip and no `packaging` — could not match the file
-    without reimplementing PEP 440's rules.
-
-    The DTK rows are answered before `packaging` is consulted (see
-    DTK_PUBLISHED_LABELS): their labels are decided here and not read off the
-    suffix, so a runner that cannot normalise still exports the spelling the
-    index will carry.
-
-    Falls back to the raw suffix when `packaging` is missing: that is
-    `--check --channel wheel`'s failure to report, not a merge's to abort on.
+    Falls back to the raw suffix when `packaging` is missing.
     """
     if key in DTK_PUBLISHED_LABELS:
         return DTK_PUBLISHED_LABELS[key]
@@ -472,23 +331,18 @@ def wheel_label(key: str) -> str:
 
 
 def legacy_name(vendor: str) -> str:
-    """The pre-rename package name for a vendor's adaptor family.
+    """Pre-rename package name: adaptor family name sanitized for Debian grammar.
 
-    The adaptor family name is FlagCX's, so it is not bound by Debian's
-    package-name grammar — iluvatar_corex carries an underscore, which
-    dpkg-gencontrol rejects outright in Provides/Replaces. Sanitized here rather
-    than in backends.yaml, because `vendor` has to stay the string the makefiles
-    and _build_config.py use.
+    `vendor` keeps its underscore (iluvatar_corex) for the makefiles; only the
+    package name gets sanitized.
     """
     return "libflagcx-" + vendor.replace("_", "-")
 
 
 def relationship_fields(key: str, spec: dict, registry: dict) -> dict[str, str]:
-    """The control relationship fields derived for one backend.
+    """Control relationship fields derived for one backend.
 
-    Shared by --merge and --check so the gate validates exactly the strings the
-    build would emit: a second derivation for the gate is the drift the gate
-    exists to catch.
+    Shared by --merge and --check so the gate validates the exact strings the build emits.
     """
     # Not every variant of a vendor is the vendor's package. Only the one marked
     # default_for_vendor answers to the unqualified name, and only it may absorb
@@ -525,15 +379,8 @@ def relationship_fields(key: str, spec: dict, registry: dict) -> dict[str, str]:
 def build_input_var(field: str, channel: str = "deb") -> str:
     """Registry field name -> the variable `--build-inputs` emits.
 
-    The channel's own name is the prefix, and a field already carrying it is
-    absorbed rather than doubled (`deb_package` -> DEB_PACKAGE, `wheel_adaptor`
-    -> WHEEL_ADAPTOR, bare `bitcode_arch` -> WHEEL_BITCODE_ARCH). So a wheel
-    build reads WHEEL_* and never a deb name, and the prefix is what keeps a
-    matrix row from shadowing a variable the base image already exports.
-
-    debian/rules reads DEB_MAKE_FLAG/DEB_MAKE_ENV out of the environment and
-    control.in is rendered from the same set, so the deb channel's names are
-    load-bearing; each channel's are its own.
+    Channel name is the prefix (`deb_package` -> DEB_PACKAGE). A field already
+    carrying it is absorbed rather than doubled. Not `removeprefix`: python 3.7 floor.
     """
     # Not `field.removeprefix(...)`: the runners' python3 is the floor this
     # script has to meet (see the module docstring), and that method is 3.9.
@@ -547,10 +394,7 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
     wheel = channel == "wheel"
     builder = channel == "builder"
     joined = []
-    # Iterate the matrix, not the registry: the matrix carries the fields CI
-    # needs to schedule a runner, and an enabled backend absent from it has no
-    # base image to build in. Emitting such a row would reach the build job as
-    # an empty `runs-on` instead; --check is what names the drift.
+    # Iterate the matrix, not the registry: an enabled backend absent from it has no base image.
     for row in matrix:
         key = row["name"]
         spec = registry.get(key)
@@ -562,31 +406,19 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
         entry["make_env"] = " ".join(
             f"{k}={v}" for k, v in sorted((spec.get("make_env") or {}).items())
         )
-        # The adaptor flag is the deb and wheel builds' input; a builder rows it
-        # too (the image is the wheel's environment), but nothing on this
-        # channel reads it, so it is not required of a builder row.
+        # Adaptor flag; not required of a builder row (nothing reads it there).
         entry["make_flag"] = spec.get("make_flag", "")
         entry["vendor"] = spec["vendor"]
         entry["arch"] = spec["arch"]
         entry["glibc_floor"] = str(spec.get("glibc_floor", ""))
-        # Not a deb_ field: it is the base image's release, carried so the verify
-        # job can name the plain ubuntu:<release> the floor asserts against
-        # without keeping a second copy of the floor table.
+        # Base image's release, for the verify job's floor assertion.
         entry["ubuntu"] = base_image_ubuntu(key) or ""
         # The suite the repository for that release is read back under.
         entry["codename"] = base_image_codename(key) or ""
-        # The packaging is part of the stack release, so it carries the stack
-        # release version. Reading it off the matrix rather than a field here is
-        # the point: a version written into backends.yaml goes stale silently,
-        # and the label exists to say which stack a .deb came out of.
+        # Stack release version, read off the matrix so backends.yaml cannot go stale.
         entry["build_infra_version"] = entry.get("version", "")
         if wheel:
-            # FLAGCX_VERSION_SUFFIX and the asserted local label are the same
-            # string on purpose: what the build is told to stamp and what is
-            # checked to have been stamped must not be two derivations. Both are
-            # the published spelling rather than the matrix suffix — FlagCX
-            # appends the suffix verbatim into a local part, and setuptools then
-            # normalises what it writes (see wheel_label).
+            # Both are the published spelling (see wheel_label), not the matrix suffix.
             label = wheel_label(key)
             entry["wheel_version_suffix"] = label
             entry["wheel_local_version"] = label
@@ -594,13 +426,9 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             entry["wheel_torch_backend"] = (spec.get("wheel") or {}).get(
                 "torch_backend", "vendor"
             )
-            # The adaptor family, not the index vendor — _build_config.py keys
-            # off this name to pick the make flag and the adaptor sources.
+            # Adaptor family, not index vendor — _build_config.py keys off this.
             entry["wheel_adaptor"] = spec["vendor"]
-            # The same make env unless the wheel's ref wants a different root than
-            # the ref the other channels build. Stated as a whole block, not merged
-            # per key: DEVICE_HOME and CCL_HOME name one layout, and half of it
-            # from each root is a build that cannot link.
+            # Whole block, not merged per key: DEVICE_HOME and CCL_HOME name one layout.
             entry["wheel_make_env"] = " ".join(
                 f"{k}={v}"
                 for k, v in sorted(
@@ -608,12 +436,7 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
                      or spec.get("make_env") or {}).items()
                 )
             )
-            # The build reads CUDA_PATH/CUDA_HOME, never DEVICE_HOME, so the value
-            # is surfaced under the name it actually reads. Same root as the make
-            # env on most rows; MACA overrides it because pointing DEVICE_HOME at
-            # its cu-bridge would move metax.mk's compiler and include path too,
-            # and hygon because the root du.mk wants is not the one the torch
-            # extension's -lcuda/-lcudart resolve in.
+            # Surfaced as CUDA_PATH (what the build reads); per-row overrides exist.
             entry["wheel_cuda_path"] = (
                 (spec.get("wheel") or {}).get("cuda_path")
                 or ((spec.get("wheel") or {}).get("make_env") or {}).get("DEVICE_HOME")
@@ -624,17 +447,8 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             # the same pair the builder channel states, read here to compile it.
             entry["bitcode_arch"] = spec.get("bitcode_arch", "")
             entry["bitcode_adaptor_flag"] = spec.get("bitcode_adaptor_flag", "")
-            # Where the wheel is compiled AND where it is verified. Both in the
-            # builder: this channel runs before any runtime image that pins the
-            # wheel exists, so verifying in one would be the circle. The
-            # delivered set is checked by the runtime line instead
-            # (`verify_runtime.py` imports flagcx on every row whose deps pin
-            # it). On a row that publishes no builder, the runtime image is the
-            # one that carries the toolchain, and the fallback says so.
-            #
-            # The matrix row's own `image_tag` is replaced rather than kept
-            # beside it: leaving a second, ambiguous name in the row is an
-            # invitation to read the wrong one.
+            # Compile and verify both run in the builder (or the runtime image
+            # if no builder); image_tag is replaced to avoid ambiguity.
             row_tag = entry.pop("image_tag", "")
             entry["builder_image"] = (
                 builder_image(key, row_tag, entry["version"])
@@ -645,46 +459,23 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             entry["deb_package"] = deb_name(key)
             entry.update(relationship_fields(key, spec, registry))
         else:
-            # The builder's own increment, kept apart from `apt` above rather
-            # than merged into it: the two are installed by one step but they
-            # answer different questions. `apt` is the row's SDK — the same list
-            # the .deb line states, installed here because this build needs it
-            # too — while this one is build-time-only and no other channel has
-            # it. Named `extra` because this channel's prefix would otherwise
-            # collapse it onto `apt`'s own name.
+            # Build-time-only packages, kept apart from the SDK's `apt` list.
             entry["builder_extra_apt"] = " ".join(
                 (spec.get("builder") or {}).get("extra_apt") or []
             )
-            # The metax vendor recipe extracts one of two SDK tarballs whose
-            # versions disagree with the key (3.7.2.1 -> sdk 3.7.2.0, 3.8.1.3 ->
-            # 3.8.1.3) — base/<key> carries the SDK version, and the recipe takes
-            # it rather than deriving from `key`, which would need the same
-            # "3.7.2.1 is not 3.7.2.0" exception restated. The enflame recipe
-            # names its debs from the same field, so its rows state it too; every
-            # other row leaves it "" and the shared/nvidia recipe installs its
-            # SDK through apt instead.
+            # Metax/enflame: SDK tarball version differs from the key; stated, not derived.
             entry["builder_sdk_version"] = (spec.get("builder") or {}).get(
                 "sdk_version"
             ) or ""
-            # topsaten's version is not the SDK version and not templatable from
-            # it (1.10.6 -> topsaten 3.8.20260710, 1.9.10 -> 3.7.20260514), so
-            # the enflame rows state it under builder: — libtorch_gcu.so NEEDs
-            # libtopsaten.so.3, so the deb is part of the SDK-floor import.
+            # topsaten version is independent of the SDK version; enflame rows state it.
             entry["builder_aten_version"] = (spec.get("builder") or {}).get(
                 "aten_version"
             ) or ""
-            # ECCL is on its own cadence too, so it is stated per row for the
-            # same reason as topsaten: the recipe must install the same ECCL the
-            # row's base image does. libeccl resolves symbol versions against
-            # the sibling libtopsrt of its own SDK, so a mismatched pair is not
-            # a build failure but a dlopen failure in the SDK-floor import.
+            # ECCL on its own cadence; mismatched pair dlopens-fails, not build-fails.
             entry["builder_eccl_version"] = (spec.get("builder") or {}).get(
                 "eccl_version"
             ) or ""
-            # The cambricon recipe serves both SDK lines, so the line's own
-            # package set is a per-row input: the toolkit version, the rest as
-            # `name=version` pairs, and the filestore root the debs sit under
-            # (one line's 22.04 set was filed in a subdirectory).
+            # Cambricon: per-SDK-line package set and filestore root.
             entry["builder_neuware_version"] = (spec.get("builder") or {}).get(
                 "neuware_version"
             ) or ""
@@ -694,125 +485,62 @@ def merge(registry: dict, matrix: list[dict], channel: str = "deb") -> list[dict
             entry["builder_file_store"] = (spec.get("builder") or {}).get(
                 "file_store"
             ) or ""
-            # Ascend's ops package is chip-specific (910b vs A3), and it — not
-            # the toolkit — ships libhccl.so and the canonical <hccl/hccl.h>, so
-            # the recipe's ops installer filename needs the chip token as a
-            # per-row input. Stated, not derived: A3 is not in the key.
+            # Ascend ops package is chip-specific (910b vs A3); stated, not derived.
             entry["builder_ops_product"] = (spec.get("builder") or {}).get(
                 "ops_product"
             ) or ""
-            # CANN renamed the toolkit bundle across 9.x — 9.0.0 answers to both
-            # `Ascend-cann-toolkit_<ver>_…run` and `Ascend-cann_<ver>_…run`
-            # (toolkit inside it), and on 9.2.1 only the latter resolves — so the
-            # token between `Ascend-` and
-            # the version is a per-row input for exactly the reason ops_product
-            # is: deriving it from the version would restate the rename here.
+            # CANN renamed the toolkit bundle across 9.x; per-row token.
             entry["builder_toolkit_product"] = (spec.get("builder") or {}).get(
                 "toolkit_product"
             ) or ""
-            # Not under `builder:` in the registry: nothing in the image depends
-            # on either, so a block that also holds what the image installs would
-            # read as if they were installed too. They are the row's device
-            # bitcode — the arch it is compiled for and the comm-traits branch it
-            # takes — which the verification rebuilds and the wheel build will
-            # consume.
+            # Device bitcode pair: not an image dependency; stated for verify/build.
             entry["bitcode_arch"] = spec.get("bitcode_arch", "")
             entry["bitcode_adaptor_flag"] = spec.get("bitcode_adaptor_flag", "")
             entry["builder_image"] = builder_image(
                 key, entry["image_tag"], entry["version"]
             )
-            # The image's recipe: nvidia's Containerfile.builder-nvidia is not the one
-            # a vendor-SDK row builds from — the vendor row's builder installs a
-            # tarball/run SDK into /opt rather than the CUDA apt repo, so each
-            # declares its own file — the nvidia rows name the CUDA-apt recipe
-            # they share. Stated in the registry rather than derived from `key`
-            # because the derivation (which file serves which row) is exactly
-            # the fact that must not be a second copy.
+            # Which recipe file serves which row; stated, not derived from key.
             entry["builder_containerfile"] = (
                 (spec.get("builder") or {}).get("containerfile") or ""
             )
-            # The self-contained builder installs the interpreter and torch that
-            # the runtime image used to provide, so it needs the pins the row's
-            # matrix entry does not carry: the stack-wide runtime_prereqs list,
-            # and numpy, which the wheel build's `import torch` warns about when
-            # it is absent. torch itself is read out of `deps` (already on the
-            # entry) so the two cannot disagree; numpy rides the same source.
+            # Self-contained builder installs its own interpreter and torch.
             configs = load_configs()
             entry["builder_runtime_prereqs"] = " ".join(
                 configs.get("runtime_prereqs") or []
             )
             entry["builder_torch"] = torch_pin(entry["deps"])
-            # The vendor-torch bridge pin, one package name per adaptor family:
-            # torch_mlu on cambricon (its _MLUC binds libcncl/libcnrt), torch_gcu
-            # on enflame (libtorch_gcu_python NEEDs libtopspti, so the import is
-            # the SDK-floor proof the plain torch import is not). Not all rows
-            # carry one (hygon's du torch has none), so it may be empty.
+            # Vendor-torch bridge pins; the import proves the SDK floor.
             entry["builder_torch_mlu"] = _deps_pin(entry["deps"], "torch-mlu")
             entry["builder_torch_mlu_ops"] = _deps_pin(
                 entry["deps"], "torch-mlu-ops"
             )
-            # torch_musa is the musa bridge, the same shape as torch_gcu/
-            # torch_npu: the package is spelled with an underscore in deps
-            # (`torch_musa==`), while its metadata name is the normalised
-            # `torch-musa` — the install pin and the metadata assertion are
-            # therefore two spellings of one package, which is why the pin is
-            # read here and compared against the normalised name there.
+            # torch_musa: underscore in deps, normalised dash in metadata.
             entry["builder_torch_musa"] = _deps_pin(entry["deps"], "torch_musa")
             entry["builder_torch_gcu"] = _deps_pin(entry["deps"], "torch-gcu")
-            # The ascend bridge (torch_npu) is the same shape as torch_mlu/
-            # torch_gcu: `import torch_npu` dlopens the CANN toolkit libs, so it
-            # is the SDK-floor proof `import torch` (pure cpu) is not. cann-shmem
-            # rides the deps list where the import may pull it in transitively.
+            # torch_npu dlopens CANN libs; the SDK-floor proof `import torch` is not.
             entry["builder_torch_npu"] = _deps_pin(entry["deps"], "torch-npu")
             entry["builder_cannshmem"] = _deps_pin(entry["deps"], "cann-shmem")
-            # torch-ptpu is the sunrise bridge, the same shape as torch_gcu/
-            # torch_npu — but it cannot be the SDK-floor proof in a build RUN:
-            # its extension probes the device in a constructor (tangGetDeviceCount)
-            # and aborts with no device visible. The builder's probe dlopens the
-            # SDK sonames instead; the pin is still carried so the install is
-            # asserted by metadata and the wheel build (which runs with device
-            # flags) imports it for real.
+            # torch-ptpu probes the device in its constructor; the builder's
+            # probe dlopens SDK sonames instead (no device in a build RUN).
             entry["builder_torch_ptpu"] = _deps_pin(entry["deps"], "torch-ptpu")
-            # torch_txda is the tsingmicro bridge, the same shape as torch_ptpu:
-            # its TXDAHooks constructor probes the device (txGetDeviceCount) and
-            # aborts with no device visible, so the builder's probe imports txops
-            # (the binding import that dlopens libtxdnn/pytxdnn without a device
-            # probe) and dlopens libhpgr/libtccl instead; the pin is still
-            # carried so the install is asserted by metadata and the wheel build
-            # (which runs with device flags) imports it for real. txops is what
-            # the torch_txda import itself pulls, so it is pinned alongside.
+            # torch_txda also probes the device; builder probes txops instead.
             entry["builder_torch_txda"] = _deps_pin(entry["deps"], "torch_txda")
             entry["builder_txops"] = _deps_pin(entry["deps"], "txops")
             entry["builder_numpy"] = numpy_pin(entry["deps"])
-            # Read from deps rather than hardcoded in the Containerfile: torch_mlu
-            # imports pandas at autoload (profiler/analysis/kernel_parser.py), but
-            # the builder installs only torch/torch-mlu/torch-mlu-ops — not the
-            # row's full DEPS — so pandas must be installed alongside them.
+            # torch_mlu imports pandas at autoload; the builder installs it.
             entry["builder_pandas"] = _deps_pin(entry["deps"], "pandas")
             entry["builder_python_version"] = entry["python_version"]
-            # The two pip indexes the self-contained install needs are already on
-            # the matrix row, under the names the other channels use — re-exported
-            # under the builder prefix rather than read under a second spelling.
+            # Re-exported under the builder prefix from the matrix row.
             entry["builder_flagos_pypi"] = entry.get("flagos_pypi", "")
             entry["builder_extra_pypi"] = entry.get("extra_pypi", "")
-            # The row's SDK split out from its NCCL pin, and the two .deb
-            # filenames the pin implies. These are builder-only: the deb and
-            # wheel channels install NCCL through apt, but this image has no
-            # runtime base whose glibc satisfies the 2404 pin, so it extracts.
+            # NCCL .debs extracted (not apt) because the 22.04 image cannot satisfy the 2404 pin.
             sdk, nccl_debs = sdk_apt_and_nccl(spec.get("apt") or [])
             entry["builder_apt"] = " ".join(sdk)
             entry["builder_nccl_dev_deb"], entry["builder_nccl_lib_deb"] = nccl_debs
-            # A row that pins the -dev .deb but no libnccl2 wants the header
-            # only: its base already carries a runtime NCCL, and extracting a
-            # second one would leave two copies of libnccl.so.2 for the linker
-            # to pick between. The lib half is dropped here rather than in the
-            # pair derivation, which stays the one place that names both.
+            # Header-only pin: drop the lib half to avoid two libnccl.so.2 copies.
             if "libnccl2=" not in " ".join(spec.get("apt") or []):
                 entry["builder_nccl_lib_deb"] = ""
-            # The suite the .debs come from. The same NCCL version is built per
-            # suite and the 2404 one links GLIBC_2.38, which this 22.04 image
-            # cannot link. A row states its own when its pin only exists in one;
-            # the 2404 default keeps the rows that were measured there.
+            # 2404 NCCL links GLIBC_2.38 (this 22.04 image cannot); rows may override.
             entry["builder_nccl_repo"] = (
                 spec.get("builder", {}).get("nccl_repo")
                 or "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64"
@@ -832,26 +560,17 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
     }[channel]
     problems: list[str] = []
     matrix_keys = {entry["name"] for entry in matrix}
-    # A frozen backend (configs.yaml `enabled: false`) is absent from the matrix
-    # on purpose, so its enabled rows here are not the drift this alarm exists
-    # for. generate_matrix.py prints the freeze note on stderr; naming it a
-    # second time as a problem would make lifting a freeze look like a fix.
+    # Frozen backends are absent from the matrix on purpose, not drift.
     frozen = set(frozen_backends(load_configs()))
 
-    # A backend with no row here is not reported: whether it needs flagcx is
-    # decided when its row is added, and this side cannot tell the two apart.
     for key in sorted(set(registry) - matrix_keys - frozen):
-        # generate_matrix.py prints its own note for these (no base/ file);
-        # only an *enabled* one is drift, since it could never be built.
         if (registry[key].get(channel) or {}).get("enabled"):
             problems.append(
                 f"{key}: enabled in backends.yaml but not in the runtime matrix "
                 f"— no base image to build in"
             )
 
-    # A placeholder with no value survives rendering and lands in debian/control
-    # verbatim, where dpkg-buildpackage reports it as a malformed field — far
-    # from the template edit that caused it. Catch it here instead.
+    # An unfilled placeholder lands in debian/control verbatim; catch it here.
     for placeholder in sorted(
         template_placeholders() - set(CONTROL_VALUES) - set(CONTROL_LINES)
     ):
@@ -871,9 +590,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
             problems.append(where + f"missing field(s) {', '.join(missing)}")
             continue
         if wheel:
-            # pip resolves a pin by name and has no Provides:, so deb's
-            # one-default-per-vendor idea has nothing to say on this channel —
-            # a row carrying it reads as if it did something.
+            # pip has no Provides:; the field belongs to the deb block only.
             if "default_for_vendor" in chan:
                 problems.append(
                     where + "wheel.default_for_vendor has no meaning (pip has "
@@ -883,8 +600,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
             if not isinstance(chan.get("default_for_vendor"), bool):
                 problems.append(where + "deb.default_for_vendor must be a boolean")
         elif "default_for_vendor" in chan:
-            # Same reasoning as the wheel channel's: a builder publishes an
-            # image, which answers to no apt name.
+            # A published image answers to no apt name; belongs to deb only.
             problems.append(
                 where + "builder.default_for_vendor has no meaning (an image is "
                 "not installed by name) — it belongs to the deb block"
@@ -892,12 +608,8 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
         if spec["arch"] not in VALID_ARCH:
             problems.append(where + f"arch {spec['arch']!r} not in {VALID_ARCH}")
 
-        # glibc_floor is a deb requirement (see REQUIRED_ENABLED) and a wheel
-        # makes no such claim — its platform tag is linux_x86_64, which says
-        # both more and less. A wheel row that states one anyway is
-        # cross-checked here like any other — but only against a base that names
-        # a release: a non-ubuntu base (thead's PAI-DSW image) names none, so its
-        # floor is the human-verified value, not one implied from the FROM.
+        # Only cross-check against a base that names a release; non-ubuntu bases
+        # keep the human-verified value.
         implied = base_image_glibc(key) if "glibc_floor" in spec else None
         if implied is not None and str(spec["glibc_floor"]) != implied:
             problems.append(
@@ -912,16 +624,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                 where + "assert is empty — the build would fail silently "
                 "rather than at the assert gate"
             )
-        # A builder that cannot be shown to compile the row's device bitcode is
-        # a large base image and nothing more: the verification is what the row
-        # is published on. The nvidia rows publish on compiling theirs, so they
-        # must state the arch/flags it compiles at. A vendor row publishes no
-        # bitcode — its proof is the torch/SDK import, and its recipe is its own
-        # `builder.containerfile` — so the requirement is that one or the other
-        # hold, never that a vendor row state an nvidia-only fact. iluvatar is a
-        # vendor row with a containerfile, so it passes on the recipe; its
-        # bitcode_arch (stated without an adaptor flag) is consumed by the wheel
-        # build, and the builder's verification stays the torch import.
+        # One of (bitcode pair, vendor recipe) must hold: the verification is the row's proof.
         if builder:
             has_bitcode = bool(spec.get("bitcode_arch") and spec.get("bitcode_adaptor_flag"))
             has_vendor_recipe = bool((spec.get("builder") or {}).get("containerfile"))
@@ -931,12 +634,8 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                     "builder.containerfile — nothing states whether this row is "
                     "verified by its device bitcode or by the torch/SDK import"
                 )
-        # The wheel channel reads the same pair from the other end: one of the two
-        # without the other would compile the `.bc` at the Makefile's default,
-        # which is some other row's answer. iluvatar is the exception — its
-        # adaptor's setup.py entry declares adaptor_flag_var: None (the Makefile
-        # states its own flag, no comm-traits branch), so its arch is stated
-        # alone and FLAGCX_BITCODE_ADAPTOR_FLAGS is never read for it.
+        # One without the other compiles .bc at the Makefile's default;
+        # iluvatar is the exception (its Makefile states its own flag).
         if (
             wheel
             and bool(spec.get("bitcode_arch")) != bool(spec.get("bitcode_adaptor_flag"))
@@ -946,9 +645,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                 where + "bitcode_arch and bitcode_adaptor_flag are stated one "
                 "without the other"
             )
-        # A row that ships device bitcode is compiled by the builder image, since
-        # on exactly those rows the runtime image has no clang: without one the
-        # build would run there and fail at the make, with a vaguer message.
+        # Bitcode rows need a builder: their runtime image has no clang.
         if wheel and spec.get("bitcode_arch") and not (
             (spec.get("builder") or {}).get("enabled")
         ):
@@ -965,20 +662,14 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
             defaults.setdefault(spec["vendor"], []).append(key)
         flags.setdefault(spec["vendor"], {})[key] = spec["make_flag"]
 
-    # The package name and the relationship fields are derived, not read, so no
-    # check above has seen them as strings. Debian's name grammar is stricter
-    # than anything the registry enforces, dpkg-gencontrol applies it deep inside
-    # the build, and it names the field rather than the character that broke it —
-    # which is how an adaptor family name carrying an underscore
-    # (iluvatar_corex) reached the link and only died there.
+    # Derived fields: validate against Debian's package-name grammar.
     if deb:
         for entry in merge(registry, matrix, channel):
             key = entry["name"]
             for field in ("deb_package", "deb_provides", "deb_replaces",
                           "deb_replaces_dev", "deb_conflicts", "deb_conflicts_dev"):
                 for clause in (entry.get(field) or "").split(","):
-                    # `pkg (<< ${binary:Version})` is one relationship, not three
-                    # tokens, and no legal package name contains a parenthesis.
+                    # One relationship, not three tokens.
                     name = clause.split("(")[0].strip()
                     if name and not DEB_NAME_RE.match(name):
                         problems.append(
@@ -987,11 +678,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                         )
 
     if wheel:
-        # One identity per row, or one pin for two artifacts. pip's `==` ignores
-        # the local part, so two rows sharing (label, python tag, torch backend)
-        # are two different builds answering to one pin — and the second upload
-        # would report success while replacing the first. The deb channel's
-        # counterpart rule is the one-default-per-vendor check below.
+        # One identity per row; pip's `==` ignores the local part.
         identities: dict[tuple[str, str, str], list[str]] = {}
         for entry in merge(registry, matrix, channel):
             key = entry["name"]
@@ -1015,10 +702,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                 )
 
     if builder:
-        # The ref is derived, so no check above has seen it as a string: it needs
-        # the row's matrix entry for the registry host and build-config.yml for
-        # the prefix, and a row missing either would push to a name that is not
-        # the one its consumers look for.
+        # Derived ref: a row missing either source pushes to the wrong name.
         for entry in merge(registry, matrix, channel):
             if not entry.get("builder_image"):
                 problems.append(
@@ -1028,9 +712,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                 )
 
     if wheel:
-        # One image, because both the build and the verification run in it and a
-        # row missing it reaches its job as an empty ref that docker cannot
-        # attribute to a backend.
+        # Both build and verify run in this image.
         for entry in merge(registry, matrix, channel):
             if not entry.get("builder_image"):
                 problems.append(
@@ -1045,8 +727,7 @@ def check(registry: dict, matrix: list[dict], channel: str = "deb") -> list[str]
                 f"default_for_vendor ({', '.join(keys)}) — Provides: "
                 f"libflagcx-{vendor} would have two providers"
             )
-    # Nothing to note on the wheel or builder channels: neither has a Provides:
-    # to be missing, and the note would name every row on them.
+    # Only the deb channel has Provides:.
     if deb:
         enabled_vendors = {
             spec["vendor"]
@@ -1075,10 +756,8 @@ def template_placeholders() -> set[str]:
 def render_control(out: Path) -> int:
     """Fill debian/control from control.in, values taken from the environment.
 
-    Deliberately reads the environment instead of recomputing anything: the
-    build script sources `--build-inputs` and calls this, so what the container
-    builds is exactly what `--build-inputs` printed, with no second code path
-    that could disagree.
+    Reads the environment (not recomputed) so what the container builds is
+    exactly what `--build-inputs` printed — no second code path.
     """
     template = (HERE / "debian" / "control.in").read_text()
     problems: list[str] = []
@@ -1105,9 +784,7 @@ def render_control(out: Path) -> int:
     rendered: list[str] = []
     for line in template.splitlines():
         stripped = line.strip()
-        # A placeholder alone on its line is an optional field: absent, the whole
-        # line goes, because a blank line inside a stanza terminates it and the
-        # fields after it would become a package of their own.
+        # Optional field alone on its line; absent, the line goes.
         if stripped and PLACEHOLDER_RE.fullmatch(stripped):
             filled = value_for(stripped[1:-1])
             if filled:
@@ -1177,9 +854,7 @@ def main() -> int:
         )
         pending = len(registry) - enabled
         if args.channel == "deb":
-            # "probe-pending" is the deb channel's word for a row whose in-
-            # container probe has not run yet. Most rows are simply not on the
-            # other two channels, and saying otherwise would read as owed work.
+
             print(f"ok: {enabled} enabled, {pending} probe-pending")
         else:
             print(f"ok: {enabled} {args.channel}-enabled, {pending} off this channel")
@@ -1196,13 +871,7 @@ def main() -> int:
             return 1
         suffix = version_label(key)
         published = wheel_label(key)
-        # A rewrite is not a failure: the published spelling is derived by
-        # wheel_label() and every consumer gets the derived one, so nothing in
-        # the pipeline can be holding the suffix. It is worth naming anyway —
-        # it is the spelling a pin must carry, and the suffix is what a reader
-        # finds in backends.yaml. Two different things cause it, and saying
-        # which one is the difference between a reader trusting the note and
-        # going to look for a normalisation bug that is not there.
+
         if published != suffix:
             cause = (
                 "the published label is spelled out on purpose "
@@ -1233,8 +902,7 @@ def main() -> int:
             "wheel": WHEEL_BUILD_INPUT_FIELDS,
             "builder": BUILDER_BUILD_INPUT_FIELDS,
         }[args.channel]
-        # Quoted: several values carry spaces, so an unquoted KEY=a b line would
-        # assign `a` and then try to *run* `b` when the script sources it.
+
         for name in fields:
             print(
                 f"{build_input_var(name, args.channel)}={shlex.quote(str(entry.get(name, '')))}"

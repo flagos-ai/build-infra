@@ -35,10 +35,8 @@
 #
 # Positional arguments are the .deb files to verify (runtime and -dev).
 #
-# Why this is a container and not a host check: the package has to install with
-# apt, and the installed soname has to resolve through the default loader path
-# with the vendor symbols bound. A host without the vendor SDK can assert
-# neither.
+# Why a container, not a host check: the soname has to resolve through the
+# default loader path with vendor symbols bound.
 
 set -euo pipefail
 
@@ -85,26 +83,19 @@ fi
 [[ $APT_ONLY -eq 0 || -n "$OPT_APT_URL" ]] || fail "--apt-only needs --apt-url"
 
 cd "$REPO_ROOT"
-# Captured into a variable rather than inlined: `set -e` does not see a failure
-# inside eval's command substitution, so an inline one would let the script run
-# on to the layout checks with every DEB_* empty.
+# Captured, then eval'd: a command substitution inside eval fails invisibly to `set -e`.
 INPUTS="$(python3 packaging/flagcx/flagcx-config.py --build-inputs "$OPT_BACKEND")"
 set -a
 eval "$INPUTS"
 set +a
 
-# An empty suite would ask apt for dists//Release and report that as a repository
-# problem, which is a different failure than the one that happened.
+# An empty suite would ask apt for dists//Release — a different failure than the one that happened.
 if [[ -n "$OPT_APT_URL" && -z "$DEB_CODENAME" ]]; then
     fail "$OPT_BACKEND: no Ubuntu codename for its base image, so no suite to read the repo under"
 fi
 
-# The runner's own dpkg-deb is not the arbiter. hw114/hw115 run openEuler 22.03
-# with dpkg 1.18, which predates zstd, while the archive dh_builddeb produces on
-# this Ubuntu release is zstd — so a host-side read calls a sound package broken
-# (and on metax124 the same call dies on /tmp permissions instead). Read it with
-# the toolchain that built it: the base image is the image the .deb came out of
-# and the release it targets.
+# The runner's own dpkg-deb is not the arbiter: hw114/hw115 run openEuler 22.03
+# with dpkg 1.18, which predates zstd. Read with the toolchain that built it.
 docker image inspect "$DEB_BASE_IMAGE" >/dev/null 2>&1 || docker pull "$DEB_BASE_IMAGE"
 debq() {
     local deb="$1" op="$2"; shift 2
@@ -114,9 +105,7 @@ debq() {
         "$DEB_BASE_IMAGE" "$op" "/deb/$(basename "$deb")" "$@"
 }
 
-# The layout is asserted from the file, before anything is installed: the two
-# packages split the same three names between them, and a name on the wrong side
-# is a dpkg "trying to overwrite" failure at install time, not a cosmetic one.
+# Layout asserted from the file, before anything is installed.
 RUNTIME_DEB=""
 DEV_DEB=""
 for deb in "${DEBS[@]}"; do
@@ -160,11 +149,10 @@ grep -qE '^-.*\./usr/include/flagcx/flagcx\.h$' <<<"$listing" \
 echo ">>> layout: libflagcx.so.$LIBVER, soname libflagcx.so.$SONAME, -dev links and headers present"
 
 # The vendor's device passthrough, from build-config.yml: RTLD_NOW resolves
-# against the host's driver, so this container needs the flags a runtime
-# container gets.
+# against the host's driver.
 RUN_FLAGS="$(python3 packaging/flagcx/flagcx-config.py --run-flags "$DEB_NAME")"
 
-# The node's proxy, relayed the way the build relays it. 
+# Proxy relay, as the build does it.
 PROXY_ENV=()
 for pair in http_proxy:HTTP_PROXY https_proxy:HTTPS_PROXY no_proxy:NO_PROXY; do
     lower="${pair%%:*}"; upper="${pair##*:}"
@@ -190,11 +178,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# mode=full  the base image: everything must resolve and load
-# mode=floor a plain Ubuntu: only the install is asserted, because the vendor
-#            libraries are deliberately not dependencies of the package
-# mode=repo  a plain Ubuntu plus the published repository: the install has to
-#            come from the index, not from the file
+# mode=full  base image: everything must resolve and load
+# mode=floor plain Ubuntu: only the install is asserted
+# mode=repo  plain Ubuntu + published repo: the install comes from the index
 verify_in() {
     local image="$1" mode="$2" run_flags="$3"
 
@@ -219,9 +205,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 if [ "$MODE" = repo ]; then
     : "${APT_URL:?}" "${SUITE:?}" "${WANT_VERSION:?}"
-    # A plain Ubuntu carries no CA bundle, and without one the update below
-    # fails as a TLS error that reads like a repository problem. Before the
-    # flagos list exists, so this reaches only the distribution archive.
+    # A plain Ubuntu carries no CA bundle; without one the update fails as a
+    # TLS error that reads like a repository problem.
     case "$APT_URL" in
         https://*)
             if [ ! -e /etc/ssl/certs/ca-certificates.crt ]; then
@@ -236,14 +221,12 @@ if [ "$MODE" = repo ]; then
     install -D -m 0644 /tmp/flagos-apt.asc /usr/share/keyrings/flagos-apt.asc
     echo "deb [signed-by=/usr/share/keyrings/flagos-apt.asc] $APT_URL $SUITE main" \
         > /etc/apt/sources.list.d/flagos.list
-    # Only the flagos repo: the image's own sources may point at a mirror this
-    # node cannot reach. InRelease is signature-checked either way.
+    # Only the flagos repo; InRelease is signature-checked either way.
     apt-get update -qq \
         -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/flagos.list \
         -o Dir::Etc::sourceparts=- \
         -o APT::Get::List-Cleanup=0
-    # By name, not by file: that is what asks the index. -dev too, so a repo
-    # holding only half the pair fails here.
+    # By name, not by file: that is what asks the index.
     apt-get install -y --no-install-recommends "$PKG" "$PKG-dev"
     installed="$(dpkg-query -W -f='${Version}' "$PKG")"
     # An older release in the repo would install and exit 0, reading as a pass.
@@ -255,14 +238,12 @@ if [ "$MODE" = repo ]; then
     exit 0
 fi
 
-# The lists may be absent from the image and the vendor apt sources may point at
-# a mirror this node cannot reach. The install only needs libc6/libstdc++6/
-# libgcc-s1, which every Ubuntu ships, so a failed update is a note: if a
-# dependency really is unsatisfied the install below still fails.
+# A failed update is a note: if a dependency really is unsatisfied the
+# install below still fails.
 apt-get update -qq || echo "note: apt-get update failed; local files only" >&2
 apt-get install -y --no-install-recommends /tmp/debs/*.deb
 
-# dpkg only runs ldconfig through a trigger, and a stale cache would make the
+# dpkg only runs ldconfig through a trigger; a stale cache would make the
 # dlopen below fail for the wrong reason.
 ldconfig
 
@@ -275,18 +256,9 @@ if [ "$MODE" = floor ]; then
     exit 0
 fi
 
-# The vendor libraries are the site runtime's to supply, and where that runtime
-# keeps them is not always a directory the loader was told about — sunrise's PCCL
-# sits off the base image's own LD_LIBRARY_PATH, so the package installs and then
-# fails to load for a reason that is the site's, not the package's. Appended
-# rather than assigned: the image's list may already locate the vendor runtime
-# the package also links.
-#
-# That append only reaches the loader with the startup hook below off: bash
-# sources BASH_ENV at the start of every non-interactive shell, this image's hook
-# re-exports LD_LIBRARY_PATH from /etc/profile.d, and ldd is a bash script. The
-# trace would then run against the image's own list and call a soname that is
-# right there missing. The image's value is already exported into this shell.
+# The vendor libraries are the site runtime's to supply; where that runtime
+# keeps them is not always a directory the loader was told about. Appended,
+# not assigned, and BASH_ENV unset (the image's hook re-exports the list).
 unset BASH_ENV
 if [ -n "${VENDOR_LIB_DIRS:-}" ]; then
     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}${VENDOR_LIB_DIRS// /:}"
@@ -309,8 +281,7 @@ if (( APT_ONLY == 0 )); then
         verify_in "$OPT_FLOOR_IMAGE" floor "--network host"
     fi
 fi
-# On its own container, last: the state it reads must be one no earlier phase
-# created.
+# On its own container, last: the state it reads must be one no earlier phase created.
 if [[ -n "$OPT_APT_URL" ]]; then
     verify_in "$OPT_FLOOR_IMAGE" repo "--network host"
 fi
