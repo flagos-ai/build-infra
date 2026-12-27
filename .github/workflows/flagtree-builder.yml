@@ -14,17 +14,9 @@
 
 name: FlagTree Builder
 
-# Publishes the `--target builder` stage of the flagtree Containerfiles that have
-# one: the build machine, holding everything that does not depend on the FlagTree
-# ref (apt toolchain, interpreter, prebuilt LLVM / plugin / triton toolkits). The
-# wheel lines build on top of those images. One entry per backend in
-# packaging/flagtree/backends.yaml; a row's `verify_stage` names the extra
-# assertions its stage gets, and a row's `verify` block declares them as data
-# instead -- one generic step, so a backend staged like the ones before it needs
-# no step of its own.
-#
-# Not a wheel publisher: no stage here compiles the ref, so nothing on this line
-# produces a wheel. Wheel lines own that.
+# Publish ref-independent --target builder images used by wheel builds.
+# verify_stage selects named assertions; verify supplies generic path assertions.
+# These stages do not build FlagTree refs or wheels.
 
 on:
   workflow_dispatch:
@@ -47,7 +39,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this manually.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -77,13 +69,11 @@ jobs:
 
           want = (os.environ.get("SELECTED") or "").split()
           data = yaml.safe_load(open("packaging/flagtree/backends.yaml"))["backends"]
-          # Runner labels have one home, and it is not this file.
           sys.path.insert(0, "scripts")
           from runner_info import DEFAULT_KEY, labels_for
           runners = yaml.safe_load(open(".github/build-config.yml"))["runners"]
 
           def runners_for(key):
-              # `default` is the shared label the rest of the image lines use.
               labels = labels_for(runners, key)
               if not labels and key == DEFAULT_KEY:
                   labels = ["ubuntu-latest"]
@@ -91,12 +81,10 @@ jobs:
                   print(f"runners_from: '{key}' is not in "
                         f".github/build-config.yml runners", file=sys.stderr)
                   sys.exit(1)
-              # JSON string: a bare `runs-on: matrix.runson` queues forever.
+              # JSON encoding stops runs-on treating the label array as one label.
               return json.dumps(labels)
 
           def runtime_row(backend):
-              # The same matrix the runtime images are built from, so the tag and
-              # interpreter cannot drift from the image they name.
               out = subprocess.run(["python3", "scripts/generate_matrix.py",
                                     "--runtime", backend],
                                    capture_output=True, text=True, check=True)
@@ -106,28 +94,17 @@ jobs:
           for name, cfg in data.items():
               if want and name not in want:
                   continue
-              # A `builder:` block's presence is what says a publishable stage
-              # exists; a backend with only `daily:` has none yet.
               b = cfg.get("builder")
               if not b:
                   continue
-              # "" = the Containerfile's own cold base. "runtime" = the cold base
-              # is this backend's runtime image (the ascend pair: their build
-              # machine IS the runtime image). Resolved here, on ubuntu-latest,
-              # rather than on the build runner.
+              # runtime uses the backend runtime image; empty uses the Containerfile default.
               cold_base = ""
               expected_python = ""
               if (b.get("base_image") or "") == "runtime":
                   rr = runtime_row(name)
                   cold_base = rr["image_tag"]
-                  # The ascend verify step checks the interpreter exactly, and the
-                  # CANN lines differ (3.11 vs 3.12), so it reads the version from
-                  # the same configs the runtime image is built from.
                   expected_python = str(rr["python_version"])
-              # A row that declares a `verify` block gets the generic step
-              # below. Refuse an empty one there rather than here: a block that
-              # says nothing would pass the step having asserted nothing, which
-              # is exactly the failure the step exists to prevent.
+              # Empty verify blocks fail so the generic step cannot pass without assertions.
               verify = b.get("verify") or {}
               if verify and not (verify.get("python") or verify.get("commands")
                                  or verify.get("files") or verify.get("dirs")):
@@ -140,15 +117,10 @@ jobs:
                   "builder_image": cfg["builder_image"],
                   "runson": runners_for(cfg["runners_from"]),
                   "disk_min_gb": cfg["disk_min_gb"],
-                  # A name, not a flag: each backend stages different things, so
-                  # each has its own assertions. "" = the build is the proof.
                   "verify_stage": b.get("verify_stage") or "",
-                  # The same, as data, for the one generic step below. A JSON
-                  # string (a matrix value has to be a scalar), and empty rather
-                  # than "{}" so the step's `if:` can test it at all.
+                  # JSON string for a matrix scalar; empty disables generic verification.
                   "verify": json.dumps(verify) if verify else "",
                   "cold_base": cold_base,
-                  # Exact interpreter for the ascend verify step; "" elsewhere.
                   "expected_python": expected_python,
               })
 
@@ -156,7 +128,7 @@ jobs:
           if unknown:
               print(f"unknown backend(s): {' '.join(unknown)}", file=sys.stderr)
               sys.exit(1)
-          # An empty matrix is not a no-op -- GitHub rejects it as malformed.
+          # Empty matrices are malformed, not no-ops.
           if not rows:
               selected = " ".join(want) if want else "(every entry)"
               print(f"no publishable builder stage for {selected}", file=sys.stderr)
@@ -164,16 +136,13 @@ jobs:
           print(json.dumps({"include": rows}))
           PY
           cat matrix.json
-          # Assign before writing: `echo "matrix=$(jq ...)"` discards jq's exit
-          # status, so a malformed plan would reach the build job as an empty
-          # matrix instead of failing here.
+          # Assign first so a jq failure fails the job.
           matrix="$(jq -c . matrix.json)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: set-matrix
     strategy:
-      # One backend's failure must not cancel the others.
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
     runs-on: ${{ fromJSON(matrix.runson) }}
@@ -193,15 +162,13 @@ jobs:
         id: ref
         run: |
           set -euo pipefail
-          # The same ref the wheel lines derive.
           version=$(python3 -c "import yaml;print(yaml.safe_load(open('configs.yaml'))['version'])")
           host=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['host'])")
           prefix=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['prefixes']['builder'])")
           echo "image=${host}/${prefix}/${{ matrix.builder_image }}:${version}" >> "$GITHUB_OUTPUT"
 
       - name: Harbor login
-        # Also when the cold base is a registry ref, which pulls from Harbor
-        # even on a push-less run.
+        # Cold registry bases need Harbor login even without a push.
         if: ${{ inputs.push || matrix.cold_base != '' }}
         env:
           IMAGE_REF: ${{ steps.ref.outputs.image }}
@@ -226,19 +193,10 @@ jobs:
           COLD_BASE: ${{ matrix.cold_base }}
         run: |
           set -euo pipefail
-          # The runner's proxy, relayed verbatim: all three, never a value
-          # invented here, and never gated on one of the others being set. The
-          # Containerfiles declare them as ARGs, which is what keeps them to the
-          # build -- an ARG is not persisted in the image config. no_proxy matters
-          # as much as the other two: the host knows which endpoints are internal,
-          # and a value invented here is what sends an internal fetch through the
-          # tunnel.
+          # Relay each proxy independently as a build ARG; ARGs do not persist in image config.
+          # no_proxy keeps internal fetches out of the tunnel.
           build_args=()
-          # A row whose cold base is a registry ref (the ascend pair, whose build
-          # machine IS their backend's runtime image) has to be handed it: the
-          # Containerfile's own default is a literal of the same tag, and only
-          # the matrix knows the stack version. Every other row leaves it unset,
-          # so the Containerfile's bare-ubuntu default is what cold-builds.
+          # Only matrix-resolved runtime cold bases override the Containerfile default.
           [ -n "${COLD_BASE}" ] && build_args+=(--build-arg "BUILDER_IMAGE=${COLD_BASE}")
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
@@ -246,15 +204,11 @@ jobs:
           [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
           [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
           [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
-          # No --build-arg FLAGTREE_VERSION: this stage is ref-independent by
-          # definition.
+          # Builder stages are ref-independent; do not pass FLAGTREE_VERSION.
           docker build --target builder "${build_args[@]}" -t "$BUILDER_IMAGE" -f "$TARGET" .
           docker tag "$BUILDER_IMAGE" "${{ steps.ref.outputs.image }}"
 
-      # The wheel build reads from this stage, so assert what it reads.
-      # `lib/cmake/mlir` is the contract, not `bin/clang`: this is the oaitriton
-      # tree that ships no clang (packaging/flagcx/WHEEL-DESIGN.md) and FlagTree
-      # consumes it as an MLIR install tree.
+      # oaitriton ships no clang; its lib/cmake/mlir tree is the wheel-build contract.
       - name: Verify the stage carries what the wheel build reads (nvidia)
         if: ${{ matrix.verify_stage == 'nvidia' }}
         env:
@@ -274,14 +228,8 @@ jobs:
             echo ">>> LLVM_SYSPATH=${LLVM_SYSPATH}, staged $(cat /opt/flagtree-build-env.llvm)"
           '
 
-      # The amd stage's own contract. Same shape as nvidia's, minus the vendor
-      # toolkit -- the backend vendors its hip/hsa/roctracer headers and dlopens
-      # libamdhip64 at run time, so nothing ROCm is staged. What it adds is LLD:
-      # third_party/amd/CMakeLists.txt find_package()s it against
-      # ${LLVM_LIBRARY_DIR}/cmake/lld and includes lld/Common/Driver.h, neither of
-      # which the nvidia assertions would catch. The nvidia caches are asserted
-      # because amd is one of FlagTree's default backends, so the nvidia backend
-      # is compiled and setup.py copies the CUDA redists out of them.
+      # AMD vendors ROCm and adds LLD; nvidia caches remain required because
+      # default builds compile nvidia and copy its CUDA redists.
       - name: Verify the stage carries what the wheel build reads (amd)
         if: ${{ matrix.verify_stage == 'amd' }}
         env:
@@ -294,8 +242,7 @@ jobs:
             python3.12 -c "import sys; assert sys.version_info[:2] == (3, 12)"
             python3.12 -m pip --version
             test -f /usr/local/bin/patch-flagtree-version.py
-            # LLD is the amd-specific find_package() contract; both names, because
-            # triton_amd.cc includes the header and CMake the config.
+            # CMake needs LLDConfig.cmake; triton_amd.cc needs Driver.h.
             test -f "${LLVM_SYSPATH}/include/lld/Common/Driver.h"
             test -f "${LLVM_SYSPATH}/lib/cmake/lld/LLDConfig.cmake"
             test -f "${LLVM_SYSPATH}/lib/cmake/mlir/MLIRConfig.cmake"
@@ -307,14 +254,8 @@ jobs:
             echo ">>> LLVM_SYSPATH=${LLVM_SYSPATH}, staged $(cat /opt/flagtree-build-env.llvm)"
           '
 
-      # The metax stage's own contract: the three prebuilt inputs are what the
-      # wheel build consumes instead of fetching. Their NAMES are the coupling
-      # that matters -- FlagTree declares the URLs it wants in
-      # python/setup_tools/utils/metax.py and re-downloads anything it does not
-      # recognize, so a stage whose plugin version has fallen behind still
-      # builds, and does so over the network. Nothing here can decide that
-      # offline, so this asserts the cache is wired and reports the plugin's md5
-      # prefix, which is the value metax.py's md5_digest is compared against.
+      # FlagTree re-downloads unrecognized metax cache names. Verify the staged
+      # inputs and report the plugin md5 prefix used by metax.py.
       - name: Verify the stage carries what the wheel build reads (metax)
         if: ${{ matrix.verify_stage == 'metax' }}
         env:
@@ -329,21 +270,17 @@ jobs:
             test -d /root/.flagtree/metax/metax-llvm19
             test -f /root/.flagtree/metax/metaxTritonPlugin.so
             test -f /root/.triton/json/include/nlohmann/json.hpp
-            # The MACA slice FlagPrism links for the metax backend (ON by default
-            # upstream): the two headers its find_path REQUIREs, and the libs its
-            # find_library resolves -- SONAME links included, since the loader
-            # reads those names.
+            # FlagPrism requires these MACA headers and libraries; include SONAME links
+            # for the loader.
             test -f /opt/maca/include/mcpti/mcpti.h
             test -f /opt/maca/include/mcr/mc_runtime_api.h
             test -f /opt/maca/lib/libmcpti.so
             test -f /opt/maca/lib/libmcruntime.so
             test -L /opt/maca/lib/libmcanalyzer.so.1.10
-            # FlagTree compares only the first 8 characters (setup_helper.py).
+            # FlagTree compares only the first 8 md5 characters (setup_helper.py).
             echo ">>> staged metax deps; plugin md5 prefix $(md5sum /root/.flagtree/metax/metaxTritonPlugin.so | cut -c1-8)"
           '
 
-      # The iluvatar stage's own contract: that the wheel build's inputs are
-      # where iluvatar.py looks for them.
       - name: Verify the stage carries what the wheel build reads (iluvatar)
         if: ${{ matrix.verify_stage == 'iluvatar' }}
         env:
@@ -360,10 +297,8 @@ jobs:
             echo ">>> staged iluvatar deps"
           '
 
-      # The sunrise stage's own contract. Unlike metax/iluvatar, the prebuilt LLVM
-      # here is a full clang install (it supplies the compiler the backend builds
-      # with), and its stpu/bitcode is what the cache post_hook copies into the
-      # backend's lib -- so both are asserted, not just the plugin.
+      # Sunrise LLVM includes clang; its stpu/bitcode cache is copied into the
+      # backend lib, so assert both.
       - name: Verify the stage carries what the wheel build reads (sunrise)
         if: ${{ matrix.verify_stage == 'sunrise' }}
         env:
@@ -380,16 +315,12 @@ jobs:
             test -d /root/.flagtree/sunrise/sunrise_llvm-ff67ef55-triton-v3.6.x/stpu/bitcode
             test -f /root/.flagtree/sunrise/sunriseTritonPlugin.so
             test -f /root/.triton/json/include/nlohmann/json.hpp
-            # FlagTree compares only the first 8 characters (setup_helper.py).
+            # FlagTree compares only the first 8 md5 characters (setup_helper.py).
             echo ">>> staged sunrise deps; plugin md5 prefix $(md5sum /root/.flagtree/sunrise/sunriseTritonPlugin.so | cut -c1-8)"
           '
 
-      # The ascend stage's own contract: not a bare machine we staged, but the
-      # backend's runtime image plus its CANN install. The CANN line and version
-      # printed here are what the gate pairs the wheel against. The staged caches
-      # are NOT asserted here: what each CANN line stages differs (the 3.6 line
-      # stages no ~/.triton and no clang driver, the 3.2/3.5 lines stage both),
-      # so each row declares its own paths in backends.yaml `builder.verify`.
+      # Ascend verifies the runtime CANN line and interpreter. Cache paths vary by
+      # CANN line, so rows declare them in builder.verify.
       - name: Verify the stage carries what the wheel build reads (ascend)
         if: ${{ matrix.verify_stage == 'ascend' }}
         env:
@@ -399,27 +330,19 @@ jobs:
           set -euo pipefail
           docker run --rm -e WANT_PY "$IMAGE_REF" bash -euo pipefail -c '
             test -f /opt/flagtree-build-env.ready
-            # The interpreter for this CANN line (3.11 or 3.12), read from configs
-            # by the plan job; still an exact match, not a range.
             got=$(python3 -c "import sys;print(sys.version_info[0],sys.version_info[1])")
             test "$got" = "${WANT_PY/./ }"
             python3 -m pip --version
             command -v git >/dev/null
             test -d "$ASCEND_HOME"
-            # Both install-info names, because the two CANN lines do not ship the
-            # same one -- the same pair verify_ascend_wheel.py probes. -H, because
-            # $ASCEND_HOME is a symlink to the real CANN root and find does not
-            # descend into a starting point that is one.
+            # CANN lines use different install-info names; -H follows the ASCEND_HOME symlink.
             info=$(find -H "$ASCEND_HOME" -maxdepth 2 -name "ascend_*install.info" -print -quit)
             test -n "$info"
             echo ">>> staged CANN; $(grep -m1 ^version= "$info") at $ASCEND_HOME"
           '
 
-      # The named stages above exist because each declares something a path list
-      # cannot say (a symbol in a shared object, a CANN line read off the image).
-      # Everything that is just "the interpreter, these executables, these paths"
-      # is declared in backends.yaml and rendered here instead, so the next
-      # backend of that shape adds a row and no workflow step.
+      # Named stages handle special contracts; simple interpreter, command and path
+      # assertions come from backends.yaml.
       - name: Verify the stage carries what the wheel build reads (backends.yaml)
         if: ${{ matrix.verify }}
         env:
@@ -428,12 +351,8 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set -euo pipefail
-          # Rendered on the runner and piped into the image on stdin: the file
-          # checks have to run where the staged paths are, and the image needs
-          # nothing added to it to be probed. The marker the builder stage writes
-          # last is asserted here rather than in the rows, so no row can forget
-          # it. The interpreter is checked exactly -- a range is not a version
-          # check, and would pass on a bump that moved the wheel's cp tag.
+          # Run file checks inside the image via stdin and always assert the readiness marker.
+          # Exact Python prevents a cp-tag bump passing verification.
           python3 - > /tmp/stage-verify.sh <<'PY'
           import json, os, shlex
 
@@ -462,7 +381,7 @@ jobs:
           set -euo pipefail
           docker push "$IMAGE_REF"
 
-      # A push is accepted, not served: read the tag back as a consumer would.
+      # Read back the tag: push success does not prove it is servable.
       - name: Verify the pushed image reads back
         if: ${{ inputs.push }}
         env:

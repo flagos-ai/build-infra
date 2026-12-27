@@ -17,24 +17,8 @@ name: FlagGems-vllm Wheels
 permissions:
   contents: read
 
-# Build the pure-Python flaggems_vllm wheel from FlagGems-vllm source and
-# (optionally) upload it to the internal PyPI. Same shape as the FlagGems
-# daily (flaggems-wheel.yml): both are py3-none-any wheels that need no vendor
-# toolchain, so both build on a hosted runner with a plain venv script.
-#
-# The one difference is where the version comes from. FlagGems has
-# setuptools_scm; FlagGems-vllm carries a static version in pyproject.toml, so
-# a dev build off main is dated by packaging/flaggems-vllm/build.sh
-# (0.3.0-dev1 -> 0.3.0.dev20261104). A release tag is shipped as the tag.
-#
-# Two lines share one build, as in flaggems-wheel.yml:
-#
-#   daily  tracks main, versioned by build.sh's date rule -> flagos-pypi-daily
-#   rc     tracks the release cycle's branch (packaging/flaggems-vllm/rc.yaml)
-#          at `<version_base>.post<UTC date>`, plain `flaggems_vllm` -> the
-#          candidate lane derived from configs.yaml `version:`. The lane's RC
-#          app images pin this package exactly, so it has to keep advancing
-#          between RC tags the way flag_gems and flagtree do.
+# Daily tracks main with a build.sh date version; rc tracks the release branch
+# as <rc>.post<date> so exact pins in lane app images advance between RC tags.
 
 on:
   workflow_dispatch:
@@ -64,8 +48,6 @@ on:
         type: boolean
         default: false
   schedule:
-    # Daily at 01:27 UTC, between the FlagGems (01:17) and FlagTree (01:37)
-    # dailies. Builds + uploads both lines (see the guard in the upload step).
     - cron: '27 1 * * *'
 
 defaults:
@@ -74,10 +56,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -104,12 +83,9 @@ jobs:
           REPO_OVERRIDE: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
-          # The candidate lane is derived in one place (scripts/pypi_lane.py)
-          # so this workflow, the FlagGems line and the FlagTree rc line cannot
-          # disagree about which repo the cycle publishes into.
+          # Derive the lane once so all wheel lines use the same candidate repo.
           lane="$(python3 scripts/pypi_lane.py --repo)"
-          # Assigned first: `echo "matrix=$(...)"` would discard a python
-          # failure and leave a green run with an empty matrix.
+          # Assign first: command substitution in echo would hide a Python failure.
           matrix="$(LANE="$lane" python3 - <<'PY'
           import json
           import os
@@ -143,17 +119,11 @@ jobs:
 
   build:
     needs: [authorize, plan]
-    # Every line may have been filtered out by `lines`.
     if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    # Self-hosted: the upload is a push to the in-country Nexus, and from a
-    # GitHub-hosted runner it crosses the public network — the same reason the
-    # image builds are self-hosted (CLAUDE.md, Runners). The vendor fan-out
-    # multiplies that by fifteen. The label is a scheduling choice, not a
-    # toolchain one: this wheel is py3-none-any and the interpreter comes from
-    # setup-python, so any x86_64 node will do.
+    # Self-hosted keeps the vendor fan-out upload to in-country Nexus off public networks.
     runs-on: [self-hosted, maca381]
     env:
       FLAGGEMS_VLLM_REPO: https://github.com/flagos-ai/FlagGems-vllm.git
@@ -170,8 +140,6 @@ jobs:
           python-version: '3.12'
 
       - name: Build the wheel
-        # VERSION_BASE empty is the daily: build.sh derives the version from
-        # the tags. Non-empty is the RC line, which names `<rc>.post<date>`.
         run: |
           set -euo pipefail
           wheel_version=""
@@ -184,9 +152,6 @@ jobs:
         run: |
           set -euo pipefail
           ls -1 wheels/*.whl
-          # The build.sh gate already pins the exact filename; this re-checks
-          # the set that upload will send, so a wheel that appeared some other
-          # way cannot ride along.
           for w in wheels/*.whl; do
             case "$(basename "$w")" in
               flaggems_vllm-*-py3-none-any.whl) ;;
@@ -195,10 +160,6 @@ jobs:
           done
 
       - name: Gate the RC version
-        # The daily's version comes from build.sh's date rule and is gated by
-        # its own filename check; the RC line's is named here, so it is
-        # asserted — a wrong stamp would publish a wheel the lane's pins can
-        # never select.
         if: matrix.version_base != ''
         run: |
           set -euo pipefail
@@ -209,17 +170,12 @@ jobs:
             exit 1
           }
 
-      # image-ref.sh reads configs/build-config via python3's yaml module.
-      # No --user: setup-python's interpreter is a standalone build whose
-      # sys.path excludes ~/.local/lib.
+      # No --user: setup-python excludes ~/.local/lib from sys.path.
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --break-system-packages pyyaml
 
-      # Upload to the internal PyPI on the schedule, or when manually
-      # requested. Manual dispatch defaults upload=false so building from a
-      # branch is safe.
       - name: Upload to internal PyPI
         if: ${{ github.event_name == 'schedule' || inputs.upload }}
         env:
@@ -229,13 +185,9 @@ jobs:
         run: |
           set -euo pipefail
           repos="${PYPI_REPO}"
-          # A fan-out target is every vendor index, read from configs.yaml so a
-          # new vendor cannot be left without the wheel. hosted is not one: this
-          # is a dev build reaching the backends that install it, not a release.
+          # Daily fans out to every vendor index, not hosted.
           if [ "${VENDOR_INDEXES}" = "true" ]; then
-            # The rc line is the opposite case: its wheel is meant for the lane,
-            # and a vendor index is what an ordinary image installs from — an
-            # RC there would be picked up by a release build.
+            # Keep RC wheels out of vendor indexes used by release builds.
             if [ "${LINE}" = "rc" ]; then
               echo "ERROR: the rc line publishes to the candidate lane only; fan-out is the daily's" >&2
               exit 1
@@ -248,8 +200,6 @@ jobs:
             repos="${repos} ${vendor_repos}"
             echo ">>> fanning out to:${vendor_repos}"
           fi
-          # The default mount is `wheels:/wheels:ro`, relative to this step's
-          # own directory, which is the repo root.
           WHEEL_UPLOAD_REPO="${repos}" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
           bash packaging/upload/upload-wheels.sh

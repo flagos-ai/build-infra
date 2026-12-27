@@ -14,21 +14,10 @@
 
 name: Noarch RPM Package
 
-# Build a BuildArch: noarch .rpm from a component repository's own packaging
-# definition, and publish it to the FlagOS yum repositories. The rpm sibling of
-# noarch-deb.yml, and deliberately the same shape: clone, build, verify,
-# publish, with publishing gated on verification.
-#
-# Fedora 43 and openEuler 24.03. One build per distribution rather than one
-# shared build: an rpm carries the distribution in its Release field (.fc43,
-# .oe2403), so a package built for one does not belong in another's
-# repository even when its contents are arch-independent.
-#
-# openEuler lacks pyproject-rpm-macros, so a component can only be built there
-# if its spec detects them and falls back to a plain pip build. Components
-# whose spec does not are skipped for that suite with a notice, rather than
-# failing the run -- and publishing into a suite nothing was built for is a
-# hard error, so a skip can never quietly become a missing package.
+# Build and verify noarch RPMs per distribution before publishing. The Release
+# field carries the suite even when contents are architecture-independent.
+# openEuler lacks pyproject-rpm-macros: specs must fall back to pip or their rows
+# skip. Publishing a suite with no build is an error, never a silent omission.
 
 on:
   workflow_dispatch:
@@ -87,8 +76,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Each row builds, verifies and publishes its own suite, so one
-        # distribution failing does not hold back another.
         include:
           - suite: fedora43
             base_image: fedora
@@ -105,21 +92,13 @@ jobs:
           COMPONENT: ${{ inputs.component }}
         run: |
           set -euo pipefail
-          # Per component: build script, spec, and the ref and version the
-          # current release manifest pins it to. `ver` is applied only when
-          # this table's ref is used, so overriding `ref` on a dispatch does
-          # not silently ship the manifest's version number.
-          #
-          # The pins are the release-2.2 tags; post<N> tags and release
-          # branches are verification snapshots. Where a tag builds for
-          # fedora43 only, the note says why; pass `suites=fedora43` to publish
-          # it until a release carries the fix.
+          # Per component: script, spec and pinned ref/version. ver applies only to the
+          # default ref so overrides cannot inherit a stale version. Notes explain Fedora-only tags.
           case "${COMPONENT}" in
             FlagGems)
               dockerfile=packaging/rpm/dockerfiles/Dockerfile.rpm
               spec=packaging/rpm/specs/flag-gems.spec
-              # openeuler24.03: the spec's non-macro build path is on master
-              # only, so this tag is skipped there.
+              # openEuler 24.03: this tag has the non-macro build path only on master.
               ref=v5.4.0
               ver=v5.4.0 ;;
             FlagAudio)
@@ -130,8 +109,7 @@ jobs:
             FlagSparse)
               dockerfile=packaging/rpm/dockerfiles/Dockerfile.rpm
               spec=packaging/rpm/specs/flagsparse.spec
-              # openeuler24.03: its setuptools rejects the PEP 639 license
-              # string this tag declares (FlagSparse#110).
+              # openEuler 24.03 setuptools rejects this tag PEP 639 license string (FlagSparse#110).
               ref=v0.3.0
               ver=v0.3.0 ;;
             FlagAttention)
@@ -142,14 +120,11 @@ jobs:
             FlagBLAS)
               dockerfile=packaging/rpm/dockerfiles/Dockerfile.rpm
               spec=packaging/rpm/specs/flag-blas.spec
-              # openeuler24.03: pyproject still says 0.1.0, so %files does not
-              # find the 0.3.0 dist-info (FlagBLAS#120).
+              # openEuler 24.03: pyproject 0.1.0 prevents finding 0.3.0 dist-info (FlagBLAS#120).
               ref=v0.3.0
               ver=v0.3.0 ;;
             FlagGems-sglang)
-              # Same caveat as in noarch-deb.yml: v0.1.0 predates the
-              # packaging definition; the next release tag is the first
-              # that builds from the pin.
+              # v0.1.0 predates the packaging definition; the next release tag builds from the pin.
               dockerfile=packaging/rpm/dockerfiles/Dockerfile.rpm
               spec=packaging/rpm/specs/flaggems-sglang.spec
               ref=v0.1.0
@@ -186,7 +161,7 @@ jobs:
           done
           echo "Publish targets are all covered by verification: ${SUITES}"
 
-      # Only for scripts/clone-ref.sh; the component source goes under src/.
+      # clone-ref.sh uses this checkout; component source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -211,9 +186,8 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"
-          # Whether this ref is a tag decides whether a version may be derived
-          # from it. Branch names are version-shaped too (5.4.0-rc2 is a
-          # branch), and a branch head moves, so its name is not a version.
+          # Only tags can derive versions; version-shaped branch names still move,
+          # so they are not versions.
           tag_sha=$(git rev-parse -q --verify "refs/tags/${REF}^{commit}" || true)
           if [ -n "$tag_sha" ] && [ "$tag_sha" = "$sha" ]; then
             echo "is_tag=true" >> "$GITHUB_OUTPUT"
@@ -234,7 +208,6 @@ jobs:
           REF: ${{ steps.clone.outputs.ref }}
           REF_IS_TAG: ${{ steps.clone.outputs.is_tag }}
           REQUESTED: ${{ inputs.version }}
-          # Only applies when this dispatch left `ref` at the pinned default.
           PINNED: ${{ inputs.ref == '' && steps.cfg.outputs.default_version || '' }}
         run: |
           set -euo pipefail
@@ -253,11 +226,8 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           set -euo pipefail
-          # Fedora carries pyproject-rpm-macros, so every spec builds there.
-          # Elsewhere the spec has to detect them and fall back to a plain pip
-          # build; without that it fails at parse time, before anything is
-          # built. Skip rather than fail, so adding a component here does not
-          # have to wait for its upstream spec to grow the fallback.
+          # Fedora always has the macros; other suites require a spec pip fallback.
+          # Skip unsupported components until their specs add it.
           if [ "${SUITE}" = "fedora43" ] || grep -q 'defined pyproject_wheel' "${SPEC}"; then
             echo "build=true" >> "$GITHUB_OUTPUT"
           else
@@ -278,9 +248,7 @@ jobs:
           BASE_VERSION: ${{ matrix.base_version }}
         run: |
           set -euo pipefail
-          # The component's own build script hardcodes the Fedora base image,
-          # so drive its Dockerfile directly -- that file, not the script, is
-          # the packaging definition, and it already takes both arguments.
+          # This script hardcodes Fedora; drive its Dockerfile directly with both suite arguments.
           docker build --network=host \
             -f "${{ steps.cfg.outputs.dockerfile }}" \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
@@ -290,8 +258,7 @@ jobs:
           cid=$(docker create "rpmbuild:${{ matrix.suite }}")
           docker cp "${cid}:/output/." out/
           docker rm "${cid}" > /dev/null
-          # The build tree also emits the .src.rpm; only binary packages are
-          # published, so pick those and fail if none appeared.
+          # Publish only binary RPMs and fail if none were built.
           mapfile -t rpms < <(find out -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::the build produced no binary rpm"; exit 1; }
           for r in "${rpms[@]}"; do
@@ -313,28 +280,22 @@ jobs:
           set -euo pipefail
           docker run --rm -v "$PWD/src/out:/pkg:ro" ${{ matrix.image }} bash -c '
             set -e
-            # Installing the file itself is the test: dnf has to satisfy the
-            # package'"'"'s own Requires from the distribution alone.
+            # Install from file so dnf satisfies package Requires using only distribution repos.
             dnf install -y --setopt=install_weak_deps=False /pkg/*.noarch.rpm
-            # openEuler images ship without findutils; the checks below use find.
+            # openEuler lacks findutils, needed by the checks below.
             dnf install -y -q findutils > /dev/null
             pkg=$(rpm -qp --qf "%{NAME}" /pkg/*.noarch.rpm)
             echo "installed $(rpm -q --qf "%{NAME} %{VERSION}-%{RELEASE}" "$pkg")"
-            # Ask rpm which directories the package shipped rather than
-            # guessing the module name from the package name -- they do not
-            # match for every component.
-            # Keep only real package directories: a top-level module file and
-            # __pycache__ are both shipped under site-packages and neither has
-            # -- nor should have -- an __init__.py.
+            # Ask RPM for packaged directories instead of deriving module names. Require
+            # __init__.py only for real package dirs, excluding module files and __pycache__.
             dirs=$(rpm -ql "$pkg" | grep "/site-packages/" \
                    | grep -vE "\.(egg|dist)-info" | cut -d/ -f1-6 | sort -u \
                    | while read -r d; do
                        [ -d "$d" ] && [ "$(basename "$d")" != "__pycache__" ] && echo "$d"
                      done)
             test -n "$dirs" || { echo "installed but shipped no Python package"; exit 1; }
-            # A directory of .py files without __init__.py is dropped silently
-            # by find_packages, so the module is absent at runtime while the
-            # install looks clean. Check the whole tree, not a sample.
+            # find_packages silently drops directories without __init__.py; check the whole
+            # tree so clean installs cannot omit modules.
             missing=""
             for d in $dirs; do
               [ -d "$d" ] || continue
@@ -368,7 +329,6 @@ jobs:
           echo "Publishing packages built from ${{ steps.clone.outputs.sha }}"
           uploaded=0
           attempted=0
-          # Source rpms are build inputs, not something a user installs.
           mapfile -t rpms < <(find src/out -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::no binary rpm for '${suite}'"; exit 1; }
           bash scripts/sign-rpms.sh --container fedora:43 "${rpms[@]}"
@@ -384,14 +344,12 @@ jobs:
               echo "  -> FAILED"
             fi
           done
-          # A 2xx only says the upload was accepted; zero successes means the
-          # token or the repository is misconfigured, and silence would hide it.
+          # A 2xx only confirms acceptance; zero successful uploads must fail visibly.
           if [ "$uploaded" -eq 0 ]; then
             echo "::error::the repository accepted no upload"
             exit 1
           fi
-          # A partial success is still a failure to report: a -devel or data
-          # package can be in the repository without what it depends on.
+          # A partial upload can leave a -devel or data package without its dependencies.
           if [ "$uploaded" -ne "$attempted" ]; then
             echo "::error::published ${uploaded} of ${attempted} upload(s)"
             exit 1

@@ -14,29 +14,9 @@
 
 name: Generate docs for base images
 
-# Post-build: capture the versions actually baked into each base image, compose a
-# per-image description markdown (single source for the docs site, the in-repo
-# base/<name>.md file, and the Harbor repository description), then commit + upload.
-#
-# Separate from the build (per the design): version extraction needs the built
-# image, and keeping this out of the build workflow keeps both simpler.
-#
-# Landing: finalize commits onto the base record branch for this label
-# (auto/base-changelog-<label>), the branch the record step dates the changelog
-# entries on. Both rewrite the same pages, so one tag gets one PR (#1570). This
-# runs on the base build's completion — after the record steps pushed the branch.
-#
-# Transport: each extract job annotates its TSV with metadata headers (run id,
-# verify outcome, OCI labels) via scripts/annotate_version_tsv.py, then uploads
-# it as a per-backend artifact (versions-<backend>) with upload-artifact.
-# Accumulate downloads all matching artifacts with download-artifact, merges
-# them, and saves the cumulative set to a git state branch
-# (auto/versions-<label>-state) so retries don't lose already-collected data.
-#
-# Self-healing: self-hosted runner connectivity to GitHub is unreliable across
-# vendors. The accumulate job collects whatever extractors succeed, saves partial
-# results to the state branch, then self-triggers with only the missing backends.
-# This loops until all are collected or the retry cap (10) is hit.
+# Finalize shares the record branch so one tag gets one PR (#1570).
+# Extracted TSVs accumulate on auto/versions-<label>-state; partial collections
+# re-dispatch missing backends until complete or retry 10.
 
 on:
   workflow_dispatch:
@@ -64,10 +44,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -98,9 +75,7 @@ jobs:
 
   extract:
     needs: set-matrix
-    # Self-hosted runners are best-effort. When a runner is unreachable
-    # (checkout / Harbor login / docker permissions), the job fails here.
-    # The accumulate job detects the gap and re-dispatches only that backend.
+    # accumulate re-dispatches backends whose self-hosted extractor fails.
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -182,8 +157,6 @@ jobs:
           fetch-depth: 0
       - run: python3 -m pip install --user pyyaml
 
-      # merge-multiple flattens the per-backend artifact contents into
-      # versions-dl/<backend>.tsv, which collect_version_tsvs.py reads.
       - name: Download version artifacts
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -192,12 +165,8 @@ jobs:
           pattern: versions-*
           merge-multiple: true
 
-      # Restore previously-collected TSVs so backends not refreshed this
-      # retry keep their data. Never scoped to this run's backends: the run
-      # that finally completes the set is the one that renders the pages.
-      # `git checkout <tree> -- <path>` rather than `git show > <path>`: the
-      # shell truncates the target before `git show` reads it, landing an
-      # empty TSV that the completeness check counts as collected.
+      # Restore all backends, not only this retry's scope.
+      # git show > file would truncate the TSV before git reads it.
       - name: Restore state from previous retries
         env:
           GIT_AUTHOR_NAME: flagos-ci
@@ -217,8 +186,6 @@ jobs:
             mkdir -p versions
           fi
 
-      # State was restored above; this step overwrites stale entries with
-      # fresh data. Always exits 0 — Finalize or Retry acts on the outputs.
       - id: collect
         env:
           GIT_AUTHOR_NAME: flagos-ci
@@ -226,8 +193,7 @@ jobs:
           GIT_COMMITTER_NAME: flagos-ci
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
-          # Expected backend set = the same scope set-matrix used, so scoped
-          # runs don't auto-retry for backends never requested.
+          # Do not retry backends excluded by set-matrix's scope.
           SCOPE="${{ github.event.inputs.backend || 'all' }}"
           if [[ "${SCOPE}" == "all" ]]; then
             EXPECTED=""
@@ -240,7 +206,6 @@ jobs:
             --expected "${EXPECTED}")
           echo "$result"
 
-          # Parse JSON once, write each field to GITHUB_OUTPUT.
           echo "$result" | python3 -c "
           import sys, json
           d = json.load(sys.stdin)
@@ -249,11 +214,7 @@ jobs:
               print(f'{k}={d[k]}')
           " | tee -a "$GITHUB_OUTPUT"
 
-      # The extract job runs with continue-on-error, so a backend whose runner
-      # cannot start a container leaves the whole run green — deliberately, the
-      # retry absorbs it. That also means nothing on the run list or in the run
-      # view says a backend was never collected while the loop retries it; this
-      # is the only place that says so.
+      # continue-on-error keeps failed extractors green; this summary exposes missing backends.
       - name: Report collection status
         if: always() && steps.collect.outcome == 'success'
         env:
@@ -272,9 +233,6 @@ jobs:
             echo "::warning::Not collected (retry ${RETRY_COUNT:-0}/${MAX_RETRIES:-10}): ${MISSING} — its extract job failed on the runner."
           fi
 
-      # Persist collected TSVs to the state branch across retries. Merges
-      # into the previous snapshot: a scoped retry's subset must not drop the
-      # other backends' TSVs.
       - name: Save state for next retry
         if: always() && steps.collect.outcome == 'success'
         env:
@@ -297,9 +255,7 @@ jobs:
             parent=$(git rev-parse FETCH_HEAD)
           fi
 
-          # A private index, so the snapshot is built from the previous tree
-          # plus this run's TSVs without disturbing the worktree's own index
-          # (collect stages versions/ into it).
+          # Use a private index: collect already staged versions/ in the worktree index.
           state_index=$(mktemp -u)
           export GIT_INDEX_FILE="$state_index"
           if [ -n "$parent" ]; then
@@ -318,7 +274,6 @@ jobs:
           git push -f origin "${commit}:refs/heads/${state_branch}"
           echo "Saved state to ${state_branch} (commit ${commit:0:12}, $(git ls-tree -r --name-only "$commit" | grep -c '\.tsv$') TSVs)"
 
-          # Unstage to keep working tree clean for the finalize step.
           git restore --staged versions/ 2>/dev/null || true
 
       - name: Finalize (descriptions + PR) or retry
@@ -328,7 +283,6 @@ jobs:
           VERSIONS_DIR: ${{ github.workspace }}/versions
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
-          # collect poisons the index (git add -f versions/); unstage it.
           git restore --staged .
           git clean -fd -- versions-dl 2>/dev/null || true
 

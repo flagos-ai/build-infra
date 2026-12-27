@@ -14,50 +14,13 @@
 
 name: FlagCX Builder
 
-# Build and publish the FlagCX build-toolchain images, one backend per runner.
-#
-# WHAT THEY ARE FOR: the wheel line builds in the backend's runtime image, and on
-# the nvidia rows that image carries no device toolchain at all — no nvcc, no
-# cuda_runtime.h, no nccl.h, no clang. This line produces the image the wheel
-# build can then be pointed at, and the FlagCX wheel work is what consumes it.
-# Rows whose runtime image already carries what the build needs and whose wheel
-# need not drop its glibc floor have no builder; the matrix says which do
-# (`builder.enabled` in packaging/flagcx/backends.yaml). A vendor-SDK row
-# (hygon, …) declares one for the floor alone.
-#
-# THE BUILD ENVIRONMENT IS UBUNTU 22.04, SELF-CONTAINED. The image installs its
-# own interpreter and torch rather than layering on the backend's runtime image,
-# so the wheel it produces links at most glibc 2.35 — which is what lets the
-# bundle install that wheel on physical 22.04 hosts, not only in 24.04
-# containers. The runtime image was the previous base; a wheel built on it linked
-# GLIBC_2.38 and aborted on import on those hosts. Never a vendor `-devel` image:
-# the wheel build imports torch and asserts Python.h, so one environment has to
-# carry torch and the toolchain at once, and a builder that could not be the
-# wheel's BASE_IMAGE would be the wrong artifact. Neither nvidia `-devel` tag
-# ships any clang/llvm, so the LLVM 22 pin is unavoidable on any base.
-#
-# VERIFICATION IS A STEP AND NOT A JOB because the image cannot travel: a
-# builder image is tens of GB and cannot be uploaded to another job at all, so
-# the check runs in the job that has the image, and still gates the push — which
-# is the property that matters, that no unverified image reaches the registry.
-# What it asserts is the row's own acceptance test in
-# packaging/flagcx/verify/verify-flagcx-builder.sh: compile that row's device
-# bitcode, at that row's arch and comm-traits branch, inside the built image —
-# or, on a vendor row (which publishes no bitcode), import the pinned torch
-# against the SDK the image carries, which is the step the wheel build stands in
-# for.
-#
-# THE MATRIX COMES FROM `flagcx-config.py --merge --channel builder`, not from
-# `generate_matrix.py` directly: the merge joins the runtime matrix with the row's
-# builder fields (the extra apt list, the torch/numpy/NCCL pins, the bitcode arch
-# and adaptor flag) and with the image ref this line publishes, which is derived
-# there so that the build, the verification and the push all arrive at one
-# spelling of it.
-#
-# NOTHING GOES STALE HERE: the image is self-contained, so a rebuilt runtime does
-# not stale it the way it staled the runtime-based builder. The floor the wheel
-# carries (glibc 2.35) is asserted at the artifact, in wheel-build-in-container.sh,
-# not remembered here as a digest.
+# Build self-contained Ubuntu 22.04 FlagCX toolchain images for enabled backends.
+# They provide compiler headers, torch and Python.h with a glibc 2.35 floor for
+# physical 22.04 hosts. Vendor -devel images lack that combined environment;
+# nvidia -devel also lacks clang, hence the LLVM 22 pin.
+# Verify device bitcode or vendor torch imports in the same job before push because
+# tens-GB images cannot transfer between jobs. The merged matrix supplies all build
+# fields and one image ref; wheel-build-in-container.sh asserts the glibc floor.
 
 on:
   workflow_dispatch:
@@ -92,10 +55,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -112,15 +72,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install PyYAML
         run: |
-          # flagcx-config.py imports yaml; ubuntu-latest's python does not ship it.
+          # flagcx-config.py needs PyYAML, absent from ubuntu-latest Python.
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
       - id: set-matrix
         shell: bash
         run: |
           set -euo pipefail
-          # The push is a step of the job that verifies, so asking for both at
-          # once would push nothing while looking like it did.
+          # Push is a step in the verify job, so selecting push without verify would do nothing.
           if [[ "${{ inputs.push }}" == "true" && "${{ inputs.verify }}" != "true" ]]; then
             echo "::error::push=true requires verify -- an unverified builder image must not reach the registry"
             exit 1
@@ -130,13 +89,11 @@ jobs:
           else
             python3 scripts/generate_matrix.py --runtime ${{ inputs.backend }} > matrix.json
           fi
-          # --merge only emits schedulable rows, so drift between backends.yaml
-          # and the runtime matrix would be filtered away silently here; --check
-          # is what turns it into a named failure.
+          # --merge filters unschedulable rows; --check catches drift between
+          # backends.yaml and the runtime matrix instead of hiding it.
           python3 packaging/flagcx/flagcx-config.py --check --channel builder
           python3 packaging/flagcx/flagcx-config.py --merge matrix.json --channel builder > builder-matrix.json
-          # An empty include list would skip the job silently, which reads as a
-          # successful run of a backend that does not exist.
+          # An empty include list would silently succeed for a nonexistent backend.
           if [[ "$(jq '.include | length' builder-matrix.json)" == 0 ]]; then
             echo "::error::${{ inputs.backend }} names no backend with a builder; see packaging/flagcx/flagcx-config.py --list --channel builder"
             exit 1
@@ -163,9 +120,8 @@ jobs:
       - name: Check disk space
         shell: bash
         run: |
-          # 30 GB: the build stages CUDA SDK, python and torch from scratch and
-          # unpacks the LLVM tarball and NCCL .debs in the build container —
-          # all on Docker's data root.
+          # Reserve 30 GB on the Docker data root for CUDA SDK, Python, torch, LLVM
+          # and NCCL build layers.
           python3 scripts/check_disk_space.py --min-gb 30 --workspace-min-gb 5
       - name: Harbor login (push only)
         if: ${{ inputs.push }}
@@ -206,10 +162,8 @@ jobs:
         run: |
           set -euo pipefail
           docker push "$MATRIX_BUILDER_IMAGE"
-      # The push is only accepted, not served: this reads the ref back the way a
-      # consumer does, and compares the digest the registry hands out with the one
-      # that was built. A tag that points at an older image reads as a successful
-      # push otherwise.
+      # Read back the tag and compare digests: a successful push can still leave the
+      # tag pointing at an older image.
       - name: Verify the pushed image reads back
         if: ${{ inputs.push }}
         env:
@@ -226,9 +180,6 @@ jobs:
           echo ">>> $MATRIX_BUILDER_IMAGE reads back as $served"
       - name: Remove the builder image
         if: ${{ always() }}
-        # The image is reproducible from the script and tens of GB of layers per
-        # run is how the disk check above starts failing on a shared runner.
-        # `|| true` so a build that failed before tagging cannot turn a finished
-        # job into a second failure. The build cache stays, so a rebuild is not a
-        # cold one.
+        # Remove the tens-GB tagged image to protect shared runner disk; keep build cache.
+        # || true avoids cleanup masking an earlier build failure.
         run: docker rmi "${{ matrix.builder_image }}" 2>/dev/null || true

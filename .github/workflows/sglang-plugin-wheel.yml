@@ -14,38 +14,11 @@
 
 name: SGLang Plugin Wheel
 
-# Build sglang-plugin-FL (sglang_fl) wheels in the backend's runtime image,
-# and (optionally) upload them to the per-vendor PyPI.
-#
-# THE BUILD ENVIRONMENT IS THE BACKEND'S RUNTIME IMAGE: BASE_IMAGE =
-# flagos-runtime-{vendor}-{backend}:{version} (from generate_matrix --runtime),
-# exactly the megatron-wheel.yml / vllm-plugin-wheel.yml model. Build env ==
-# delivery env: the wheel is built against the same python/torch/triton/
-# flag_gems the app image will run, so it can be installed single-step without
-# pulling in (or upgrading) any runtime package.
-#
-# Dependency audit gate: after the wheel is built, packaging/script/audit-deps.py
-# reads the wheel's METADATA Requires-Dist and fails the build if it declares
-# any critical package (torch / torch_npu / torchvision / torchaudio / triton /
-# flag_gems / numpy / sglang). The plugin must not ship dependencies that could
-# overwrite the runtime matrix — the image provides them.
-#
-# Wheel flavor: pure-python (py3-none-any) — sglang_fl has no compiled
-# extension, so every backend builds the same wheel and no vendor toolchain is
-# needed. The version (setuptools-scm <ver>+g<sha>, or the explicit
-# plugin_version input) encodes the exact plugin commit, so the app
-# Containerfile's `pip install sglang-plugin-fl==<version>` is a
-# commit-precise pin.
-#
-# Clone source: plugin_repo defaults to the flagos-ai upstream, so the default
-# path builds released/merged code. Pre-merge per-backend branches (exp/0.5.18
-# ports, which the plugin team merges only after seeing E2E results) live on
-# the exp/0.5.18 branch family — dispatch with plugin_ref=<branch|SHA> to
-# build them, and gate the upload with audit-deps.py as usual.
-#
-# Upload target defaults to flagos-pypi-<vendor> so the wheel lands next to
-# that backend's sglang+flagos / torch / flag_gems. There is no schedule:
-# uploads are manual.
+# Build pure-Python sglang-plugin-FL wheels in backend runtime images.
+# The runtime provides Python, torch, triton and flag_gems; audit-deps.py rejects
+# wheel dependencies that could replace them during app installation.
+# setuptools-scm or plugin_version gives a commit-precise pin. Uploads are manual
+# and default to the vendor index.
 
 on:
   workflow_dispatch:
@@ -84,10 +57,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -132,17 +102,12 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Build the wheel inside the runtime image: same python/ABI as delivery.
-      # Everything (git clone, pip) egresses the way the host does — the
-      # runner's proxy, and the host's own no_proxy if it has one, are relayed
-      # by name. This workflow invents no proxy values of its own.
+      # Build against the delivery Python/ABI and relay host proxy settings.
       - name: Build the wheel in the runtime image
         run: |
           set -euo pipefail
-          # GitHub serves unadvertised SHAs only in full 40-hex form; a bare
-          # abbreviated SHA (e.g. cf8998c) cannot be fetched by git. Fail with
-          # the resolution command instead of an opaque "couldn't find remote
-          # ref" error from inside the container.
+          # Only full 40-hex SHAs can be fetched reliably; reject abbreviated SHAs early
+          # instead of an opaque container git error.
           if [[ "${PLUGIN_REF}" =~ ^[0-9a-fA-F]{7,39}$ ]]; then
             echo "ERROR: abbreviated SHA '${PLUGIN_REF}' is not fetchable." \
                  "Pass the full 40-hex SHA (get it from the commit page, or" \
@@ -151,10 +116,7 @@ jobs:
           fi
           docker pull "${BASE_IMAGE}"
           mkdir -p "${WORK}/src" "${WORK}/out"
-          # No NO_PROXY of this workflow's making: a hard-coded carve-out makes
-          # the container bypass the tunnel for hosts whose resolver it does
-          # not share, and some nodes have no egress without the proxy. Relay
-          # whatever the host has, never invent a value.
+          # Relay host NO_PROXY verbatim; invented carve-outs bypass required tunnels.
           docker run --rm \
             -e PLUGIN_VERSION \
             -e PLUGIN_REPO \
@@ -166,18 +128,14 @@ jobs:
             -v "${WORK}/out:/work/out" \
             "${BASE_IMAGE}" \
             bash -euo pipefail -c '
-              # /work/src is a bind mount owned by the runner user (secure),
-              # not the container root — git would refuse it as dubious
-              # ownership on the first fetch.
+              # safe.directory avoids git dubious-ownership rejection on the runner-owned mount.
               git config --global --add safe.directory "*"
               git clone --depth 1 "${PLUGIN_REPO}" /work/src
               cd /work/src
               git fetch --depth 1 origin "${PLUGIN_REF}"
               git checkout FETCH_HEAD
               git rev-parse HEAD > /work/out/commit.txt
-              # --no-build-isolation: build against the runtime venv (same
-              # python/ABI as delivery). An explicit PLUGIN_VERSION forces the
-              # setuptools-scm version deterministically.
+              # --no-build-isolation uses the runtime venv; PLUGIN_VERSION overrides setuptools-scm.
               if [ -n "${PLUGIN_VERSION}" ]; then
                 export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_SGLANG_FL="${PLUGIN_VERSION}"
               fi
@@ -198,9 +156,7 @@ jobs:
           fi
           echo ">>> built: $(basename "${wheel}")"
 
-      # Host-side audit (stdlib only): fail the build if the wheel declares a
-      # critical package — it would drift the runtime matrix on a single-step
-      # app-image install.
+      # Runtime packages must come from the image, not wheel dependencies.
       - name: Audit the wheel dependencies
         run: |
           set -euo pipefail
@@ -210,9 +166,7 @@ jobs:
             --watch numpy==1.26.4 --watch sglang \
             "${WORK}"/out/*.whl
 
-      # Default false so a manual build from a branch is safe. Upload runs
-      # inside the runtime image (a node runner's python3 may lack pip); the
-      # secret travels via `-e NEXUS_TOKEN`, never an argument list.
+      # Upload inside the runtime because host Python may lack pip; pass the token by environment.
       - name: Upload to vendor PyPI
         if: ${{ inputs.upload }}
         env:
@@ -223,8 +177,7 @@ jobs:
             echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
             exit 1
           fi
-          # `${{ matrix.name }}` cannot be substituted inside a bash
-          # parameter-expansion expression — expand into a local var first.
+          # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           pypi_repo="${{ inputs.pypi_repo }}"
@@ -239,9 +192,7 @@ jobs:
             -v "${WORK}/out:/wheels" \
             "${BASE_IMAGE}" \
             bash -euo pipefail -c '
-              # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
-              # Metadata-Version 2.4 into the wheel, which older pkginfo cannot
-              # parse -> twine aborts before upload. pkginfo >=1.11 reads 2.4.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               /flagos/bin/pip install --quiet --index-url "${EXTRA_PYPI}" --upgrade twine pkginfo
               export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
               export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
@@ -275,24 +226,15 @@ jobs:
       - name: Clean up the work dir
         if: ${{ always() }}
         run: |
-          # The container (root) writes git-clone and wheel-build files into
-          # the host bind mounts; under /tmp's sticky bit the runner user
-          # cannot delete them, so a plain `rm -rf` fails on every run that
-          # reaches file creation. Delete from inside the same runtime image
-          # (root) first, then remove the empty host dir. `|| true` keeps a
-          # failed cleanup from failing the job — the work is already done.
+          # Root-owned bind mounts need container cleanup under /tmp sticky-bit rules.
+          # Cleanup must not fail a completed build.
           docker run --rm -v "${WORK}:/work" "${BASE_IMAGE}" rm -rf /work 2>/dev/null || true
           rm -rf "${WORK}" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write

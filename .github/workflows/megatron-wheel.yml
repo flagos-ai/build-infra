@@ -14,33 +14,10 @@
 
 name: Megatron Wheel
 
-# Build megatron-core wheels from the Megatron-LM-FL fork, and (optionally)
-# upload them to the internal PyPI.
-#
-# megatron-core ships a compiled extension (megatron.core.datasets.helpers_cpp),
-# so wheels are CPython-ABI-specific: cp310 / cp311 / cp312. Which one comes out
-# depends on the runtime image's Python version — all three must be uploaded
-# because the runtime matrix uses 3.10 (kunlunxin, hygon, ...), 3.11 (ascend)
-# and 3.12 (nvidia, metax, enflame, ...).
-#
-# THE BUILD ENVIRONMENT IS THE BACKEND'S RUNTIME IMAGE: BASE_IMAGE =
-# flagos-runtime-{vendor}-{backend}:{version} (from generate_matrix --runtime).
-# No separate builder/toolchain image exists — the megatron-builder-* concept
-# image was never built, and the runtime image provides the exact Python
-# version + runtime packages the wheel will run on (build env == delivery env).
-# The Containerfile's own gates (requires-python patch, .so-in-wheel, smoke
-# install with deps resolved) fail `docker build` on a broken wheel, so a bad
-# wheel never reaches the extract/upload steps.
-#
-# Upload target: blank pypi_repo -> the per-vendor repo flagos-pypi-{vendor}
-# derived from the backend (the wheel is built in and consumed by that
-# backend's vendor index); flagos-pypi-hosted is the release repo and
-# flagos-pypi-daily the dev repo — pass them explicitly for release/dev
-# uploads. There is no schedule: uploads are manual.
-#
-# One cpXXX wheel is assumed shareable across all backends running that
-# Python version: a wheel built on the oldest-glibc runtime works everywhere
-# newer, not the reverse — so prefer the oldest-glibc runtime when sharing.
+# Build ABI-specific megatron-core wheels in backend runtime images.
+# The runtime matrix needs cp310, cp311 and cp312; prefer the oldest-glibc runtime
+# when sharing a wheel because older-glibc builds work on newer systems.
+# Build gates patch requires-python, assert the extension and smoke-install.
 
 on:
   workflow_dispatch:
@@ -75,10 +52,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -128,15 +102,11 @@ jobs:
           MLF_VERSION: ${{ inputs.mlf_version }}
         run: |
           set -euo pipefail
-          # The build's own gates (requires-python patch, .so check, smoke
-          # install) fail docker build on a broken wheel.
-          #
-          # Proxy: relay the runner's own verbatim; an invented value would
-          # bypass the tunnel for hosts the runner cannot resolve (hw114/hw115).
+          # Relay the runner proxy verbatim; invented values bypass its tunnel for
+          # hosts it cannot resolve (hw114/hw115).
           proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
-          # --no-cache: the clone layer caches by ref NAME, not content — a
-          # moved branch would otherwise rebuild from stale source.
+          # --no-cache: clone layers key on ref name, so moved branches otherwise use stale source.
           docker build \
             --no-cache \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
@@ -148,7 +118,6 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # For inspection only; the upload step reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/megatron/builder
         run: |
@@ -159,18 +128,13 @@ jobs:
           docker rm "$cid" >/dev/null
           ls -la wheels/*.whl
 
-      # Default false so a manual build from a branch is safe; the build gates
-      # already vetted the wheel.
       - name: Upload to internal PyPI
         if: ${{ inputs.upload }}
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
-          # The Nexus this row's nodes reach, derived from the matrix row the
-          # build already used — the 910C runners cannot resolve
-          # resource.flagos.net (build-config.yml nexus_overrides), and the
-          # row carries the rewritten value. /simple is the path pip reads,
-          # not the one twine posts to.
+          # Use the matrix Nexus endpoint: 910C runners cannot resolve resource.flagos.net
+          # (build-config.yml nexus_overrides). Remove /simple for twine.
           ROW_INDEX_URL: ${{ matrix.flagos_pypi }}
         run: |
           set -euo pipefail
@@ -179,17 +143,14 @@ jobs:
             exit 1
           fi
           : "${ROW_INDEX_URL:?the matrix row carries no flagos_pypi}"
-          # The row's flagos_pypi is .../<index root>/flagos-pypi-<vendor>/simple.
-          # twine posts to .../<index root>/<repo>/, and pypi_repo names the
-          # repo, so strip the vendor repo and its /simple to get the root.
+          # Strip the vendor repo and /simple from flagos_pypi; twine posts to the
+          # index root plus pypi_repo.
           index_url="${ROW_INDEX_URL%/simple}"
           index_url="${index_url%/*}"
           nexus_host="${index_url#*//}"
           nexus_host="${nexus_host%%/*}"
           nexus_host="${nexus_host%%:*}"
-          # A container inherits resolv.conf but not the node's /etc/hosts, and
-          # on the 910C nodes the Nexus name lives only there — hand the
-          # container the address the runner itself resolves.
+          # 910C Nexus resolves only through /etc/hosts, which containers do not inherit.
           ADD_HOST=()
           ip=$(getent hosts "${nexus_host}" 2>/dev/null | awk 'NR==1{print $1}' || true)
           if [ -n "$ip" ]; then
@@ -198,13 +159,9 @@ jobs:
             echo "note: ${nexus_host} does not resolve on this node — uploading without --add-host"
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
-          # Blank input -> this backend's vendor index, plus hosted when it
-          # represents its (python, arch) pair. Explicit value overrides both.
+          # Blank input selects vendor and, when representative, hosted; explicit input overrides both.
           if [ -z "${pypi_repo}" ]; then
-            # `${{ matrix.name }}` cannot be substituted inside a bash
-            # parameter-expansion expression — ${matrix.name%%-*} reaches bash
-            # unexpanded and dies with "bad substitution". Expand into a local
-            # var first (same fix as sglang-wheel.yml:133-135).
+            # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
             matrix_name="${{ matrix.name }}"
             vendor="${matrix_name%%-*}"
             pypi_repo="flagos-pypi-${vendor}"
@@ -212,19 +169,11 @@ jobs:
               pypi_repo="${pypi_repo} flagos-pypi-hosted"
             fi
           fi
-          # Upload FROM INSIDE the build image, not the runner host: the wheel
-          # and the python/pip/twine toolchain both live in $IMAGE (build env ==
-          # delivery env), so no host python is needed — the hygon runner's
-          # /usr/bin/python3 has no pip (2026-08-14, run 31795636072 failed on
-          # `python3 -m pip`). The secret travels via `-e NEXUS_TOKEN` (inherits
-          # the step env) so it never appears in a process list or image layer.
+          # Upload inside the build image; hygon host Python has no pip (run 31795636072,
+          # 2026-08-14). Pass the token by environment, not arguments.
           echo ">>> uploading $(docker run --rm "$IMAGE" sh -c 'ls /wheels/*.whl' | tr '\n' ' ') to ${pypi_repo}"
-          # The 910C nodes have no egress of their own: they reach the outside
-          # only through the proxy their runner's systemd unit sets, so the
-          # container inherits it or the twine install below resolves nothing
-          # (same pattern as flagcx-wheel.yml:416). Named without a value, so
-          # no proxy value (and no credential in it) reaches an argument list,
-          # a log or an image layer.
+          # 910C nodes have no direct egress; inherit systemd proxy settings by name
+          # so credentials stay out of arguments, logs and image layers.
           docker run --rm \
             -e NEXUS_TOKEN \
             -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
@@ -235,16 +184,11 @@ jobs:
             "${ADD_HOST[@]}" \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
-              # Metadata-Version 2.4 into the wheel, which older pkginfo cannot
-              # parse ("Metadata is missing required fields: Name, Version") ->
-              # twine aborts before upload. pkginfo >=1.11 reads 2.4.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               /flagos/bin/pip install --quiet --index-url "${EXTRA_PYPI}" --upgrade twine pkginfo
               export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
               export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
-              # pypi_repo holds one repo, or two for a hosted publisher; twine
-              # takes one per upload. Nexus has redeploy on, so a re-run
-              # replaces rather than failing.
+              # pypi_repo may name two repos; upload separately. Nexus redeploy replaces on re-run.
               for repo in ${pypi_repo}; do
                 /flagos/bin/twine upload \
                   --repository-url "${INDEX_URL}/${repo}/" \
@@ -253,23 +197,15 @@ jobs:
               done
             '
 
-      # The catalog version is not the wheel's: a provenance build carries
-      # 0.17.1+fl.<date>.g<sha>, while the catalog row is the MLF release it
-      # belongs to (0.17.1+0.2.3) and only the dispatch knows that (mlf_version
-      # is what stamps it — the build cannot derive a branch version). A
-      # provenance build is therefore not a catalog version and records
-      # nothing; a release publish states mlf_version and records.
-      #
-      # Records flagos-pypi-hosted, never the vendor index: pypi_index renders
-      # one public download link, and a vendor index is internal distribution.
+      # Record only release publishes with mlf_version; provenance builds have
+      # commit-specific wheel versions, not catalog versions. Record hosted rather
+      # than internal vendor links.
       - name: Record the publish event in the manifest
         if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          # Leave an (empty) manifest either way: the upload step below is
-          # gated on if-no-files-found: error, and "nothing to record" is a
-          # successful outcome, not a missing artifact.
+          # Always write a manifest; empty means nothing to record, not a failed artifact upload.
           : > .wheel-info/manifest.tsv
           catalog_version="${{ inputs.mlf_version }}"
           if [ -z "${catalog_version}" ]; then
@@ -277,8 +213,7 @@ jobs:
             echo "    (its version carries +fl.<date>.g<sha>, which names no release)"
             exit 0
           fi
-          # "true" on the one backend representing this wheel's (python, arch)
-          # pair (scripts/generate_matrix.py); empty everywhere else.
+          # generate_matrix.py marks one representative backend per (python, arch) pair.
           if [ "${{ matrix.hosted_publisher }}" != "true" ]; then
             echo ">>> ${{ matrix.name }} is not the hosted publisher for its python/arch —"
             echo "    the copy it pushed went to a vendor index only, so there is nothing to record"
@@ -300,15 +235,10 @@ jobs:
         if: ${{ always() }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write

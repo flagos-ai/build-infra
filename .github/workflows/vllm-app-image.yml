@@ -15,31 +15,11 @@
 name: vLLM App Image
 run-name: App Image · vllm${{ inputs.vllm_version || '?' }} · ${{ inputs.backend || 'all' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}${{ inputs.no_cache && ' · no-cache' || '' }}
 
-# Builds flagos-app/vllm{vllm_version}-{app_name}:{version}[-{plugin}]
-# ({app_name} = the app-layer public name of the backend, matrix.app_name —
-# generic-13.3 for nvidia-cuda13.3; the app layer is published vendor-neutral)
-# from the runtime image by installing the repacked vllm wheel (+flagos) and
-# the vllm-plugin-FL wheel
-# single-step — two clean pip installs, no source builds (the plugin wheel is
-# built and audited by the vllm-plugin-wheel workflow; the vllm wheel by the
-# vllm-wheel workflow). The +flagos pin and the plugin's audited-empty
-# Requires-Dist mean neither install can touch the runtime's baked
-# torch/torch_npu/triton/flag_gems/numpy matrix.
-#
-# The {plugin} tag segment is the PUBLIC plugin version (packaging/vllm/DESIGN.md).
-#
-# Then verifies the built image on the node: the critical-package matrix must
-# be identical to the runtime's (BEFORE snapshot from the runtime image, AFTER
-# from the app image), and vllm + vllm_fl must import (see
-# packaging/vllm/verify/verify-vllm-backend.sh --app-image). Verify gates push.
-#
-# record_only: skip pull/build/verify/push, only re-record — recovers a tag
-# that was pushed but never recorded (failed record step / closed record PR).
-#
-# Backend matrix comes from scripts/generate_matrix.py --app vllm{version}
-# (same runtime fields as runtime-image.yml plus the per-backend app env vars
-# and vendor-conditional deps from configs.yaml deps_app.vllm{version}).
-# Per-vendor PyPI (flagos_pypi) is searched first; aliyun is the fallback.
+# Build the vendor-neutral app layer from a runtime image using repacked vllm
+# and plugin wheels. Exact +flagos pins and empty plugin Requires-Dist preserve
+# the runtime package matrix. Verify packages and imports before push.
+# The tag plugin suffix is the public version (packaging/vllm/DESIGN.md).
+# record_only re-records an existing pushed tag without rebuilding.
 
 on:
   workflow_dispatch:
@@ -122,10 +102,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -143,15 +120,13 @@ jobs:
 
       - name: Install PyYAML
         run: |
-          # packaging orders the lane's versions (scripts/rc_pins.py) and the
-          # matrix job has to install it before it resolves any RC pin.
+          # Install packaging before resolving RC pins (scripts/rc_pins.py).
           python3 -m pip install --user pyyaml packaging
 
       - id: set-matrix
         shell: bash
         run: |
-          # --tag after the backend name: the positional list is nargs="*", and
-          # argparse stops at the first option after it.
+          # --tag must follow the nargs="*" positional list or argparse stops parsing it.
           tag_arg=""
           [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
           rc_arg=""
@@ -207,32 +182,21 @@ jobs:
             exit 1
           }
 
-      # Tag computed in every mode: record_only must derive the original
-      # push's tag from the inputs alone. plugin '+' → '_' (invalid tag char).
+      # record_only derives the original tag; Docker tags replace plugin + with _.
       - name: Compute app image tag
         run: |
           set -euo pipefail
           host="${{ needs.set-matrix.outputs.harbor_host }}"
           app_prefix=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['prefixes']['app'])")
-          # PEP 440 normalization: a bare backend label like dtk26.04 must fold
-          # to dtk26.4 to match the wheel's own metadata, else the honesty gate
-          # below false-fails on a correct image.
+          # Normalize backend labels (dtk26.04 to dtk26.4) to match wheel metadata.
           python3 -c "import packaging" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages packaging
           norm() {
             python3 -c "import sys; from packaging.version import Version; print(Version(sys.argv[1]))" "$1"
           }
-          # Two forms of the plugin version, from scripts/vllm_plugin.py: the
-          # INSTALLED pin carries the native label so pip picks this backend's
-          # own wheel, while the TAG carries the public version only — the
-          # repository segment already names the backend, and a label in the tag
-          # breaks the two consumers that parse the tag's suffix. The input may
-          # arrive already labelled (the verify driver forwards a cell's own
-          # pin), so pin() is idempotent and public() strips the label.
-          #
-          # An RC build takes the version from the matrix instead: there the
-          # lane, not a dispatch input, names the wheel, and its label is the
-          # lane's (every flavor at one version — see vllm_plugin.py).
+          # Installed pins keep native labels; public tags strip them because the
+          # repository names the backend and tag parsers reject labels. pin() accepts
+          # already-labelled inputs. RC pins come from the matrix lane.
           plugin="${{ inputs.plugin_fl_version }}"
           lane_arg=""
           if [[ "${{ inputs.rc }}" == "true" ]]; then
@@ -247,9 +211,7 @@ jobs:
             app_tag="${host}/${app_prefix}/vllm${{ inputs.vllm_version }}-${{ matrix.app_name }}:${{ matrix.version }}"
           fi
           echo "PLUGIN_FL_VERSION=${plugin}" >> "$GITHUB_ENV"
-          # flagcx: an RC image takes the matrix row's lane pin — the same wheel
-          # the runtime carries; an ordinary build keeps the dispatch input
-          # (empty = skip the install).
+          # RC uses the matrix flagcx pin; ordinary builds use dispatch input (empty skips).
           if [[ "${{ inputs.rc }}" == "true" ]]; then
             echo "FLAGCX_VERSION=${{ matrix.flagcx_version }}" >> "$GITHUB_ENV"
           else
@@ -257,9 +219,7 @@ jobs:
           fi
           echo "APP_TAG=${app_tag}" >> "$GITHUB_ENV"
 
-      # Changelog gate: a push must be authorized by a pending changelog entry
-      # (reason, empty date) for this tag. Debug builds (push=false) skip it,
-      # and an RC build is a test delivery, not a release, so it carries none.
+      # Pushes require a pending changelog entry; debug and RC builds skip it.
       - name: Changelog gate
         if: ${{ inputs.push && !inputs.record_only && !inputs.rc }}
         run: |
@@ -270,17 +230,13 @@ jobs:
 
       - name: Build vllm app image
         if: ${{ !inputs.record_only }}
-        # Config values arrive through env: inlining would expand any
-        # variable reference inside them.
+        # Pass config through env so embedded variable references are not expanded.
         env:
           APP_ENV: ${{ matrix.app_env }}
-          # The matrix row already carries this build's deps: configs.yaml
-          # deps_app on an ordinary build, the lane-resolved pins on an RC one.
           APP_DEPS: ${{ matrix.app_deps }}
         run: |
           set -euo pipefail
-          # App's own build provenance; without it the image only shows the
-          # runtime/base labels and the app layer is untraceable.
+          # App labels provide provenance beyond the runtime/base labels.
           commit="$(git rev-parse HEAD)"
           created="$(git show -s --format=%cI HEAD)"
 
@@ -289,12 +245,8 @@ jobs:
             RC_PYPI=$(python3 scripts/pypi_lane.py --lane "${{ matrix.name }}")
           fi
 
-          # A build container inherits the daemon's resolv.conf but not its
-          # /etc/hosts, so a Nexus name the 910C nodes carry only there
-          # (build-config.yml nexus_overrides) is invisible inside RUN —
-          # pip then fails to resolve it and falls back to public PyPI, where
-          # the +flagos wheels do not exist. The matrix row already carries the
-          # rewritten index, so its host is the name to hand over.
+          # Containers do not inherit 910C /etc/hosts overrides; pass the matrix Nexus
+          # host or pip falls back to public PyPI, which lacks +flagos wheels.
           add_host=()
           hostname="${{ matrix.flagos_pypi }}"
           hostname="${hostname#*//}"
@@ -303,9 +255,7 @@ jobs:
           ip="$(getent hosts "$hostname" | awk 'NR==1{print $1}')"
           [ -n "$ip" ] && add_host=(--add-host "${hostname}:${ip}")
 
-          # Relay the runner proxy for the build; no_proxy goes verbatim — the
-          # host knows which endpoints are internal, and a value invented here
-          # overrides that (see runtime-image.yml).
+          # Relay runner proxy values verbatim, including no_proxy for internal endpoints.
           proxy_args=""
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
@@ -348,19 +298,9 @@ jobs:
             -f app/vllm/Containerfile .
           echo "Built: ${APP_TAG}"
 
-      # On-node verify of the built artifact. Reuses verify-vllm-backend.sh in
-      # --app-image mode: BEFORE snapshot from the runtime image, AFTER from
-      # the app image — the torch/torch_npu/triton/flag_gems/numpy matrix must
-      # match item by item (proves the single-step install baked into the image
-      # was inert), then import vllm + vllm_fl on the app container. Runs
-      # before push so a failed verify gates the push. Needs hardware access
-      # (the script reads run flags from .github/build-config.yml).
-      # Backends in packaging/vllm/plugin-build.yaml carry the native wheel, so
-      # their verify additionally asserts vllm_fl._C registers weak_ref_tensor
-      # on CUDA (--expect-native-plugin) — the identity fallback of the
-      # pure-python wheel OOMs cudagraph capture (#1428/#1431) and the serve
-      # step's --enforce-eager default never exercises that path.
-      # record_only: skip — no fresh image, the original run already verified.
+      # Verify runtime/app critical packages match, then import vllm and vllm_fl on
+      # hardware before push. Native rows also assert _C registration; pure fallback
+      # OOMs cudagraph capture (#1428/#1431). record_only skips fresh verification.
       - name: Verify vllm app image
         if: ${{ inputs.verify && !inputs.record_only }}
         run: |
@@ -383,17 +323,13 @@ jobs:
             ${{ inputs.version != '' && format('--stack-version {0}', inputs.version) || '' }} \
             ${expect_native}
 
-      # Content gate: the tag's plugin suffix must name what is installed in
-      # the image, not merely what the dispatch asked for.
-      #
-      # --entrypoint is required: the NVIDIA base writes its CUDA banner to
-      # STDOUT, which would land in ${installed}.
+      # The tag plugin suffix must match the installed version. --entrypoint avoids
+      # the NVIDIA CUDA banner contaminating captured stdout.
       - name: Verify installed plugin version matches the pin
         if: ${{ !inputs.record_only && (inputs.rc || inputs.plugin_fl_version != '') }}
         run: |
           set -euo pipefail
-          # Under `rc` the pin is the matrix row's lane pin — the matrix refuses
-          # to emit a row whose lane lacks the wheel (scripts/rc_pins.py).
+          # rc_pins.py guarantees the matrix lane contains this wheel.
           requested="${PLUGIN_FL_VERSION}"
           installed=$(docker run --rm --entrypoint python3 "${APP_TAG}" \
             -c "import importlib.metadata as m; print(m.version('vllm-plugin-fl'))" 2>/dev/null || true)
@@ -412,18 +348,15 @@ jobs:
         run: |
           docker push "${APP_TAG}"
 
-      # image_tag in the status matrix is the single source of truth for
-      # "this backend is published" (docs/status-matrix.md); only the workflow
-      # knows the exact tag at push time. Idempotent: same tag → no-op.
-      # Also runs in record_only — that mode exists to re-run this step.
+      # Record the exact pushed tag as published status; repeated tags are no-ops.
+      # record_only reruns this bookkeeping.
       - name: Record app image tag
         if: ${{ success() && (inputs.record_only || inputs.push) && !inputs.rc }}
         uses: ./.github/actions/record-image
         with:
           layer: app
           matrix: "packaging/vllm/status_matrix.vllm${{ inputs.vllm_version }}.yaml"
-          # backend stays the real key (the status matrix is keyed by it); the
-          # changelog is named after the image, i.e. the public name.
+          # Status uses the backend key; changelog filename uses the public app name.
           backend: "${{ matrix.name }}"
           changelog: "app/vllm/changelogs/vllm${{ inputs.vllm_version }}-${{ matrix.app_name }}.yaml"
           tag: "${APP_TAG}"

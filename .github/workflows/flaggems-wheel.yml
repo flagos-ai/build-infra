@@ -14,19 +14,8 @@
 
 name: FlagGems Wheels
 
-# Build the pure-Python flag_gems wheel from FlagGems source and (optionally)
-# upload it to the internal PyPI. Two lines share one build:
-#
-#   daily  tracks master, versioned by FlagGems' setuptools_scm (git tags):
-#          a dev build looks like 5.4.0.dev580+gb89e0aeb8. -> flagos-pypi-daily
-#   rc     tracks the release cycle's branch (packaging/flaggems/rc.yaml) at
-#          `<version_base>.post<UTC date>`, plain `flag_gems` -> the candidate
-#          lane derived from configs.yaml `version:`.
-#
-# The two differ only in ref, version and lane, so they are matrix rows, not
-# workflows. The rc line's version is named rather than derived: its branch tip
-# is past the RC tag, where the derivation would read "next patch, date-stamped"
-# (5.5.0rc1 -> 5.5.0rc2.dev<date>), which is neither this RC nor the next.
+# Daily derives its setuptools_scm version from master; rc uses <rc>.post<date>.
+# RC cannot derive from its post-tag branch: setuptools_scm would name the next RC.
 
 on:
   workflow_dispatch:
@@ -48,8 +37,6 @@ on:
         type: string
         default: ''
   schedule:
-    # Daily at 01:17 UTC. Builds + uploads both lines (see the guard in the
-    # upload step).
     - cron: '17 1 * * *'
 
 defaults:
@@ -61,10 +48,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -91,12 +75,9 @@ jobs:
           REPO_OVERRIDE: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
-          # The candidate lane is derived in one place (scripts/pypi_lane.py)
-          # so this workflow and the FlagTree rc line cannot disagree about
-          # which repo the cycle publishes into.
+          # Derive the lane once so all wheel lines use the same candidate repo.
           lane="$(python3 scripts/pypi_lane.py --repo)"
-          # Assigned first: `echo "matrix=$(...)"` would discard a python
-          # failure and leave a green run with an empty matrix.
+          # Assign first: command substitution in echo would hide a Python failure.
           matrix="$(LANE="$lane" python3 - <<'PY'
           import json
           import os
@@ -130,13 +111,11 @@ jobs:
 
   build:
     needs: [authorize, plan]
-    # Every line may have been filtered out by `lines`.
     if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    # Self-hosted: the upload is a push to the in-country Nexus.
-    # `cambricon` is the least contended x86_64 node.
+    # Self-hosted keeps Nexus upload in-country; cambricon is the least contended x86_64 node.
     runs-on: [self-hosted, cambricon]
     env:
       FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
@@ -152,8 +131,6 @@ jobs:
           python-version: '3.12'
 
       - name: Build the wheel
-        # VERSION_BASE empty is the daily: build.sh derives the version from the
-        # tags. Non-empty is the RC line, which names `<rc>.post<date>` instead.
         run: |
           set -euo pipefail
           wheel_version=""
@@ -163,8 +140,6 @@ jobs:
             bash packaging/flaggems/build.sh
 
       - name: Gate the version
-        # The daily's version comes from the tags and is gated by build.sh's
-        # py3-none-any check; the RC line's is named here, so it is asserted.
         if: matrix.version_base != ''
         run: |
           set -euo pipefail
@@ -175,16 +150,12 @@ jobs:
             exit 1
           }
 
-      # image-ref.sh reads configs/build-config via python3's yaml module.
-      # No --user: setup-python's interpreter is a standalone build whose
-      # sys.path excludes ~/.local/lib.
+      # No --user: setup-python excludes ~/.local/lib from sys.path.
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --break-system-packages pyyaml
 
-      # Upload on the schedule, or when manually requested. Manual dispatch
-      # defaults upload=false so building from a branch is safe.
       - name: Upload to internal PyPI
         if: ${{ github.event_name == 'schedule' || inputs.upload }}
         env:
@@ -192,8 +163,6 @@ jobs:
           PYPI_REPO: ${{ matrix.repo }}
         run: |
           set -euo pipefail
-          # The default mount is `wheels:/wheels:ro`, relative to this step's
-          # own directory, which is the repo root.
           WHEEL_UPLOAD_REPO="$PYPI_REPO" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
           bash packaging/upload/upload-wheels.sh
