@@ -14,66 +14,29 @@
 
 name: FlagCX Wheel
 
-# Build FlagCX wheels in the backend's builder image, check the artifact there,
-# and (optionally) publish it to that vendor's PyPI. No runtime image is read
-# anywhere on this line.
+# Build FlagCX wheels in the backend's builder image, verify there, and
+# optionally publish to that vendor's PyPI. The builder is the only place to
+# verify: every runtime pins flagcx in `deps:`, so no runtime that carries the
+# wheel exists yet (the delivered-set check belongs to verify-runtime.py).
 #
-# THE CHECK RUNS IN THE BUILDER, AND THAT IS THE ONLY PLACE IT CAN RUN. Every
-# runtime image that will carry a flagcx wheel pins it in `deps:`, so the runtime
-# cannot be built until the wheel is published — verifying in the runtime would
-# be the circle this line used to sit in. The builder is not a stand-in for it:
-# what this stage proves is that the artifact installs, imports and carries its
-# payload, and the delivered-set question (flagcx loading alongside FlagGems and
-# the compilers) belongs to the runtime line, whose `verify-runtime.py` imports
-# flagcx on exactly the rows that pin it.
+# The build imports torch while configuring, so one env needs torch,
+# setuptools_scm and Python.h — only /flagos has all three. Builders are
+# self-contained on ubuntu:22.04, which sets the wheel's glibc floor to 2.35.
 #
-# The FlagCX build imports torch while it configures itself, so one environment
-# has to carry torch, setuptools_scm and Python.h at once — only /flagos does.
-# Every builder is self-contained on ubuntu:22.04 (the base that lowers the
-# wheel's glibc floor to 2.35) and installs that interpreter+torch itself.
+# The matrix comes from flagcx-config.py --merge, which joins the runtime
+# matrix with the wheel fields; generate_matrix.py alone lacks them.
 #
-# The matrix comes from `flagcx-config.py --merge --channel wheel` rather than from
-# `generate_matrix.py` directly: the merge is what joins the runtime matrix with
-# the FlagCX wheel fields (version suffix, python tag, adaptor, make env), and
-# the runtime matrix alone lacks every input the build consumes.
+# flagcx_ref is required per dispatch and decides the version: a release tag
+# gives `<tag version>+<row label>`; a branch gives `.dev<distance>` tails, so
+# publishing one requires wheel_version. Non-tag refs are allowed here
+# (unlike flagcx-deb.yml); publishing under an underivable name is not.
 #
-# THE REF IS STATED PER DISPATCH and carries no default. It decides the version
-# the artifact carries, so an inherited one is the wrong commit with a plausible
-# name. Two kinds are meaningful here:
-#
-#   * a release tag (`v0.14.0-rc2.post2`) for a versioned build. setuptools_scm
-#     reads the tag, so the wheel is named `<the tag's version>+<row label>` and
-#     the tag is the whole of what names it. The pin is therefore derived per row
-#     in set-matrix rather than typed, which is what lets one dispatch publish
-#     twenty backends whose pins all differ.
-#   * an upstream branch for a verification build. Its wheels carry
-#     `.dev<distance>` and a `<date>.<node>` tail — what such a build should say
-#     about itself, and a distance nothing outside the build knows. Publishing
-#     one therefore requires `wheel_version`, stated by the operator.
-#
-# Unlike flagcx-deb.yml this line does not refuse a non-tag ref: a build that is
-# not a tag is what the verification case is. What it refuses is publishing a
-# wheel under a name nothing can derive or state.
-#
-# `pypi_repo` is resolved in set-matrix into `pypi_index_url`, which the publish,
-# record and read-back steps all read, so the build row and the read-back index
-# cannot diverge. Blank, it is the row's vendor index (`flagos-pypi-<vendor>`);
-# set, it replaces that with the named repo — the release-cycle RC case
-# (`flagos-pypi-230`).
-#
-# BUILD, VERIFY, PUBLISH ARE STEPS OF ONE JOB PER ROW. They used to be separate
-# jobs over the whole matrix, so one build queued behind an offline runner held
-# every other row's verify and publish. Now a bad row costs only itself, and a
-# cycle is finished row by row (`backend=<key>`): a row whose runner is offline
-# still keeps the run — and the single catalog record after it — from closing.
-#
-# Verification installs from the FILE into a fresh container, because the build
-# tree proves nothing about the artifact standing alone; publishing is gated on
-# it, and the read-back proves the index serves the same bytes (sha256).
-#
-# There is no `twine check`: nothing in this repo uses it, and the version
-# assertions the build script makes on the host are strictly stronger — they run
-# before the upload, on the file, against the registry row.
+# pypi_repo resolves in set-matrix into pypi_index_url, read by publish,
+# record and read-back, so they cannot diverge. Build/verify/publish are
+# steps of one job per row: a bad row costs only itself. Verification
+# installs from the file; the read-back proves the index serves the same
+# bytes (sha256). No twine check: the host-side version assertions are
+# stronger.
 
 on:
   workflow_dispatch:
@@ -116,10 +79,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # Manual triggers must be listed in .github/builders.txt.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -142,31 +102,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Publishing follows verification in the same row's job, so asking for
-          # both at once would publish nothing while looking like it did.
+          # A row publishes only what it verified.
           if [[ "${{ inputs.publish }}" == "true" && "${{ inputs.verify }}" != "true" ]]; then
             echo "::error::publish=true requires verify -- a row publishes only what it verified"
             exit 1
           fi
-          # The ref decides the version the artifact carries, so an inherited
-          # one is the wrong commit with a plausible name. Empty is refused here
-          # rather than in each build job, where it would queue the whole matrix
-          # and then fail twenty times.
+          # Refuse empty here rather than per build job.
           if [ -z "${{ inputs.flagcx_ref }}" ]; then
             echo "::error::flagcx_ref is required -- the release tag (v0.14.0-rc2.post2) for a versioned build, or the upstream branch for a verification build"
             exit 1
           fi
-          # Publishing needs something that names the artifact in the index. A
-          # release tag does, and the pin is derived from it below. A branch does
-          # not — its version carries a `.dev<distance>` only the build knows —
-          # so there the operator states the name.
-          #
-          # `packaging` answers "is this ref a version?" with the library
-          # setuptools_scm parses tags with, so a ref that passes here is one the
-          # build can stamp. A 40-hex commit is not a version and is refused. A
-          # branch whose name happens to parse (`2.0`) is not caught here, but the
-          # derivation below then expects an exact-tag version and the artifact's
-          # `.dev` name fails the comparison — refused, not published.
+          # `packaging` answers "is this ref a version?" with the same library
+          # setuptools_scm parses tags with. A branch that happens to parse
+          # (`2.0`) escapes here but fails the pin comparison below.
           if [[ "${{ inputs.publish }}" == "true" && -z "${{ inputs.wheel_version }}" ]]; then
             if ! python3 -c 'import sys; from packaging.version import Version; Version(sys.argv[1].lstrip("v"))' \
                 "${{ inputs.flagcx_ref }}"; then
@@ -231,12 +179,7 @@ jobs:
     steps:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # build-flagcx-wheel.sh runs `flagcx-config.py --check --channel wheel`,
-      # which parses every row's label through `packaging`; on a runner whose
-      # python3 lacks it the check reports one error per row and the build dies
-      # before docker is called. The wheel channel is the only one that reads
-      # `packaging` — the deb and builder checks do not — so no other line has
-      # this step.
+      # Only the wheel channel's check reads `packaging`.
       - name: Install Python deps
         run: |
           mirror=$(grep "^mirror:" configs.yaml | sed 's/.*"\(.*\)"/\1/')
@@ -248,18 +191,12 @@ jobs:
           # Docker's data root, not the checkout's filesystem: the row's build
           # image and the wheel's scratch both land there.
           python3 scripts/check_disk_space.py --min-gb 10 --workspace-min-gb 5
-      # The build runs in `builder_image`, which is the row's builder where it
-      # publishes one and the runtime image otherwise — the same value
-      # build-flagcx-wheel.sh reads, so this step and the build cannot disagree.
-      # The runtime image is not a build prerequisite: a row with a builder
-      # compiles nowhere near it.
       - name: Pull the build image
         run: |
           docker pull "${{ matrix.builder_image }}" \
             || { echo "::error::Failed to pull ${{ matrix.builder_image }}"; exit 1; }
-      # Resolve the requested ref to its exact commit on the host, so the build,
-      # the container's own `git rev-parse HEAD` check and the commit.txt it
-      # writes all describe one commit instead of three readings of a moving ref.
+      # Resolve the ref on the host so build, container check and commit.txt
+      # agree on one commit.
       - name: Resolve the FlagCX commit
         env:
           FLAGCX_REF: ${{ inputs.flagcx_ref }}
@@ -276,12 +213,8 @@ jobs:
               exit 1
             fi
           else
-            # An annotated tag advertises both refs/tags/X (the tag object) and
-            # refs/tags/X^{} (the commit it points at). The build checks out the
-            # commit and asserts HEAD == the resolved sha, so the tag object
-            # would fail that assert; the ^{} line is the commit. A branch or
-            # lightweight tag has no ^{} line and falls through to the plain
-            # match (the old spelling, kept for that reason).
+            # Annotated tags advertise both the tag object and the commit
+            # (refs/tags/X^{}); the build checks out the commit, so prefer ^{}.
             sha="$(awk -v head="refs/heads/${FLAGCX_REF}" -v tag="refs/tags/${FLAGCX_REF}" \
               '$2 == head { print $1; exit } $2 == tag "^{}" { print $1; exit }' <<<"${refs}")"
             if [ -z "${sha}" ]; then
@@ -292,13 +225,9 @@ jobs:
               exit 1
             fi
           fi
-          # A tag must reach the clone as a tag, not as its resolved commit:
-          # the wheel's version is derived by git describe, and checking out the
-          # sha drops the tag ref, so describe falls back to an ancestor tag and
-          # the public version drifts (v0.14.1 built off its sha came out
-          # 0.14.2.dev2). A branch or a 40-hex sha stays pinned to the sha — a
-          # branch moves, and a non-tag build names itself
-          # `.dev<distance>+<date>.<node>` regardless of which ref it checked out.
+          # Checkout the tag, not its sha: checking out the sha drops the tag
+          # ref and git describe drifts to an ancestor tag (v0.14.1 came out
+          # 0.14.2.dev2).
           if awk -v tag="refs/tags/${FLAGCX_REF}" \
             '$2 == tag { found = 1 } $2 == tag "^{}" { found = 1 } END { exit !found }' <<<"${refs}"; then
             checkout_ref="${FLAGCX_REF}"
@@ -328,10 +257,8 @@ jobs:
           name: flagcx-wheel-${{ matrix.name }}
           path: packaging/flagcx/dist/*.whl
           if-no-files-found: error
-      # Not gated on `publish`: an artifact that cannot stand on its own is worth
-      # knowing about either way. Runs in the builder because the runtime that
-      # carries this wheel pins it, so it cannot exist yet; the delivered set is
-      # `verify-runtime.py`'s question, after that image is built.
+      # Verify from the file even without publish: the builder is all there is
+      # until the runtime exists.
       - name: Verify the wheel from the file
         if: ${{ inputs.verify }}
         env:
@@ -341,10 +268,7 @@ jobs:
           packaging/flagcx/verify/verify-flagcx-wheel.sh \
             --wheel packaging/flagcx/dist/*.whl \
             ${{ inputs.bitcode == false && '--no-bitcode' || '' }}
-      # The same critical list vllm-plugin-wheel.yml audits: these images bake a
-      # pinned matrix and the app installs single-step. A flagcx wheel declares
-      # no Requires-Dist at all, so a clean run here is nearly vacuous — which is
-      # the fact being asserted. The event worth a failure is the day one appears.
+      # flagcx declares no Requires-Dist; a clean run is the point.
       - name: Audit the wheel dependencies
         if: ${{ inputs.verify }}
         run: |
@@ -371,14 +295,8 @@ jobs:
             exit 1
           fi
           : "${EXPECTED_PIN:?set-matrix derives the pin a publish names}"
-          # Read off INDEX_URL, never re-spelled: publish, manifest and read-back
-          # all take the index from this one field.
           pypi_repo="${INDEX_URL%/simple}"
           pypi_repo="${pypi_repo##*/}"
-          # The Nexus the row's own nodes reach, not the public name: the 910C
-          # runners cannot resolve it (build-config.yml nexus_overrides), and
-          # the matrix row already carries the rewritten value — the same one
-          # the build and the read-back use.
           : "${INDEX_URL:?the matrix row carries no pypi_index_url}"
           # A container inherits resolv.conf, not the node's /etc/hosts.
           ADD_HOST=()
@@ -392,36 +310,20 @@ jobs:
             echo "::error::expected exactly one wheel, found ${#wheel[@]}"
             exit 1
           fi
-          # The pin is read off the artifact, not constructed here, so a mismatch
-          # means the wheel is not the version the ref names: a tag that the clone
-          # did not see as exact leaves a `.dev<distance>` in the name, and that
-          # is the case this refuses.
+          # Pin read off the artifact: a drifted `.dev` name fails here.
           pin="$(packaging/flagcx/build-flagcx-wheel.sh --print-pin "${wheel[@]}")"
           if [ "$pin" != "${EXPECTED_PIN}" ]; then
             echo "::error::artifact is $pin, the ref names ${EXPECTED_PIN}"
             exit 1
           fi
-          # The sha256 of exactly the file about to be uploaded, recorded for the
-          # read-back step: same name + same bytes is the only thing that says the
-          # index serves *this* artifact.
+          # sha256 of the file uploaded, for the read-back check.
           sha="$(sha256sum "${wheel[@]}")"
           echo "WHEEL_PIN=${pin}" >> "$GITHUB_ENV"
           echo "WHEEL_SHA256=${sha%% *}" >> "$GITHUB_ENV"
           echo ">>> ${pypi_repo}: $(basename "${wheel[0]}")"
-          # Upload FROM INSIDE the builder image, not the runner host: the hygon
-          # runner's /usr/bin/python3 has no pip (run 31795636072), and this line
-          # no longer touches a runtime image at all — the runtime that carries
-          # this wheel cannot be built until the wheel is on the index. Any image
-          # with /flagos would do; the builder is the one this run already has.
-          # The secret travels via `-e NEXUS_TOKEN` (inherits the step env) so it
-          # never appears in a process list or an image layer. Read-only mount:
-          # this container writes nothing into the workspace.
-          #
-          # The 910C nodes have no egress of their own: they reach the outside
-          # only through the proxy their runner's systemd unit sets, so the
-          # container inherits it or the twine install below resolves nothing.
-          # Named without a value, so no proxy value (and no credential in it)
-          # reaches an argument list, a log or an image layer.
+          # Upload from inside the builder: the hygon host python has no pip
+          # (run 31795636072). Proxy passed name-only so no credential reaches
+          # an argument list or image layer; 910C nodes have no own egress.
           docker run --rm \
             -e NEXUS_TOKEN \
             -e HTTP_PROXY -e HTTPS_PROXY -e NO_PROXY \
@@ -446,15 +348,11 @@ jobs:
                 /wheels/*.whl
             '
 
-      # The catalog version is the pin this workflow already validated
-      # (0.14.0+<row label>), and the filename carries it too.
       - name: Record the publish event in the manifest
         if: ${{ inputs.publish }}
         run: |
           set -euo pipefail
           : "${WHEEL_PIN:?the publish step recorded no pin}"
-          # The index is the one publish used, resolved in set-matrix — never a
-          # second spelling of it, and never re-derived from the vendor name.
           index=$(basename "$(dirname "${{ matrix.pypi_index_url }}")")
           mkdir -p .wheel-info
           for w in packaging/flagcx/dist/*.whl; do
@@ -469,19 +367,12 @@ jobs:
           name: wheel-info-manifest-${{ matrix.name }}
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
-      # The upload's 2xx only says it was accepted. This reads the index the way a
-      # user's pip does: download by pin, compare bytes, install, import.
-      #
-      # In the BUILDER image, like the from-the-file step above: this line runs
-      # before any runtime that pins the wheel exists, so a runtime here would be
-      # the circle. The delivered set is the runtime line's question —
-      # verify_runtime.py imports flagcx on every row whose deps pin it, after the
-      # runtime image is built.
+      # The upload's 2xx only says it was accepted: download by pin, compare
+      # bytes, install, import.
       - name: Verify the wheel installs from the index
         if: ${{ inputs.publish }}
         env:
           MATRIX_NAME: ${{ matrix.name }}
-          # The resolved index, not a second spelling of it.
           FLAGOS_PYPI: ${{ matrix.pypi_index_url }}
         run: |
           set -euo pipefail
@@ -492,21 +383,15 @@ jobs:
             --pin "${WHEEL_PIN}" \
             --expect-sha256 "${WHEEL_SHA256}" \
             ${{ inputs.bitcode == false && '--no-bitcode' || '' }}
-      # Last, because every check above runs in this image and would pay for the
-      # pull twice if it were removed earlier. `|| true` so a differently-named
-      # tag cannot turn a finished row into a failure.
+      # Last: every check above runs in this image.
       - name: Remove the build image
         if: ${{ always() }}
-        # Same tag scheme the deb line's script uses (flagcx-deb:<key>).
         run: docker rmi "flagcx-wheel:${{ matrix.name }}" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One job for the whole matrix because one
-  # committer per run is what keeps the fan-out from racing on packages.yaml.
+  # One job for the whole matrix: one committer per run avoids races.
   record-wheel-info:
     needs: build
-    # always(): a failed row must not keep the rows that did publish out of the
-    # catalog, and the gate keeps this off a run that published nothing.
+    # Record what did publish even when a row failed.
     if: ${{ always() && inputs.publish && !cancelled() }}
     permissions:
       contents: write

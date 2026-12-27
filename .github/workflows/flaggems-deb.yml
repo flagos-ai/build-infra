@@ -18,26 +18,11 @@ permissions:
   contents: read
   actions: read
 
-# Build the python3-flag-gems .deb from the FlagGems repository's own packaging
-# definition, and publish it to the FlagOS apt repositories.
-#
-# Why the build lives here rather than in FlagGems: the packaging definition is
-# upstream's (packaging/debian/, already merged there) and stays upstream, which
-# is where distribution maintainers expect to find it. What lives here is the
-# *release path* — clone, build, verify, publish — so that producing packages
-# does not depend on changes landing in each component repository.
-#
-# Dispatch-only: a .deb is a release artifact, nothing here is worth running on
-# a push.
-#
-# `verify` installs the .deb into a clean container from the file alone: the
-# build tree proves nothing about whether the package's own Depends are
-# satisfiable. Publishing is a step of verify for the same reason — the
-# repository is the only path to a user's `apt-get install`, so an unverified
-# package must not reach it.
-#
-# The package is Architecture: all (pure Python), so it applies to every suite
-# and is published into each of them, per the packaging channels policy.
+# Build python3-flag-gems .deb from FlagGems' own packaging definition and
+# publish to the FlagOS apt repos. The release path lives here so packaging
+# does not depend on component-repo changes. Dispatch only. verify installs
+# from the file alone; publish requires it. Architecture: all — published
+# into every suite.
 
 on:
   workflow_dispatch:
@@ -94,9 +79,7 @@ jobs:
             echo "::error::publish requires verify - an unverified package must not reach the repository"
             exit 1
           fi
-          # Verification runs against a fixed matrix. Publishing into a suite
-          # that matrix does not cover would ship a package nobody installed
-          # on that distribution, so the target set may not exceed it.
+          # Publish target may not exceed the verification matrix.
           VERIFIED="ubuntu22.04 ubuntu24.04"
           for suite in ${SUITES}; do
             case " ${VERIFIED} " in
@@ -109,7 +92,6 @@ jobs:
           done
           echo "Publish targets are all covered by verification: ${SUITES}"
 
-      # Only for scripts/clone-ref.sh; the FlagGems source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -166,14 +148,10 @@ jobs:
         working-directory: src
         run: |
           set -euo pipefail
-          # The deb carries two versions: the changelog's, which apt sees, and
-          # the wheel's, which setuptools_scm writes into dist-info and
-          # _version.py. The build context has no .git, so the Dockerfile
-          # takes the wheel version through ARG FLAGGEMS_VERSION (fed to
-          # SETUPTOOLS_SCM_PRETEND_VERSION); when nothing passes it, the ARG
-          # default ships. The two must say the same thing, so the wheel
-          # version is derived from the changelog version just stamped:
-          #   5.4.0~rc2.post4-1 -> 5.4.0rc2.post4   (Debian "~" is PEP 440 "")
+          # Two versions must agree: apt sees the changelog's, setuptools_scm
+          # stamps the wheel's (via ARG, as the build context has no .git).
+          # Derive the wheel version from the changelog:
+          #   5.4.0~rc2.post4-1 -> 5.4.0rc2.post4
           head=$(head -1 packaging/debian/changelog)
           deb_version=$(sed -E 's/^[^ ]+ \(([^)]+)\).*$/\1/' <<<"$head")
           upstream=${deb_version%-*}
@@ -192,12 +170,8 @@ jobs:
           WHEEL_VERSION: ${{ steps.wheel.outputs.wheel_version }}
         run: |
           set -euo pipefail
-          # The upstream helper, packaging/debian/build-helpers/build-flaggems.sh,
-          # runs this same docker build but passes no --build-arg, so the
-          # Dockerfile's ARG default (a fixed older version) becomes the
-          # wheel's version whatever the changelog says: that is how the
-          # published 5.4.0~rc2.post4 came to contain a 5.3.5 wheel. Until the
-          # helper learns to pass the version, the build runs here with it.
+          # The upstream helper passes no --build-arg, so its ARG default
+          # shipped a 5.3.5 wheel in the 5.4.0 deb; pass the version here.
           dockerfile=packaging/debian/build-helpers/Dockerfile.deb
           if ! grep -Eq '^ARG FLAGGEMS_VERSION' "$dockerfile"; then
             echo "::error::${dockerfile} has no ARG FLAGGEMS_VERSION; the wheel version cannot be set from here"
@@ -223,9 +197,7 @@ jobs:
           WHEEL_VERSION: ${{ steps.wheel.outputs.wheel_version }}
         run: |
           set -euo pipefail
-          # The build log proves nothing about what the deb holds; read the
-          # version back from the installed metadata. dist-info is what pip
-          # reports, _version.py is what flag_gems.__version__ reports.
+          # Read the version back from installed metadata, not the build log.
           deb=$(ls debian-packages/*.deb | head -1)
           rm -rf unpacked && dpkg-deb -x "$deb" unpacked
           distinfo=$(find unpacked -maxdepth 6 -type d -name 'flag_gems-*.dist-info' | head -1)
@@ -261,8 +233,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The package is arch-independent, but its dependencies are resolved
-        # per suite — Ubuntu 22.04 is the one that pins sqlalchemy to 1.4.
+        # Arch-independent, but deps resolve per suite (22.04 pins sqlalchemy 1.4).
         image: [ubuntu:22.04, ubuntu:24.04]
     steps:
       - name: Download the .deb
@@ -282,9 +253,8 @@ jobs:
             apt-get install -y -qq /pkg/*.deb
             D=/usr/lib/python3/dist-packages/flag_gems
             test -d "$D" || { echo "package installed but $D is missing"; exit 1; }
-            # A directory of .py files without __init__.py is dropped silently
-            # by find_packages, so the module is absent at runtime while the
-            # install looks clean. Check the whole tree, not a sample.
+            # find_packages silently drops .py dirs without __init__.py;
+            # check the whole tree, not a sample.
             missing=$(find "$D" -name "*.py" | xargs -n1 dirname | sort -u \
                       | while read -r d; do [ -f "$d/__init__.py" ] || echo "$d"; done)
             if [ -n "$missing" ]; then
@@ -331,14 +301,12 @@ jobs:
               echo "  -> FAILED"
             fi
           done
-          # A 2xx only says the upload was accepted; zero successes means the
-          # token or the repository is misconfigured, and silence would hide it.
+          # A 2xx only says the upload was accepted.
           if [ "$uploaded" -eq 0 ]; then
             echo "::error::no suite accepted the upload"
             exit 1
           fi
-          # A partial success is still a failure to report: the package is in
-          # some suites and not others, which is worse than being in none.
+          # A partial success is worse than none.
           if [ "$uploaded" -ne "$attempted" ]; then
             echo "::error::published into ${uploaded} of ${attempted} suite(s)"
             exit 1

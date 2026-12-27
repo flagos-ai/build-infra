@@ -14,11 +14,9 @@
 
 name: TransformerEngine AMD Builder
 
-# Publishes the `--target builder` stage of packaging/transformer-engine-amd.
-# The amd runtime image carries hipcc but no gcc/cmake/git, so without this
-# stage every wheel build reinstalls ~98 apt packages; same shape as
-# packaging/flagtree + flagtree-builder.yml. Nothing here compiles the ref --
-# the wheel line owns that and starts FROM this image.
+# Publishes the `--target builder` stage of packaging/transformer-engine-amd:
+# the amd runtime image has hipcc but no gcc/cmake/git, so the wheel line
+# builds FROM this stage instead of reinstalling ~98 apt packages.
 
 on:
   workflow_dispatch:
@@ -45,7 +43,7 @@ permissions:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this manually.
+    # builders.txt gate.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -69,8 +67,8 @@ jobs:
           set -euo pipefail
           tag="${INPUT_TAG}"
           if [ -z "${tag}" ]; then
-            # The stack version, not a date: the builder is a property of the
-            # amd line's base image, and that image carries this tag.
+            # Builder is a property of the amd line's base image, which
+            # carries this tag.
             tag=$(python3 -c "import yaml;print(yaml.safe_load(open('configs.yaml'))['version'])")
           fi
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
@@ -87,9 +85,7 @@ jobs:
             -t "${{ steps.tag.outputs.image }}" \
             -f Containerfile .
 
-      # The stage's contract: the wheel build starts here and assumes these
-      # exist. A stage that lost one of them fails loudly here rather than
-      # three minutes into a wheel build.
+      # Fail loudly here, not three minutes into a wheel build.
       - name: Verify the stage carries what the wheel build needs
         run: |
           set -euo pipefail

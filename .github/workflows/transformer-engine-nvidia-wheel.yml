@@ -14,14 +14,9 @@
 
 name: TransformerEngine NVIDIA Wheel
 
-# The `transformer_engine_torch` binding wheel for the nvidia backends (NVIDIA
-# ships it as an sdist only). Build machine = the nvcr devel image of the CUDA
-# line with the backend's exact torch installed; the runtime image cannot be
-# used (flagcx links libcuda.so.1, issue #2261). One wheel per CUDA line, on
-# the line's lowest minor. The wheel keeps the upstream version unchanged.
-# Design and the version contract: packaging/transformer-engine-nvidia/README.md.
-#
-# Uploads are manual and off by default. No schedule.
+# `transformer_engine_torch` binding wheel for the nvidia backends: one wheel
+# per CUDA line, built on the line's lowest minor against the pinned torch.
+# See packaging/transformer-engine-nvidia/README.md. Uploads are manual.
 
 on:
   workflow_dispatch:
@@ -52,8 +47,7 @@ permissions:
 
 jobs:
   authorize:
-    # builders.txt gate; checkout first because local composite actions are
-    # resolved from the workspace.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -61,8 +55,7 @@ jobs:
 
   set-matrix:
     needs: authorize
-    # ubuntu-latest: the row is resolved off configs.yaml, so no PyYAML on the
-    # build node.
+    # Row resolved off configs.yaml; no PyYAML needed on the build node.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.build-args.outputs.matrix }}
@@ -92,7 +85,6 @@ jobs:
 
           vendor, key = backend.split("-", 1)
           cfg = yaml.safe_load(open("configs.yaml"))
-          # "cuda13.0.3" -> (13, 0, 3).
           def ver(b):
               return tuple(int(x) for x in b[len("cuda"):].split("."))
 
@@ -108,8 +100,7 @@ jobs:
 
           cuda = ".".join(str(p) for p in ver(key))
           major, minor = ver(key)[:2]
-          # The exact dep the runtime installs, local label included: same
-          # index, same file, so the ABI matches without building inside it.
+          # The exact dep the runtime installs; same index, same file.
           torch_pin = next(d for d in row["deps"].split()
                            if d.startswith("torch=="))
           torch = torch_pin.split("==", 1)[1]
@@ -118,7 +109,7 @@ jobs:
               "build — the binding would compile against another CUDA line")
 
           row.update({
-              # The devel image of the same line; the ABI lock is TORCH_PIN.
+              # ABI lock is TORCH_PIN.
               "base_image": f"nvcr.io/nvidia/cuda:{cuda}-devel-ubuntu24.04",
               "torch_pin": torch_pin,
               "te_core": f"transformer_engine_cu{major}",
@@ -140,8 +131,6 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # No Harbor login: both bases (nvcr devel, vendor index) are direct.
-
       - name: Build the wheel image
         working-directory: packaging/transformer-engine-nvidia
         env:
@@ -151,14 +140,12 @@ jobs:
           TE_CORE: ${{ matrix.te_core }}
           CUDNN_DEV_PKG: ${{ matrix.cudnn_dev_pkg }}
           TE_VERSION: ${{ inputs.te_version }}
-          # The vendor index carries the labelled torch; the mirror is primary,
-          # as in the runtime image (configs.yaml).
+          # Vendor index carries the labelled torch; mirror is primary.
           VENDOR_PYPI: ${{ matrix.flagos_pypi }}
           EXTRA_PYPI: ${{ matrix.extra_pypi }}
         run: |
           set -euo pipefail
-          # The gates and the ABI smoke run inside the build; a failure here
-          # means the wheel is broken and must not be published.
+          # Gates and ABI smoke run inside the build.
           docker build \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg TORCH_PIN="${TORCH_PIN}" \
@@ -171,7 +158,7 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection; the upload reads /wheels from the image.
+      # Host-side copy for inspection; upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/transformer-engine-nvidia
         run: |
@@ -194,17 +181,15 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
-          # Upload from inside the build image: the wheel and a python live
-          # there. The secret travels via `-e` so it lands in no process list
-          # or image layer.
+          # Wheel and python live in the build image; the secret travels via
+          # -e so it lands in no process list or image layer.
           echo ">>> uploading $(docker run --rm "$IMAGE" sh -c 'ls /wheels/*.whl' | tr '\n' ' ') to ${pypi_repo}"
           docker run --rm \
             -e NEXUS_TOKEN \
             -e pypi_repo="${pypi_repo}" \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # pkginfo >=1.11 reads the Metadata-Version 2.4 that setuptools
-              # >=77 stamps; older pkginfo aborts the upload.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               python3 -m pip install --quiet --break-system-packages \
                 --index-url "https://mirrors.cloud.tencent.com/pypi/simple" \
                 --upgrade twine pkginfo
@@ -222,12 +207,10 @@ jobs:
           PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
-          # Same derivation as the upload step's (its shell does not survive
-          # into this step).
           pypi_repo="${PYPI_REPO:-flagos-pypi-nvidia}"
           mkdir -p .wheel-info
-          # Record as `transformer_engine_torch`, not `transformer_engine`: the
-          # latter is the front-end and TE-FL's catalog name.
+          # Record as transformer_engine_torch: the bare name is the front-end
+          # and TE-FL's catalog name.
           for w in packaging/transformer-engine-nvidia/wheels/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "transformer_engine_torch" "" "${pypi_repo}" \
               "$(basename "$w")" >> .wheel-info/manifest.tsv
@@ -245,15 +228,12 @@ jobs:
         if: ${{ always() }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml; one committer per run keeps
+  # fan-out dispatches from racing on packaging/packages.yaml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped
+    # needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write
