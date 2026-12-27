@@ -14,17 +14,10 @@
 
 name: TransformerEngine-FL Release Wheel
 
-# Build the pure-Python TransformerEngine-FL dispatch-layer wheel
-# (TE_FL_SKIP_CUDA=1, py3-none-any) once and push the SAME wheel to every
-# vendor PyPI (NVIDIA included), the hosted index and the daily index — see
-# packaging/transformer-engine/.
-#
-# There is no cpp/native matrix (unlike flaggems-release): this wheel carries no
-# native code, so one build serves every backend of every vendor.
-#
-# Wiring the pin into each vendor's configs.yaml deps is a separate, per-vendor
-# step gated on FlagGems op coverage — it is NOT done here (see DESIGN.md
-# "What is NOT decided here").
+# Pure-Python TransformerEngine-FL dispatch-layer wheel (TE_FL_SKIP_CUDA=1,
+# py3-none-any): one build, pushed to every vendor PyPI + hosted + daily. No
+# cpp matrix (no native code). Pin wiring into configs.yaml is separate; see
+# DESIGN.md "What is NOT decided here".
 
 on:
   workflow_dispatch:
@@ -48,7 +41,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
+    # builders.txt gate.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,8 +50,7 @@ jobs:
   # ── pure-Python wheel, every vendor PyPI (NVIDIA included) ───────────
   python-wheel:
     needs: authorize
-    # Self-hosted runner for fast upload. The build itself is pure Python and
-    # runs anywhere.
+    # Self-hosted for fast upload; build is pure Python anyway.
     runs-on: [self-hosted, h100]
     env:
       TE_FL_REF: ${{ inputs.te_fl_ref }}
@@ -88,9 +80,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          # One line per lane the upload above reached. The lane set is asked of
-          # release_te_fl.py (every vendor in configs.yaml + hosted + daily),
-          # so the record and the upload cannot drift.
+          # Same lanes as release_te_fl.py uploads to; asked of the module so
+          # record and upload cannot drift.
           mapfile -t lanes < <(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
@@ -104,8 +95,6 @@ jobs:
           PY
           )
           echo ">>> publish lanes: ${lanes[*]}"
-          # Distribution name is the wheel's own stem; the version is in the
-          # filename. The record reads both off the file.
           for w in wheels/*.whl; do
             for lane in "${lanes[@]}"; do
               printf '%s\t%s\t%s\t%s\n' "$(basename "$w" | cut -d- -f1)" "" \
@@ -119,8 +108,7 @@ jobs:
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
 
-  # Records what the publish step above uploaded into packaging/packages.yaml;
-  # the job body is shared — see record-wheel-info.yml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: [python-wheel]
     if: ${{ always() && needs.python-wheel.result == 'success' && !cancelled() }}

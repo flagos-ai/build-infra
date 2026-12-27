@@ -12,11 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# CI backstop for the generated-output refresh mechanism: when a push changes a
-# status_matrix.*.yaml, an app changelog or an app page, re-render the
-# verification-matrix markdown and the app pages, and open a review-gated fix PR
-# (flagos-ci identity, auto/status-matrix-fix branch) if the committed output
-# drifted. Local guard: .githooks/pre-commit.
+# CI backstop: re-render generated output on push; open a review-gated fix PR
+# if the committed output drifted. Local guard: .githooks/pre-commit.
 
 name: Status Matrix Consistency
 
@@ -51,19 +48,15 @@ jobs:
             python3 -m pip install --user --break-system-packages pyyaml
 
       - name: Render verification matrix from YAML
-        # gh pr view resolves PR states fresh on every render; without a token
-        # the unauthenticated lookups all fail and every 状态 cell falls back
-        # to "—", which reads as drift and opens a fix PR that wipes real
-        # statuses. GH_TOKEN must be set on this step, not only on the fix-PR
-        # step below.
+        # Without a token every PR lookup fails; cells read "—" and a fix PR
+        # wipes real statuses. GH_TOKEN is needed here, not just below.
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/render_status_matrix.py
 
       - name: Render the app pages
-        # gen_data.py first: images.yaml is git-ignored, and render_app reads the
-        # status matrix's image_tag through it. --changelog-only last, because
-        # --app-only re-renders whole pages and drops the Changelog section.
+        # gen_data first (render_app reads image_tag through it); changelog
+        # last (--app-only drops the Changelog section).
         run: |
           python3 scripts/docs/gen_data.py
           python3 scripts/docs/gen_descriptions.py --app-only
@@ -75,10 +68,7 @@ jobs:
           if ! git diff --quiet -- 'packaging/*/docs/*-verification-matrix.md'; then
             echo "stale=true" >> "$GITHUB_OUTPUT"
           fi
-          # Porcelain, not diff, for the app output: a page or readme the
-          # sources call for but that was never committed is untracked, and
-          # `git diff` does not see it — which is exactly the drift worth
-          # catching here.
+          # Porcelain catches untracked pages git diff cannot see.
           if [ -n "$(git status --porcelain -- 'docs/content/*/application/*.md' 'app/*/*.md')" ]; then
             echo "stale=true" >> "$GITHUB_OUTPUT"
           fi

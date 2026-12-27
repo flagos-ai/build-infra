@@ -14,33 +14,11 @@
 
 name: Record Wheel Info
 
-# Shared by every wheel workflow: the publish steps above leave a manifest of
-# what they uploaded, this job turns it into the catalog row(s) and opens the
-# review-gated record PR. The publish steps deliberately do not edit
-# packaging/packages.yaml themselves — one committer per run is what keeps a
-# fan-out dispatch from racing on it.
-#
-# A caller keeps only what differs per workflow:
-#
-#   record-wheel-info:
-#     needs: build
-#     # The publish input is the caller's, and always() is what lets this job
-#     # run after a publish step that failed mid-way — the manifest the failed
-#     # step left is still the record of what did get uploaded.
-#     if: ${{ always() && inputs.upload && !cancelled() }}
-#     # The record commits and opens a PR as the run's token: contents: write
-#     # and pull-requests: write are granted here, and a called workflow can
-#     # only downgrade them, never elevate.
-#     permissions:
-#       contents: write
-#       pull-requests: write
-#     uses: ./.github/workflows/record-wheel-info.yml
-#     with:
-#       workflow: vllm   # → per-workflow branch auto/wheel-info-vllm
-#
-# needs:/if:/permissions: are the only job keywords a calling job may carry
-# (runs-on and steps are not among them), which is why the body and both gates
-# live here rather than at the call site.
+# Shared by every wheel workflow: turns the publish steps' manifest into the
+# catalog row(s) and opens the review-gated record PR. Publish steps never edit
+# packaging/packages.yaml — one committer per run keeps fan-out dispatches from
+# racing on it. Callers keep only needs:/if:/permissions: (the only job
+# keywords a calling job may carry); everything else lives here.
 on:
   workflow_call:
     inputs:
@@ -69,17 +47,14 @@ defaults:
 
 jobs:
   record:
-    # A matrix fan-out uploads one manifest per leg under the same file name,
-    # so they stay one per directory — with merge-multiple they would collide
-    # and all but one would be dropped.
+    # One manifest per leg; merge-multiple would drop all but one.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        # A run that uploaded nothing publishes no manifest, and that is not a
-        # failure of the record — the merge step below says so and skips.
+        # No manifest = nothing published, not a record failure.
         continue-on-error: true
         with:
           pattern: ${{ inputs.manifest_pattern }}

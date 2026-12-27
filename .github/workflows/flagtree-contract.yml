@@ -14,23 +14,11 @@
 
 name: FlagTree Upstream Contract
 
-# Every backend's prebuilt inputs are downloaded by FlagTree's own build hook and
-# we stage a copy of each in the backend's builder image. Staging that list by
-# hand went wrong twice, and the two failures looked unrelated:
-#
-#   * kunlunxin / sunrise went RED for three days with "The download failed,
-#     probably due to network problems!" -- upstream had moved a cache key, our
-#     staged copy no longer matched it, and FlagTree fell through to a download
-#     the runner's proxy cannot make. A version skew wearing a network error.
-#   * iluvatar / mthreads stayed GREEN while staging a tree upstream had already
-#     replaced. FlagTree resolves a cache entry by NAME and accepts any existing
-#     path as a hit, so the wheel kept being built against the older LLVM and
-#     nothing anywhere said so.
-#
-# scripts/check_flagtree_contract.py compares our staging list against upstream's
-# declarations. It runs each day ahead of the wheel build, so drift is visible the
-# same morning it lands upstream instead of after it breaks a build -- and on a PR
-# that touches the staging list, so a pin is compared before it is merged.
+# Compares our staged prebuilt inputs against FlagTree's declarations
+# (scripts/check_flagtree_contract.py). Two past failures motivated this:
+# kunlunxin/sunrise failed three days on a moved upstream cache key (version
+# skew wearing a network error); iluvatar/mthreads silently built against an
+# older LLVM because FlagTree accepts any existing cache path by name.
 
 on:
   schedule:
@@ -54,8 +42,7 @@ permissions:
 
 jobs:
   check:
-    # ubuntu-latest, not a build runner: the check reads two texts and compares
-    # them, and it is the only job here.
+    # Text comparison only; no build runner needed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -65,8 +52,7 @@ jobs:
           python3 -c "import yaml" 2>/dev/null || \
             python3 -m pip install --user --break-system-packages pyyaml
 
-      # --refresh: a cached copy would defeat the point, since the check exists
-      # to notice what upstream changed since yesterday.
+      # --refresh: a cached copy would defeat the check.
       - name: Check the staging list against upstream
         run: python3 scripts/check_flagtree_contract.py --refresh
 
