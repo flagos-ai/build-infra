@@ -79,7 +79,7 @@ else:
         m = re.match(r"^(\S+):\s*$", line)
         if m:
             if vals:
-                print(f"{key} {vals['repo']} {vals['default_ref']} {vals.get('scm','static')}")
+                print(f"{key} {vals['repo']} {vals['default_ref']} {'scm' if vals.get('scm') == 'true' else 'static'}")
             key, vals = m.group(1), {}
             continue
         km = re.match(r"^\s+(\S+):\s*(.*)$", line)
@@ -95,10 +95,10 @@ else:
                 for kv in inner.split(","):
                     kk, _, vv = kv.strip().partition(":")
                     vals[kk.strip()] = vv.strip()
-                print(f"{k} {vals['repo']} {vals['default_ref']} {vals.get('scm','static')}")
+                print(f"{k} {vals['repo']} {vals['default_ref']} {'scm' if vals.get('scm') == 'true' else 'static'}")
                 key = None  # let the next inline map match too (no not-key gate)
     if vals and key:
-        print(f"{key} {vals['repo']} {vals['default_ref']} {vals.get('scm','static')}")
+        print(f"{key} {vals['repo']} {vals['default_ref']} {'scm' if vals.get('scm') == 'true' else 'static'}")
 PYEOF
 )"
 
