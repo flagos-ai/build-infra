@@ -18,30 +18,11 @@ permissions:
   contents: read
   actions: read
 
-# Build .deb packages containing compiled code from a component repository's
-# own packaging definition, and publish them to the FlagOS apt repositories.
-# The native sibling of noarch-deb.yml.
-#
-# Why these are not in noarch-deb.yml, given the pipeline looks the same: what
-# it means to verify the package is different, and verification is the gate
-# publishing depends on. There, the question is whether the Python module tree
-# is complete -- a directory of .py files with no __init__.py installs cleanly
-# and is absent at runtime. Here, the module-tree assertion would fail outright
-# (these ship no Python tree) and would not ask the question that matters: does
-# the library load, and does what it links against resolve.
-#
-# The key is a package class, not a repository. FlagTensor builds
-# python3-flagtensor (Architecture: all) alongside its native packages, but
-# all of them come from one build that needs libtriton-jit, so it is here.
-#
-# FlagGems is the case that does not come here. Its C++ operators are built
-# per vendor across seven or eight backends, which is a matrix like
-# flagcx-deb.yml's rather than the single build per target this workflow
-# assumes -- so flaggems-deb.yml stays as the home for that line when those
-# operators are packaged, and this workflow does not try to absorb it.
-#
-# Dispatch-only: a .deb is a release artifact, nothing here is worth running on
-# a push.
+# Build native .deb packages from component repos and publish them to the
+# FlagOS apt repos. Verification asks whether the library loads and its links
+# resolve, unlike the noarch Python-tree check. Key is a package class, not a
+# repository; FlagGems' per-vendor matrix stays in flaggems-deb.yml. Dispatch
+# only; a .deb is a release artifact.
 
 on:
   workflow_dispatch:
@@ -115,14 +96,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the architecture here. The suite is a property of the target
-        # (see the table below) and the base image follows from it; what this
-        # dimension decides is the machine, because a .deb for arm64 has to be
-        # built on arm64. A target not valid for a row's architecture skips it
-        # rather than building something that was never shown to work there.
+        # Only the architecture; the suite is a property of the target, and a
+        # .deb for arm64 has to be built on arm64.
         arch: [amd64, arm64]
-    # GitHub-hosted arm64 runners. This repository is public, so they are free
-    # and need no addition to the self-hosted pool.
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     outputs:
       built_sha: ${{ steps.clone.outputs.sha }}
@@ -140,36 +116,17 @@ jobs:
           ARCHES: ${{ inputs.arches }}
         run: |
           set -euo pipefail
-          # Per target: repository, build script, the ref and version the
-          # release manifest pins it to, the suites the package is valid for,
-          # and the image to verify in.
-          #
-          # `suites` is per target and not a global default because a compiled
-          # package is not portable across releases the way an
-          # Architecture: all one is. libtriton-jit depends on libpython3.12,
-          # which Ubuntu 24.04 provides (as libpython3.12t64, which Provides:
-          # libpython3.12) and 22.04 does not carry at all -- publishing it
-          # into 22.04 would put a package there that cannot be installed.
-          # Verified both ways before this list was written.
+          # Per target: repo, build script, pinned ref/version, suites (a
+          # compiled package is release-specific: libtriton-jit needs
+          # libpython3.12, absent from 22.04), verify image, arches with build
+          # inputs, and where the upload runs (263 MB deb drops on hosted
+          # runners' Nexus link).
           outdir=debian-packages
-          # base: the build image, passed to the script as its argument.
-          # deps: FlagOS packages the build needs, fetched from the target's
-          # own apt repository into packaging/debian/local-deps/.
           base=''
-          # script_arg: one positional argument for the build script, for a
-          # repository whose script packages more than one thing. Empty for
-          # every target whose script takes none.
           script_arg=''
           deps=''
           ppa=''
-          # publish_runs_on: where the upload job runs. The hosted runners
-          # reach Nexus at tens of KB/s and the connection drops after about
-          # an hour, which a 263 MB FlagTree deb does not survive; the
-          # self-hosted runner already pushes FlagTree wheels there.
           publish_runs_on='["ubuntu-latest"]'
-          # arches: the architectures this target's build inputs exist for --
-          # not the architectures its source supports. An amd64-only entry is a
-          # statement about what is missing, named at the target.
           arches=amd64
           case "${TARGET}" in
             libtriton_jit)
@@ -179,12 +136,7 @@ jobs:
               ver=''
               suites=ubuntu24.04
               image=ubuntu:24.04
-              # amd64 only, and not because of the source: debian/control
-              # already says `Architecture: amd64 arm64` and every input of
-              # the build image exists for arm64 except the two wheels it
-              # installs -- flagos-pypi-nvidia publishes torch 2.10.0+cu128 and
-              # triton 3.6.0 for x86_64 alone, while upstream has both for
-              # aarch64. Add arm64 here once the index carries them.
+              # amd64 only: flagos-pypi-nvidia lacks arm64 torch/triton.
               ;;
             FlagTree)
               repo=FlagTree
@@ -198,28 +150,16 @@ jobs:
               image=ubuntu:24.04
               publish_runs_on='["self-hosted", "h100"]' ;;
             FlagTree-metax|FlagTree-amd|FlagTree-enflame|FlagTree-ppu|FlagTree-tileir|FlagTree-hcu|FlagTree-mthreads|FlagTree-tsingmicro|FlagTree-xpu)
-              # The other package class out of FlagTree: python3-flagtree-<vendor>
-              # assembled from the wheel the vendor's delivery workflow has
-              # already published to flagos-pypi-<vendor>, where the FlagTree
-              # target above compiles its own. The script takes the backend as
-              # its argument and reads everything vendor-specific from the
-              # repository's packaging/backends.conf; the suite is repeated
-              # here because this step runs before the clone and the suite
-              # decides which repository the package is published into.
-              # One target per vendor rather than one target with a backend
-              # dimension, like FlagTree-ascend in native-rpm.yml: the suites
-              # differ, and a dispatch publishes one package class.
+              # Built from the vendor's delivery wheel (script_arg = backend);
+              # one target per vendor, suites differ.
               repo=FlagTree
               script=packaging/debian/build-helpers/build-flagtree.sh
               script_arg=${TARGET#FlagTree-}
               outdir=dist/output
-              # The per-vendor rows landed with flagos-ai/FlagTree#1417 after
-              # the 0.7.0 tag, so no tag carries them yet; the version comes
-              # from the changelog on main until one does.
+              # No tag carries the per-vendor rows (FlagTree#1417); version
+              # comes from main's changelog.
               ref=main
               ver=''
-              # Each vendor's wheel is built against one Ubuntu's toolchain
-              # and Python, which is the one its row in backends.conf names.
               case "${script_arg}" in
                 hcu|mthreads|tsingmicro|xpu)
                   suites=ubuntu22.04
@@ -234,9 +174,7 @@ jobs:
               script=packaging/debian/build-helpers/build-flag-dnn.sh
               ref=v0.3.0
               ver=v0.3.0
-              # amd64 until libtriton-jit-nvidia is published for arm64: the
-              # build installs it from the apt repository below.
-              # Depends on libpython3.12 and libtriton-jit-nvidia, both 24.04-only.
+              # amd64 only: libtriton-jit-nvidia lacks arm64; deps are 24.04-only.
               base=nvidia/cuda:12.8.0-devel-ubuntu24.04
               deps='libtriton-jit-nvidia libtriton-jit-nvidia-dev'
               suites=ubuntu24.04
@@ -244,10 +182,8 @@ jobs:
             FlagTensor)
               repo=FlagTensor
               script=packaging/debian/build-helpers/build-flagtensor.sh
-              # amd64 for the same reason as FlagDNN.
-              # The deb build image bootstraps pip with get-pip.py, which the
-              # deadsnakes python3.12 now refuses under PEP 668; no ref builds
-              # until FlagTensor#29 is in a release.
+              # Same amd64 limit as FlagDNN. Blocked on FlagTensor#29: the
+              # build image's get-pip.py hits PEP 668 in deadsnakes 3.12.
               ref=v0.3.0
               ver=v0.3.0
               base=nvidia/cuda:12.8.0-devel-ubuntu24.04
@@ -268,15 +204,12 @@ jobs:
               repo=flagtree-cpu
               script=packaging/debian/build-helpers/build-flagtree-cpu.sh
               outdir=dist/output
-              # The CPU backend needs no vendor SDK and no accelerator, so it
-              # is the one native target that builds on both architectures from
-              # the distribution alone. It builds LLVM, which takes about two
-              # hours on a hosted arm64 runner.
+              # CPU backend: both arches, distribution alone; builds LLVM (~2 h
+              # on hosted arm64). Publishable packaging lands with
+              # flagtree-cpu#8.
               arches='amd64 arm64'
               ref=main
               ver=''
-              # Packaging lands with flagos-ai/flagtree-cpu#8; until then this
-              # target builds only from `pull/8`, which cannot be published.
               suites=ubuntu24.04
               image=ubuntu:24.04 ;;
             *)
@@ -304,8 +237,7 @@ jobs:
             echo "verify_image=${image}"
           } >> "$GITHUB_OUTPUT"
 
-          # An override may narrow the architecture list but never widen it --
-          # same rule as the suites above, for the same reason.
+          # An override narrows arches and suites, never widens them.
           for a in ${ARCHES:-}; do
             case " ${arches} " in
               *" ${a} "*) ;;
@@ -330,9 +262,7 @@ jobs:
             echo "::error::publish requires verify - an unverified package must not reach the repository"
             exit 1
           fi
-          # An override may narrow the target's suites but never widen them:
-          # the list above is where the package was shown to install, and a
-          # dispatch is not the place to decide it belongs somewhere else.
+          # The list above is where the package was shown to install.
           for suite in ${REQUESTED:-}; do
             case " ${VALID} " in
               *" ${suite} "*) ;;
@@ -417,9 +347,8 @@ jobs:
             *) echo "::error::no codename for '${SUITE}'"; exit 1 ;;
           esac
           base="${NEXUS_REPO_BASE}/flagos-apt-${SUITE}"
-          # This architecture's index: a compiled dependency exists per
-          # architecture, and binary-amd64 on an arm64 build would fetch a
-          # package dpkg then refuses to install.
+          # Per-arch index: binary-amd64 on arm64 would fetch an
+          # uninstallable package.
           curl -fsSL "${base}/dists/${codename}/main/binary-${ARCH}/Packages" -o Packages
           mkdir -p packaging/debian/local-deps
           for dep in ${DEPS}; do
@@ -487,8 +416,6 @@ jobs:
       fail-fast: false
       matrix:
         arch: [amd64, arm64]
-    # The package has to be installed on the architecture it was built for,
-    # so this job follows the build's runner choice.
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     steps:
       - name: Clean workspace artifacts

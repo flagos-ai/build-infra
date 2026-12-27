@@ -15,26 +15,9 @@
 name: Verify Driver
 run-name: Verify Driver · ${{ inputs.apps || 'all-apps' }} · ${{ inputs.backends || 'all-backends' }}
 
-# Verify orchestrator driver. One trigger advances every pending (⬜) cell one
-# round: plan -> verify (matrix, parallel) -> build (passed) + record (PR) ->
-# terminate (report remaining ⬜; NO automatic re-trigger). See
+# Verify orchestrator driver: one round per dispatch, then stops. Semantics,
+# pass criteria, and the no-self-trigger rule live in
 # docs/verify-orchestrator.md §4.1.
-#
-# Each cell is verified at its app's *primary* scenario (inference for vllm,
-# training for megatron_training) on every pending compiler column (F and T) —
-# the driver passes --compiler flagtree|triton so each installed compiler path
-# is exercised explicitly. A cell earns ✅ only by its verify
-# script running the workload end-to-end and exiting 0 (vllm: serve returns a
-# real completion; megatron_training: mock-data pretrain_gpt 5-iter exit 0) —
-# "install is inert + import succeeds" is NOT enough. megatron_rl cells are
-# marked ⛔ (upstream-blocked: MLF #116 + flash-attn wheel), so the collector
-# emits none of them.
-#
-# Triggered via workflow_dispatch only. Each run does exactly one round and then
-# terminates; re-running without a change is pointless (results land on the
-# auto/verify-results-* branch + draft PR, which never mutates main's ⬜ cells),
-# so the driver no longer self-triggers. A fresh round is dispatched manually, or
-# by the debug-loop after a fix lands on main.
 
 on:
   workflow_dispatch:

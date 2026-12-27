@@ -14,43 +14,24 @@
 
 name: FlagCX RPM Package
 
-# Build FlagCX .rpm packages and publish them to the FlagOS yum repositories.
+# Build FlagCX .rpm packages and publish them to the FlagOS yum repos.
 #
-# This drives the FlagCX repository's *own* rpm flow (packaging/rpm/), not the
-# deb line's overlay under packaging/flagcx/. The deb line exists because
-# FlagCX shipped packaging for two backends where build-infra can build images
-# for twenty, and it reaches that width by building on the Ubuntu base images
-# build-infra already has. An rpm has to be built on an RPM-family
-# distribution, and whether a vendor SDK installs on one is a fact about that
-# vendor, not about our tooling -- so rpm coverage is what FlagCX's own flow
-# supports, and it grows when a vendor makes it possible.
+# Uses the FlagCX repo's own rpm flow (packaging/rpm/), not the deb overlay.
+# Coverage is what that flow supports; a vendor SDK that won't install on an
+# RPM distro stays out until the vendor makes it possible.
 #
-# Six rows today, which are the combinations that have a repository to land
-# in:
+# Rows (repository in parentheses):
+#   nvidia  x openeuler2403  (openeuler24.03)
+#   nvidia  x fedora43       (fedora43)
+#   ascend  x openeuler2403  (openeuler24.03)
+#   tsm     x openeuler2403  (openeuler24.03)   # sdk: filestore, FlagCX#673
+#   sunrise x openeuler2403  (openeuler24.03)   # sdk: filestore
+#   du      x openeuler2403  (openeuler24.03)   # sdk: filestore; hygon builds
+#                                                 via du.mk -> libflagcx-du
 #
-#   nvidia  x openeuler2403  ->  flagos-yum-openeuler24.03
-#   nvidia  x fedora43       ->  flagos-yum-fedora43
-#   ascend  x openeuler2403  ->  flagos-yum-openeuler24.03
-#   tsm     x openeuler2403  ->  flagos-yum-openeuler24.03
-#   sunrise x openeuler2403  ->  flagos-yum-openeuler24.03
-#   du      x openeuler2403  ->  flagos-yum-openeuler24.03
+# Rocky8 rows from the upstream flow are absent: .el8 output, no el8 repo.
 #
-# The last three need no vendor base image at all: their SDKs install into
-# /opt or /usr/local from the file store without calling a package manager, so
-# the row builds in a plain openEuler image. That is what
-# `packaging/flagcx/backends.yaml` records as rpm.sdk: filestore, and why
-# these rows arrived without a vendor machine behind them. The packaging they
-# build reaches FlagCX through flagos-ai/FlagCX#673. A backend named
-# after its adaptor, not its vendor: hygon builds through du.mk, so the
-# package is libflagcx-du, as on the deb side.
-# Two combinations the upstream flow supports are deliberately absent: its
-# default nvidia x rocky8, and metax x rocky8. Both produce .el8 packages and
-# there is no el8 repository -- the yum side has fedora43, openeuler24.03 and
-# rhel9 (el9). Building them here would produce packages with nowhere to go,
-# so they wait on either an el8 repository or an el9 build from the vendor.
-#
-# Dispatch-only: an .rpm is a release artifact, nothing here is worth running
-# on a push.
+# Dispatch-only: release artifact.
 
 on:
   workflow_dispatch:
@@ -115,18 +96,11 @@ jobs:
             echo "::error::publish requires verify - an unverified package must not reach the repository"
             exit 1
           fi
-          # backend, the flow's RPM_DISTRO, the suite the result belongs in,
-          # the image to verify in, and the vendor repository that image needs.
-          # suite is not derived from distro: they are spelled differently
-          # (openeuler2403 vs openeuler24.03) and the mapping is what decides
-          # where a package lands.
-          #
-          # verify_repo is set only where the spec keeps the vendor SONAMEs in
-          # Requires. fedora43 filters NCCL alone, because NVIDIA publishes a
-          # Fedora repository providing libcuda and libcudart.
-          # runs_on puts ascend on a hosted arm64 runner: Ascend NPU hosts are
-          # aarch64, rpmbuild stamps the host CPU into the package, and both
-          # ascendai/cann and openeuler:24.03-lts publish linux/arm64 images.
+          # suite is spelled openeuler24.03 where the distro is openeuler2403;
+          # the mapping, not the name, decides where a package lands.
+          # verify_repo: only where the spec keeps vendor SONAMEs in Requires;
+          # fedora43 filters NCCL (NVIDIA publishes a Fedora libcuda repo).
+          # ascend runs on a hosted arm64 runner: rpmbuild stamps the host CPU.
           all='[
             {"name":"nvidia-openeuler2403","backend":"nvidia","distro":"openeuler2403",
              "suite":"openeuler24.03","verify_image":"openeuler/openeuler:24.03-lts",
@@ -161,7 +135,6 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
     steps:
-      # Only for scripts/clone-ref.sh; the FlagCX source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -218,9 +191,7 @@ jobs:
         run: |
           set -euo pipefail
           bash packaging/rpm/build-flagcx-rpm.sh "${{ matrix.backend }}"
-          # Every binary package: this flow emits a runtime and a -devel, and
-          # taking one would leave the other unpublished. Source rpms are build
-          # inputs, not something a user installs.
+          # Runtime and -devel must publish together.
           mapfile -t rpms < <(find . -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::the build produced no binary rpm"; exit 1; }
           mkdir -p out && cp "${rpms[@]}" out/
@@ -316,8 +287,7 @@ jobs:
               echo "  -> FAILED"
             fi
           done
-          # A partial success is worse than none: a -devel package can be
-          # installable while the runtime it requires is absent.
+          # A -devel without its runtime is worse than nothing.
           if [ "$uploaded" -ne "${#rpms[@]}" ]; then
             echo "::error::published ${uploaded} of ${#rpms[@]}"
             exit 1

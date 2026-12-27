@@ -763,21 +763,14 @@ jobs:
           echo "Publishing packages built from ${{ needs.build.outputs.built_sha }}"
           uploaded=0
           attempted=0
-          # Each artifact holds the packages of one suite and architecture
-          # and a SUITE file naming the suite (written by the build job).
           mapfile -t markers < <(find pkg -name SUITE | sort)
           [ "${#markers[@]}" -gt 0 ] || { echo "::error::no package directory under pkg/"; exit 1; }
-          # Empty means every suite this target was built for, not every
-          # suite there is: most targets have no image for some of them.
+          # Empty means every suite actually built.
           if [ -z "${SUITES:-}" ]; then
             SUITES=$(cat "${markers[@]}" | sort -u | tr '\n' ' ')
           fi
           for suite in ${SUITES}; do
-            # Each suite gets the rpm built for that distribution and no other:
-            # the Release field carries the distribution tag, and a native
-            # package links against that distribution's libraries. Every
-            # architecture of the suite goes into the same repository, which
-            # serves them all from one set of metadata.
+            # One repository per suite; it serves all architectures.
             rpms=()
             for m in "${markers[@]}"; do
               [ "$(cat "$m")" = "${suite}" ] || continue

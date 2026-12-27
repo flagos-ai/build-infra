@@ -17,23 +17,10 @@ name: Noarch Deb Package
 permissions:
   contents: read
 
-# Build an Architecture: all .deb from a component repository's own packaging
-# definition, and publish it to the FlagOS apt repositories.
-#
-# One workflow for every pure-Python component rather than one file each: they
-# differ only in the repository and the build script's name, and three copies
-# of this logic would drift apart within a release cycle. The per-component
-# facts live in the COMPONENTS table below, which is the only place to edit
-# when a fourth is added.
-#
-# Why the build lives here rather than in each component repository: the
-# packaging definition is upstream's and stays upstream, which is where
-# distribution maintainers expect to find it. What lives here is the *release
-# path* -- clone, build, verify, publish -- so that producing packages does not
-# depend on plumbing changes landing in every component repository.
-#
-# Dispatch-only: a .deb is a release artifact, nothing here is worth running on
-# a push.
+# Build one pure-Python component's .deb from its own packaging definition
+# and publish it to the FlagOS apt repos. One workflow for all of them; the
+# per-component facts live in the COMPONENTS table. Packaging stays upstream;
+# only the release path lives here. Dispatch-only: release artifact.
 
 on:
   workflow_dispatch:
@@ -79,8 +66,7 @@ on:
 
 env:
   NEXUS_REPO_BASE: https://resource.flagos.net/repository
-  # Suites the verify matrix below actually covers. Publishing outside it would
-  # ship a package nobody installed on that distribution.
+  # Publishing outside the verified suites would ship untested packages.
   VERIFIED_SUITES: ubuntu22.04 ubuntu24.04
 
 jobs:
@@ -153,7 +139,6 @@ jobs:
           done
           echo "Publish targets are all covered by verification: ${SUITES}"
 
-      # Only for scripts/clone-ref.sh; the component source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -177,9 +162,7 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"
-          # Whether this ref is a tag decides whether a version may be derived
-          # from it. Branch names are version-shaped too (0.3.0-rc2 is a
-          # branch), and a branch head moves, so its name is not a version.
+          # A branch head moves, so only a tag yields a reproducible version.
           tag_sha=$(git rev-parse -q --verify "refs/tags/${REF}^{commit}" || true)
           if [ -n "$tag_sha" ] && [ "$tag_sha" = "$sha" ]; then
             echo "is_tag=true" >> "$GITHUB_OUTPUT"
@@ -187,8 +170,7 @@ jobs:
             echo "is_tag=false" >> "$GITHUB_OUTPUT"
             echo "::warning::${REF} is a branch, not a tag - this build is not reproducible by ref name alone"
           fi
-          # A branch head is not reproducible by name, so record the commit it
-          # resolved to. This line is what makes a branch build auditable.
+          # Branch builds are auditable via the resolved commit.
           echo "Built ${REF} = ${sha}"
           test -f "${{ steps.cfg.outputs.script }}" \
             || { echo "::error::ref '${REF}' has no Debian packaging definition"; exit 1; }
@@ -235,9 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The package is arch-independent, but its dependencies are resolved
-        # per suite -- 22.04 is the one that still ships the older Python
-        # library versions.
+        # Dependency resolution differs per suite (22.04 ships older libs).
         image: [ubuntu:22.04, ubuntu:24.04]
     steps:
       - name: Download the .deb
@@ -252,19 +232,14 @@ jobs:
           docker run --rm -v "$PWD/pkg:/pkg:ro" ${{ matrix.image }} bash -c '
             set -e
             apt-get update -qq
-            # Installing the file itself is the test: apt has to satisfy the
-            # package'"'"'s own Depends from the distribution alone.
+            # apt must satisfy the package's Depends from the distro alone.
             apt-get install -y -qq /pkg/*.deb
             pkg=$(dpkg-deb -f /pkg/*.deb Package)
-            # Ask dpkg which directories the package actually shipped rather
-            # than guessing the module name from the package name -- they do
-            # not match for every component.
+            # Package name does not always match the module name; ask dpkg.
             dirs=$(dpkg -L "$pkg" | grep "^/usr/lib/python3/dist-packages/" \
                    | grep -vE "\.(egg|dist)-info" | cut -d/ -f1-6 | sort -u)
             test -n "$dirs" || { echo "installed but shipped no Python module"; exit 1; }
-            # A directory of .py files without __init__.py is dropped silently
-            # by find_packages, so the module is absent at runtime while the
-            # install looks clean. Check the whole tree, not a sample.
+            # find_packages drops dirs without __init__.py; check the whole tree.
             missing=""
             for d in $dirs; do
               [ -d "$d" ] || continue
@@ -316,14 +291,13 @@ jobs:
               echo "  -> FAILED"
             fi
           done
-          # A 2xx only says the upload was accepted; zero successes means the
-          # token or the repository is misconfigured, and silence would hide it.
+          # A 2xx only says the upload was accepted; silence would hide a
+          # token or repository misconfiguration.
           if [ "$uploaded" -eq 0 ]; then
             echo "::error::no suite accepted the upload"
             exit 1
           fi
-          # A partial success is still a failure to report: the package is in
-          # some suites and not others, which is worse than being in none.
+          # Partial publish (some suites, not others) is still a failure.
           if [ "$uploaded" -ne "$attempted" ]; then
             echo "::error::published into ${uploaded} of ${attempted} suite(s)"
             exit 1

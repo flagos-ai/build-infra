@@ -14,11 +14,9 @@
 
 name: TransformerEngine AMD Wheel
 
-# amd-native TransformerEngine wheel from the ROCm fork. No prebuilt TE
-# carries gfx1100 kernels; the sources checked and the artifact's limits
-# (no FP8; consumers must set NVTE_GEMM_BACKEND=TRITON) are in
-# docs/vendors/amd.md. The Containerfile's gates fail `docker build`, so a
-# broken wheel never reaches the extract/upload steps.
+# amd-native TransformerEngine wheel from the ROCm fork (no prebuilt TE has
+# gfx1100 kernels; limits in docs/vendors/amd.md). The Containerfile's gates
+# fail `docker build`, so a broken wheel never reaches upload.
 
 on:
   workflow_dispatch:
@@ -52,17 +50,13 @@ defaults:
   run:
     shell: bash
 
-# Deny everything by default; the jobs that need more ask for it
-# themselves (record-wheel-info declares contents: write).
+# Jobs that need more declare it themselves.
 permissions:
   contents: read
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -101,8 +95,7 @@ jobs:
           BUILDER_IMAGE: ${{ inputs.builder_image }}
         run: |
           set -euo pipefail
-          # BASE_IMAGE is only for rebuilding the builder from a different
-          # runtime image; the published stage is used as-is otherwise.
+          # BASE_IMAGE only rebuilds the builder from another runtime image.
           builder="${BUILDER_IMAGE}"
           if [ -z "${builder}" ]; then
             host=$(python3 -c "import yaml;print(yaml.safe_load(open('../../.github/build-config.yml'))['registry']['host'])")
@@ -118,7 +111,7 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection; the upload reads /wheels from the image.
+      # Host-side copy for inspection; upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/transformer-engine-amd
         run: |
@@ -142,17 +135,15 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-amd}"
-          # upload from inside the image (it carries the wheel and twine); the
-          # secret is passed by env so it lands in no process list or layer.
+          # Wheel and twine live in the image; the secret travels via env so
+          # it lands in no process list or layer.
           echo ">>> uploading $(docker run --rm "$IMAGE" sh -c 'ls /wheels/*.whl' | tr '\n' ' ') to ${pypi_repo}"
           docker run --rm \
             -e NEXUS_TOKEN \
             -e pypi_repo="${pypi_repo}" \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # pkginfo >=1.11 reads the Metadata-Version 2.4 that
-              # setuptools >=77 stamps; older pkginfo aborts the upload
-              # with "Metadata is missing required fields: Name, Version".
+              # Older pkginfo aborts on Metadata-Version 2.4.
               python3 -m pip install --quiet \
                 --index-url "https://mirrors.aliyun.com/pypi/simple" \
                 --upgrade twine pkginfo
@@ -168,14 +159,11 @@ jobs:
         if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
-          # Same derivation as the upload step's (its shell does not survive
-          # into this step).
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-amd}"
           mkdir -p .wheel-info
-          # The first field is the catalog package name, not this line's. The
-          # wheel is `transformer_engine`; naming it after the workflow creates
-          # a second, undescribed catalog entry for the same distribution.
+          # Catalog name, not the workflow's: transformer_engine is one
+          # distribution.
           for w in packaging/transformer-engine-amd/wheels/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "transformer_engine" "" "${pypi_repo}" \
               "$(basename "$w")" >> .wheel-info/manifest.tsv
@@ -193,15 +181,12 @@ jobs:
         if: ${{ always() }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared --
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml; one committer per run keeps
+  # fan-out dispatches from racing on packaging/packages.yaml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped
+    # needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write
