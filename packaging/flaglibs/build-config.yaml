@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Facts only, no logic (agent-protocol layer 2): the six pure-Python operator
+# Facts only, no logic (agent-protocol layer 2): the twelve pure-Python operator
 # libraries published by this line. The version each wheel carries is a pure
 # function of the ref it is built from — default_ref is the RELEASE TAG (the
 # rc2-branch head; see docs/decisions.md).
@@ -20,10 +20,15 @@
 # scm: true -> setuptools_scm (git tags, needs full clone + tags)
 # scm: false -> static version in pyproject/setup.py (shallow tag clone enough)
 
-flag_attn:      {repo: FlagAttention,  default_ref: v0.4.0,  scm: true}
-flagsparse:     {repo: FlagSparse,     default_ref: v0.3.0,  scm: false}
-flag_blas:      {repo: FlagBLAS,       default_ref: v0.3.0,  scm: false}
-flag_audio:     {repo: FlagAudio,      default_ref: v0.3.0,  scm: false}
-flagfft-codegen: {repo: FlagFFT,        default_ref: v0.2.0,  scm: false}
-flaggems_vllm:  {repo: FlagGems-vllm,  default_ref: v0.2.0,  scm: false}
-flaggems_sglang: {repo: FlagGems-sglang, default_ref: v0.1.0, scm: false}
+flag_attn:      {repo: FlagAttention,  default_ref: v0.5.0rc1,  scm: true}
+flagsparse:     {repo: FlagSparse,     default_ref: v0.4.0rc1,  scm: false}
+flag_blas:      {repo: FlagBLAS,       default_ref: v0.4.0rc1,  scm: false}
+flag_audio:     {repo: FlagAudio,      default_ref: v0.4.0rc1,  scm: false}
+flagfft-codegen: {repo: FlagFFT,        default_ref: v0.3.0rc1,  scm: false}
+flaggems_vllm:  {repo: FlagGems-vllm,  default_ref: v0.3.0rc1,  scm: false}
+flaggems_sglang: {repo: FlagGems-sglang, default_ref: v0.2.0rc1, scm: false}
+flagtrain:      {repo: FlagTrain,      default_ref: v0.1.0rc1, scm: true}
+flagdnn:        {repo: FlagDNN,        default_ref: v0.4.0rc1, scm: false}
+flagrand:       {repo: FlagRAND,       default_ref: v0.1.0rc1, scm: false}
+flagtensor:     {repo: FlagTensor,     default_ref: v0.4.0rc1, scm: false}
+flagcv:         {repo: FlagCV,         default_ref: v0.2.0rc1, scm: false}
