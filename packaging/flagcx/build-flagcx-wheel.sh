@@ -41,16 +41,10 @@
 #                   bitcode is a fact of the ref, decided at dispatch, not of
 #                   the row.
 #
-# Why this is a script and not a workflow step: the same recipe has to run on a
-# runner and on a developer's machine, and the only difference is whether there
-# is a registry in front of docker.
-#
-# --ref is not defaulted to a branch, as on the deb line, and the reason is
-# stronger here: the ref *is* the version. A branch moves, the wheel's name
-# moves with it, and the index cannot then tell the two artifacts apart — so a
-# build from a branch says so on stderr. It warns rather than refuses because
-# publishing untagged commits is what this channel is for; the local part still
-# names the commit that was built.
+# Why a script, not a workflow step: the same recipe runs on a runner and a
+# developer's machine. --ref is not defaulted to a branch: the ref *is* the
+# version, and the index cannot tell two artifacts apart when the name moves.
+# It warns, not refuses, because publishing untagged commits is what this channel is for.
 
 set -euo pipefail
 
@@ -84,9 +78,7 @@ while [[ $# -gt 0 ]]; do
         --out)      OPT_OUT="${2:?--out needs a directory}"; shift 2 ;;
         --expect-version)
                     WHEEL_EXPECT_VERSION="${2:?--expect-version needs a value}"; shift 2 ;;
-        # Takes the rest of the command line: the pin is derived from the wheel
-        # alone, so nothing else needs to be parsed after it — and the upload
-        # step runs on a host with no checkout, no docker and no --ref.
+        # Takes the rest of the command line: the pin is derived from the wheel alone.
         --print-pin) PRINT_PIN=1; shift; PIN_WHEELS+=("$@"); break ;;
         --no-cache) NO_CACHE=1; shift ;;
         --no-bitcode) NO_BITCODE=1; shift ;;
@@ -95,11 +87,9 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# The version assertions, in the one language every host that runs this has:
-# `packaging` is installed only inside the runtime image, and the hygon runner's
-# /usr/bin/python3 has no pip at all (measured: run 31795636072), so the grammar
-# is spelled out here rather than imported. Two callers, one parser: the pin the
-# upload step publishes, and the assertion over what was just built.
+# The version assertions in the one language every host that runs this has:
+# the hygon runner's /usr/bin/python3 has no pip at all, so the grammar is
+# spelled out here rather than imported.
 wheels_py() {
     python3 - "$@" <<'PY'
 import os
@@ -107,11 +97,7 @@ import re
 import sys
 import zipfile
 
-# A wheel's name is its whole identity in this pipeline: the pin names a version
-# and the index names a file, and nothing else joins the two. setuptools writes
-# the name from `packaging`'s canonical form, so the public part is always
-# [epoch!]release[(a|b|rc)N][.postN][.devN] and the local part is dot-separated
-# lowercase alphanumerics.
+# setuptools writes the name from `packaging`'s canonical form.
 NAME_RE = re.compile(
     r"^flagcx-(?P<version>[^-]+)-(?P<pyver>[^-]+)-(?P<abi>[^-]+)-(?P<plat>[^-]+)\.whl$"
 )
@@ -119,11 +105,8 @@ PUBLIC_RE = re.compile(
     r"^(?:\d+!)?\d+(?:\.\d+)*(?:(?:a|b|rc)\d+)?(?:\.post\d+)?(?:\.dev\d+)?$"
 )
 
-# amd64 -> linux_x86_64, and not manylinux: setuptools tags the platform it was
-# built on. Nothing else in the artifact states its architecture, and a wheel
-# from the wrong runner installs without complaint and fails at `import _C` with
-# an invalid ELF header. The .deb line gets this for free, because apt refuses a
-# wrong Architecture:.
+# setuptools tags the platform it was built on; a wheel from the wrong runner
+# installs without complaint and fails at `import _C`.
 PLATFORM_TAG = {"amd64": "linux_x86_64", "arm64": "linux_aarch64"}
 
 
@@ -144,9 +127,8 @@ def carries_label(name, label):
     """True if this wheel's local part belongs to that row's label.
 
     The label is only the head of the local part: version_scheme appends the
-    clone's own date and node after it (`+dtk2604.20260915.g08ab373`), so plain
-    equality would hold only for a build sitting exactly on a tag. The dot is
-    what keeps neighbouring labels apart — `dtk26040` is not `dtk2604`.
+    clone's own date and node after it (`+dtk2604.20260915.g08ab373`). The dot
+    keeps neighbouring labels apart.
     """
     local = local_of(name)
     return local is not None and (local == label or local.startswith(label + "."))
@@ -352,8 +334,7 @@ if (( LIST )); then
     exec python3 "$HERE/flagcx-config.py" --list --channel wheel
 fi
 if (( BUILD_ALL )); then
-    # Rows without a wheel: block are excluded on purpose: absent means nobody
-    # has asked to publish this backend, and --all is what CI runs.
+    # Rows without a wheel: block excluded on purpose; --all is what CI runs.
     while read -r state key _rest; do
         [[ "$state" == ready ]] && BACKENDS+=("$key")
     done <<< "$(python3 "$HERE/flagcx-config.py" --list --channel wheel)"
@@ -363,9 +344,7 @@ if [[ ${#BACKENDS[@]} -eq 0 ]]; then
     exit 2
 fi
 
-# Drift between backends.yaml and the runtime matrix is cheaper to catch here
-# than three layers down in setuptools_scm, where a stale row does not fail but
-# produces a wheel whose version names the wrong environment.
+# Drift is cheaper to catch here than three layers down in setuptools_scm.
 python3 "$HERE/flagcx-config.py" --check --channel wheel >/dev/null
 
 resolve_ref() {
@@ -398,12 +377,8 @@ for key in "${BACKENDS[@]}"; do
     # other's artifact.
     (
         set -a
-        # Captured first, then eval'd, rather than `eval "$(python3 ...)"`: a
-        # command substitution inside eval fails invisibly to `set -e`, and the
-        # build would then proceed with every WHEEL_* empty. eval and not
-        # `. <(...)`, which is bash-4 and sources nothing at all on bash 3.2;
-        # flagcx-config.py shell-quotes every value, so there is nothing here for
-        # eval to reinterpret.
+        # Captured first, then eval'd: a command substitution inside eval
+        # fails invisibly to `set -e`. flagcx-config.py shell-quotes every value.
         INPUTS="$(python3 "$HERE/flagcx-config.py" --build-inputs "$key" --channel wheel)"
         eval "$INPUTS"
         set +a
@@ -416,32 +391,16 @@ for key in "${BACKENDS[@]}"; do
         tag="flagcx-wheel:$key"
         echo ">>> $key: $WHEEL_NAME ($WHEEL_ARCH, $WHEEL_PYTHON_TAG) from $FLAGCX_REF"
 
-        # The wheel builds in $WHEEL_BUILDER_IMAGE — the row's builder image where
-        # it publishes one, its runtime image otherwise. The builder is
-        # self-contained (ubuntu:22.04) rather than layered on the runtime, so
-        # there is no base-digest staleness to check against the runtime's
-        # moving flat tag: the builder records no runtime it was built on, and
-        # the floor it guarantees (glibc 2.35) is what the wheel's own .so gate
-        # in wheel-build-in-container.sh asserts against, at the artifact rather
-        # than at an image digest.
+        # Builder is self-contained (ubuntu:22.04); no base-digest staleness to
+        # check against the runtime's moving flat tag.
         docker image inspect "$WHEEL_BUILDER_IMAGE" >/dev/null 2>&1 \
             || docker pull "$WHEEL_BUILDER_IMAGE" >&2
 
         cache_arg=(); (( NO_CACHE )) && cache_arg=(--no-cache)
 
-        # The runner's proxy is not forwarded into builds, and the aarch64 nodes
-        # have no direct egress at all — without this the clone cannot reach
-        # github.com. Same relay as scripts/build_runtime.py, emitted lowercase
-        # because that is the casing git reads and the one the runners export.
-        #
-        # no_proxy rides along verbatim: which hosts must not be proxied is a
-        # fact about the node's network, and the Containerfile no longer carries
-        # a second opinion that can silently win.
-        #
-        # A bare --build-arg NAME takes its value from this script's environment
-        # and never from the command line: the node's process table is readable
-        # by every user on it, and NAME=value there puts the credential in it.
-        # The uppercase twin is folded into the lowercase name to make that work.
+        # Proxy relay, as scripts/build_runtime.py does it; a bare
+        # --build-arg NAME reads the env, not the command line, so the
+        # credential stays off the node's process table.
         proxy_arg=()
         for pair in http_proxy:HTTP_PROXY https_proxy:HTTPS_PROXY no_proxy:NO_PROXY; do
             lower="${pair%%:*}"; upper="${pair##*:}"
@@ -453,19 +412,9 @@ for key in "${BACKENDS[@]}"; do
             fi
         done
 
-        # --network host: the build's only network use is the clone, and the
-        # default bridge on the runners intermittently cannot open a TCP
-        # connection to github.com while the host can (measured on metax124:
-        # 1 of 2 bridge clones failed at connect after 130s, 2 of 2 host clones
-        # succeeded in 12s). Isolation buys nothing here and costs the rebuild.
-        #
-        # BASE_IMAGE is the row's `builder_image` — where the wheel is compiled,
-        # and the runtime image itself on a row that publishes no builder — so
-        # the container always has /flagos, either way.
-        #
-        # A failing step makes BuildKit echo the resolved RUN command, so the
-        # relayed proxy's userinfo would land in whatever captures this stdout.
-        # Redacted in the pipe; pipefail still carries docker's own status.
+        # --network host: the bridge on runners intermittently cannot open a TCP
+        # connection to github.com while the host can. BuildKit echoes the RUN
+        # command on failure, so the relayed userinfo is redacted in the pipe.
         docker build \
             "${cache_arg[@]}" \
             "${proxy_arg[@]}" \
@@ -481,18 +430,10 @@ for key in "${BACKENDS[@]}"; do
             "$REPO_ROOT" 2>&1 \
             | awk '{gsub(/:\/\/[^@\/ ]+:[^@\/ ]+@/, "://[redacted]@"); print; fflush()}'
 
-        # Then the build itself, in a container from that image — not a RUN in it,
-        # because `docker build` gives its steps no devices and the wheel build
-        # needs one: setup.py imports torch through _build_config.py, and torch's
-        # vendor bridge aborts at import when no device is visible (sunrise's
-        # torch_ptpu, tsingmicro's torch_txda). The flags are the row's, from the
-        # same build-config.yml table verify-flagcx-wheel.sh verifies in, so the
-        # build and the verification see the same device.
-        #
-        # /output is a bind mount rather than a `docker create` + `docker cp`
-        # source: the artifacts are the host's the moment they are written, and
-        # the wheel is read back from here with commit.txt/scm-describe.txt beside
-        # it, which is what the Containerfile no longer writes into the image.
+        # Build in a container from that image (not a RUN in it — build steps get
+        # no devices, and the vendor bridges abort at import without one).
+        # /output is a bind mount: the artifacts are the host's the moment they
+        # are written.
         RUN_FLAGS="$(python3 "$HERE/flagcx-config.py" --run-flags "$key")"
 
         build_container="flagcx-wheel-build-$key"
@@ -513,19 +454,16 @@ for key in "${BACKENDS[@]}"; do
 
         rc=0
         docker exec "$build_container" bash /wheel-build.sh || rc=$?
-        # Removed either way. It is started with the row's device flags, and a
-        # container left behind holds those devices: the next build on that node
-        # would see a device that is present and busy. The exec's own output is
-        # already in this log, so a failure loses nothing by it going.
+        # Removed either way: a container left behind holds those devices, and
+        # the next build on that node would see a device that is present and busy.
         docker rm -f "$build_container" >/dev/null 2>&1 || true
         if (( rc != 0 )); then
             echo "$key: the wheel build failed (rc=$rc)" >&2
             exit "$rc"
         fi
 
-        # The assertion runs against the copy that landed here, not against a
-        # name the container reported about itself: this is the artifact the
-        # upload step would publish, so it is the one worth checking.
+        # Assertion runs against the copy that landed here, not a name the
+        # container reported about itself.
         WHEEL_VERSION="$(wheels_py assert "$OPT_OUT")"
         echo ">>> published pin: flagcx==$WHEEL_VERSION"
     )

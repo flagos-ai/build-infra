@@ -31,13 +31,9 @@
 #   --out DIR       where the .deb files land (default ./dist)
 #   --no-cache      pass --no-cache to docker build
 #
-# Why this is a script and not a workflow step: the same recipe has to run on a
-# runner and on a developer's machine, and the only difference is whether there
-# is a registry in front of docker.
-#
-# --ref is deliberately not defaulted to a branch. A .deb is a release artifact,
-# so a build from a moving branch is a mistake worth a warning: --src derives
-# the tag HEAD sits on, and the fallback to a branch says so on stderr.
+# Why a script, not a workflow step: the same recipe runs on a runner and a
+# developer's machine. --ref is not defaulted to a branch: a .deb is a release
+# artifact, so a build from a moving branch warns on stderr.
 
 set -euo pipefail
 
@@ -75,8 +71,7 @@ if (( LIST )); then
     exec python3 "$HERE/flagcx-config.py" --list
 fi
 if (( BUILD_ALL )); then
-    # Probe-pending backends are excluded on purpose: they are excluded because
-    # nobody has confirmed their SDK paths yet, and --all is what CI runs.
+    # Probe-pending backends excluded on purpose; --all is what CI runs.
     while read -r state key _rest; do
         [[ "$state" == ready ]] && BACKENDS+=("$key")
     done <<< "$(python3 "$HERE/flagcx-config.py" --list)"
@@ -86,8 +81,7 @@ if [[ ${#BACKENDS[@]} -eq 0 ]]; then
     exit 2
 fi
 
-# Drift between backends.yaml and the runtime matrix is cheaper to catch here
-# than three layers down in dpkg-buildpackage.
+# Drift is cheaper to catch here than three layers down in dpkg-buildpackage.
 python3 "$HERE/flagcx-config.py" --check >/dev/null
 
 resolve_ref() {
@@ -114,18 +108,11 @@ mkdir -p "$OPT_OUT"
 OPT_OUT="$(cd "$OPT_OUT" && pwd)"
 
 for key in "${BACKENDS[@]}"; do
-    # The join is done here, on the host, and debian/control is written into the
-    # host debian/ dir, which the Containerfile's overlay copy carries in. It is
-    # one file, so backends are built one at a time — a parallel build would hand
-    # two containers the same tree.
+    # One debian/control is rendered per backend on the host, so one at a time.
     (
         set -a
-        # Captured first, then eval'd, rather than `eval "$(python3 ...)"`: a
-        # command substitution inside eval fails invisibly to `set -e`, and the
-        # build would then proceed with every DEB_* empty. eval and not
-        # `. <(...)`, which is bash-4 and sources nothing at all on bash 3.2;
-        # flagcx-config.py shell-quotes every value, so there is nothing here for
-        # eval to reinterpret.
+        # Captured first, then eval'd: a command substitution inside eval
+        # fails invisibly to `set -e`. flagcx-config.py shell-quotes every value.
         INPUTS="$(python3 "$HERE/flagcx-config.py" --build-inputs "$key")"
         eval "$INPUTS"
         set +a
@@ -137,20 +124,9 @@ for key in "${BACKENDS[@]}"; do
 
         cache_arg=(); (( NO_CACHE )) && cache_arg=(--no-cache)
 
-        # The runner's proxy is not forwarded into builds, and the aarch64 nodes
-        # have no direct egress at all — without this the toolchain apt layer
-        # cannot reach the archive. Same relay as scripts/build_runtime.py,
-        # emitted lowercase because that is the casing apt reads and the one the
-        # runners export.
-        #
-        # no_proxy rides along verbatim: which hosts must not be proxied is a
-        # fact about the node's network, and the Containerfile no longer carries
-        # a second opinion that can silently win.
-        #
-        # A bare --build-arg NAME takes its value from this script's environment
-        # and never from the command line: the node's process table is readable
-        # by every user on it, and NAME=value there puts the credential in it.
-        # The uppercase twin is folded into the lowercase name to make that work.
+        # Proxy relay, as scripts/build_runtime.py does it; a bare
+        # --build-arg NAME reads the env, not the command line, so the
+        # credential stays off the node's process table.
         proxy_arg=()
         for pair in http_proxy:HTTP_PROXY https_proxy:HTTPS_PROXY no_proxy:NO_PROXY; do
             lower="${pair%%:*}"; upper="${pair##*:}"
@@ -162,15 +138,9 @@ for key in "${BACKENDS[@]}"; do
             fi
         done
 
-        # --network host: the build's only network use is the clone, and the
-        # default bridge on the runners intermittently cannot open a TCP
-        # connection to github.com while the host can (measured on metax124:
-        # 1 of 2 bridge clones failed at connect after 130s, 2 of 2 host clones
-        # succeeded in 12s). Isolation buys nothing here and costs the rebuild.
-        #
-        # A failing step makes BuildKit echo the resolved RUN command, so the
-        # relayed proxy's userinfo would land in whatever captures this stdout.
-        # Redacted in the pipe; pipefail still carries docker's own status.
+        # --network host: the bridge on runners intermittently cannot open a TCP
+        # connection to github.com while the host can. BuildKit echoes the RUN
+        # command on failure, so the relayed userinfo is redacted in the pipe.
         docker build \
             "${cache_arg[@]}" \
             "${proxy_arg[@]}" \
@@ -190,8 +160,8 @@ for key in "${BACKENDS[@]}"; do
             "$REPO_ROOT" 2>&1 \
             | awk '{gsub(/:\/\/[^@\/ ]+:[^@\/ ]+@/, "://[redacted]@"); print; fflush()}'
 
-        # Same extraction idiom as packaging/flagtree and packaging/megatron:
-        # a single-stage build, so the artifacts are read out of the image.
+        # Single-stage build: artifacts read out of the image (same idiom as
+        # packaging/flagtree and packaging/megatron).
         cid="$(docker create "$tag")"
         docker cp "$cid:/output/." "$OPT_OUT/" && docker rm "$cid"
     )

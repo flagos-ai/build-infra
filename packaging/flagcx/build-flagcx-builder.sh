@@ -28,32 +28,18 @@
 #   --push          push each image to the registry its ref names
 #   --no-cache      pass --no-cache to docker build
 #
-# Why this is a script and not a workflow step: the same recipe has to run on a
-# runner and on a developer's machine, and the only difference is whether the
-# registry in front of docker is reachable.
-#
-# There is no --ref, unlike the deb and wheel lines: no FlagCX source goes into
-# this image. It carries the toolchain the row's runtime image lacks, and the
+# No --ref, unlike the deb and wheel lines: no FlagCX source goes into this
+# image. It carries the toolchain the row's runtime image lacks, and the
 # verification is what clones a ref and compiles into it.
 #
-# The image is tagged with its published ref rather than a local name that a
-# second step renames, which is what scripts/build_runtime.py does too: the ref
-# is derived in flagcx-config.py (builder_image) from the row and the registry, so
-# the build and the verification arrive at the same string without either
-# owning a spelling of it.
+# The image is tagged with its published ref, derived in flagcx-config.py
+# (builder_image), so build and verify arrive at the same string without
+# either owning a spelling of it.
 #
-# LLVM_VERSION/LLVM_SHA256 are the one pin this line cannot do without, and they
-# are constants here rather than build args with no owner: LLVM 22 is the floor
-# for CUDA 13 device bitcode (see Containerfile.builder-nvidia), so moving it is a
-# decision rather than a parameter, and both NVIDIA rows take the same one.
-# Overridable from the environment for the day the pin moves.
-#
-# The tarball is REBUILT ON UBUNTU 22.04 (the "-2204" suffix) so the compiler
-# itself links nothing past glibc 2.34: the previous tarball was 24.04-built and
-# linked GLIBC_2.38, which aborts on the 22.04 image the builder now IS. Same
-# clang 22.0.0git f6ded0be snapshot, same five binaries and resource dir, only
-# the host that built it changed — so a 22.04-clean builder needed no flagtree
-# change, only a new tarball.
+# LLVM 22 is the floor for CUDA 13 device bitcode (see Containerfile.builder-nvidia);
+# the tarball is rebuilt on 22.04 so the compiler itself links nothing past
+# glibc 2.34 — the previous tarball was 24.04-built and linked GLIBC_2.38, which
+# aborts on the 22.04 image the builder now IS. Overridable from the environment.
 
 set -euo pipefail
 
@@ -62,13 +48,8 @@ REPO_ROOT="$(cd "$HERE/../.." && pwd)"
 
 # The reader is the binding: flagtree embeds LLVM f6ded0be (22.0.0git), and the
 # flagcx wheel's .bc has to link through that reader's parseIRFile. Bitcode
-# written by any newer LLVM (measured: 22.1.8 ca7933e4) fails with "Unknown
-# attribute kind (105)" — so the builder's clang is pinned to the flagtree-embedded
-# snapshot, delivered as its own tarball, not to an official release.
-#
-# The tarball is assembled from the `mlir` wheel's llvm_artifact (the same clang
-# flagtree's own workflows name as CLANG=.../mlir/llvm_artifact/bin/clang-22),
-# plus a hand-verified resource-dir patch. See the git log for how it was made.
+# written by any newer LLVM fails with "Unknown attribute kind (105)". See
+# the git log for how the tarball was made.
 LLVM_VERSION="${LLVM_VERSION:-f6ded0be}"
 LLVM_SHA256="${LLVM_SHA256:-3cd1d576a5a8e90454905cab83e6c15cac8e8c711a33d148e4bf8e319fa72d44}"
 
@@ -98,9 +79,7 @@ if (( LIST )); then
     exec python3 "$HERE/flagcx-config.py" --list --channel builder
 fi
 if (( BUILD_ALL )); then
-    # Rows without a builder: block are excluded on purpose: absent means that
-    # row's runtime image already carries what the FlagCX build needs, and --all
-    # is what CI runs.
+    # Rows without a builder: block excluded on purpose; --all is what CI runs.
     while read -r state key _rest; do
         [[ "$state" == ready ]] && BACKENDS+=("$key")
     done <<< "$(python3 "$HERE/flagcx-config.py" --list --channel builder)"
@@ -172,19 +151,15 @@ for key in "${BACKENDS[@]}"; do
 
         cache_arg=(); (( NO_CACHE )) && cache_arg=(--no-cache)
 
-        # Recipe inputs that are not version pins: a vendor recipe that serves
-        # several SDK lines takes the line's own package set as build args, and
-        # passes none of them when the recipe keeps its defaults.
+        # Recipe inputs that are not version pins: vendor-recipe build args.
         recipe_arg=()
         [[ -n "${BUILDER_NEUWARE_VERSION:-}" ]] && recipe_arg+=(--build-arg "NEUWARE_VERSION=$BUILDER_NEUWARE_VERSION")
         [[ -n "${BUILDER_PKG_VERSIONS:-}" ]] && recipe_arg+=(--build-arg "PKG_VERSIONS=$BUILDER_PKG_VERSIONS")
         [[ -n "${BUILDER_FILE_STORE:-}" ]] && recipe_arg+=(--build-arg "FILE_STORE=$BUILDER_FILE_STORE")
 
-        # The node's proxy, relayed the way the other image builds relay it:
-        # the LLVM tarball is fetched during the build, and the aarch64 nodes
-        # have no direct egress at all. A bare --build-arg NAME takes its value
-        # from this script's environment and never from the command line — the
-        # node's process table is readable by every user on it.
+        # Proxy relay, as scripts/build_runtime.py does it; a bare
+        # --build-arg NAME reads the env, not the command line, so the
+        # credential stays off the node's process table.
         proxy_arg=()
         for pair in http_proxy:HTTP_PROXY https_proxy:HTTPS_PROXY no_proxy:NO_PROXY; do
             lower="${pair%%:*}"; upper="${pair##*:}"
@@ -196,22 +171,12 @@ for key in "${BACKENDS[@]}"; do
             fi
         done
 
-        # The nvidia-only build args (nvcc/SDK apt split, NCCL .deb extraction,
-        # LLVM pin) are handed to the shared recipe; a vendor recipe declares its
-        # own SDK install and reads none of them. The nvidia set is a fixed list
-        # in the shared file, so the build fails with an unused-arg warning on a
-        # vendor row rather than silently if the two drift.
+        # nvidia-only build args handed to the shared recipe; a vendor recipe
+        # declares its own SDK install and reads none of them.
         #
-        # --network host: the build's network use is the LLVM tarball, the NCCL
-        # .debs (nvidia) or the DTK tarball (hygon), and the pip installs, and
-        # the default bridge on the runners intermittently cannot open a TCP
-        # connection to github.com while the host can (measured on metax124 for
-        # the wheel line's clone: 1 of 2 bridge attempts failed, 2 of 2 host
-        # attempts succeeded).
-        #
-        # A failing step makes BuildKit echo the resolved RUN command, so the
-        # relayed proxy's userinfo would land in whatever captures this stdout.
-        # Redacted in the pipe; pipefail still carries docker's own status.
+        # --network host: the bridge on runners intermittently cannot open a TCP
+        # connection to github.com while the host can. BuildKit echoes the RUN
+        # command on failure, so the relayed userinfo is redacted in the pipe.
         docker build \
             "${cache_arg[@]}" \
             "${proxy_arg[@]}" \
@@ -253,9 +218,7 @@ for key in "${BACKENDS[@]}"; do
             "$REPO_ROOT" 2>&1 \
             | awk '{gsub(/:\/\/[^@\/ ]+:[^@\/ ]+@/, "://[redacted]@"); print; fflush()}'
 
-        # Reported rather than pushed by default: the image is the input to
-        # something else, and pushing an unverified one is what the workflow's
-        # verify job exists to prevent.
+        # Not pushed by default: the image is the input to something else.
         if (( PUSH )); then
             echo ">>> pushing $ref"
             docker push "$ref"
