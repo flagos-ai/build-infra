@@ -35,7 +35,15 @@ Rust 扩展就按**构建**解释器打 tag，与是否真编出 `.so` 无关—
 一致，pip 才会按平台正确挑选；纯 Python 的落 `py3-none-any`。
 
 解释器版本的下限与上限由 METADATA 的 `Requires-Python` 声明（来自上游
-`pyproject.toml`），不由 tag 承担。
+`pyproject.toml`），不由 tag 承担。`Requires-Python` 这行本身在 repack 时删除：
+声明的是上游打包/QA 的 pin，不是运行时依赖——0.32.0 的 `>=3.11` 只反映五个名字从
+typing_extensions 搬到 typing。pip 在安装时强制执行这一行，留着它就会拒绝
+wheel 实际能跑的解释器；真正的下限以节点验证为准。
+
+纯 wheel 默认折叠到 `py3-none-any`，在所有解释器上都能装。当构建消费了一个使
+代码树解释器特定的源 patch（如 py3.10 typing backport）时，传构建解释器的
+tag——wheel 折叠到 `cp310-none-any`，py3.12 后端无法解析。`none` 保留：无编译
+扩展，声称 ABI（`cp310-cp310-any`）是假的。
 
 dist-info 目录改名、METADATA/WHEEL 重写之后，RECORD 由 repack 一并回写（改名、
 重算、丢弃无对应成员的行），写完再按 RECORD 校验一遍产物。`pip install` 自己重算
