@@ -88,8 +88,9 @@ def ensure_dirs():
 # ── METADATA parsing ────────────────────────────────────────────────────
 
 
-_REQUIRES_DIST_RE = re.compile(r"^Requires-Dist:\s*(.+)$", re.IGNORECASE)
+# PEP 508 name: stops at first '[', '<', space, etc.
 _NAME_RE = re.compile(r"^([A-Za-z0-9_.-]+)")
+_REQUIRES_DIST_RE = re.compile(r"^Requires-Dist:\s*(.+)$", re.IGNORECASE)
 
 
 def parse_requires_dist(metadata_text: str) -> list[dict]:
@@ -102,7 +103,7 @@ def parse_requires_dist(metadata_text: str) -> list[dict]:
         raw = m.group(1).strip()
         name_match = _NAME_RE.match(raw)
         name = name_match.group(1) if name_match else raw
-        # Detect extras marker e.g. humming-kernels[cu13]==0.1.10
+        # extras marker, e.g. [cu13]
         extra = None
         em = re.match(r"^[^[]+\[([^\]]+)\]", raw)
         if em:
