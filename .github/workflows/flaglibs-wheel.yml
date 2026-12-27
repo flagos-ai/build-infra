@@ -14,18 +14,8 @@
 
 name: FlagLibs Wheel
 
-# Build the six pure-Python FlagOS operator-library wheels (FlagAttention /
-# FlagSparse / FlagBLAS / FlagAudio / FlagFFT / FlagGems-vllm) and optionally
-# upload them to the internal PyPI. Each wheel is built from its upstream
-# RELEASE TAG (see packaging/flaglibs/docs/decisions.md D2/D3), so the version
-# is a pure function of the ref — no build-infra-synthesized version.
-#
-# The wheels are py3-none-any (vendor-independent): one build, one publish to
-# the released repo flagos-pypi-hosted. All builds happen in CI; the build step
-# is plain `packaging/flaglibs/build.sh` (venv + `pip wheel --no-deps`), with a
-# py3-none-any gate so a silently-compiled C++ wheel fails loudly.
-#
-# No schedule: these libs publish when their upstream tags move. Manual only.
+# Refs are upstream release tags; versions are never synthesized.
+# The py3-none-any gate rejects silently compiled C++ wheels.
 
 on:
   workflow_dispatch:
@@ -56,10 +46,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -85,7 +72,6 @@ jobs:
           REFS: ${{ inputs.refs }}
         run: |
           set -euo pipefail
-          # `<lib>=<ref>` pairs -> REF_<lib>=<ref>; build.sh already reads those.
           for pair in $REFS; do
             lib="${pair%%=*}"
             export "REF_${lib//-/_}=${pair#*=}"
@@ -96,9 +82,6 @@ jobs:
         run: |
           set -euo pipefail
           ls -1 wheels/*.whl
-          # Every produced wheel must be py3-none-any (the build.sh gate already
-          # enforces it per-lib; this re-checks the set is exactly what upload
-          # will send).
           for w in wheels/*.whl; do
             case "$w" in
               *-py3-none-any.whl) ;;
@@ -106,22 +89,17 @@ jobs:
             esac
           done
 
-      # image-ref.sh reads configs/build-config via python3's yaml module.
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
 
-      # Upload to the internal PyPI only when manually requested (default
-      # upload=false so a trial build is safe). There is no schedule.
       - name: Upload to internal PyPI
         if: ${{ inputs.upload }}
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
           set -euo pipefail
-          # The default mount is `wheels:/wheels:ro`, relative to this step's
-          # own directory, which is the repo root.
           WHEEL_UPLOAD_REPO="$PYPI_REPO" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
           bash packaging/upload/upload-wheels.sh
@@ -129,10 +107,6 @@ jobs:
         if: ${{ inputs.upload }}
         run: |
           mkdir -p .wheel-info
-          # One package per wheel: the distribution name is the wheel's own
-          # name field, so it is read off the file rather than listed here
-          # (--libs selects any subset). Underscores are already how the
-          # catalog spells these six.
           for w in wheels/*.whl; do
             printf '%s\t%s\t%s\t%s\n' "$(basename "$w" | cut -d- -f1)" "" \
               "${PYPI_REPO}" "$(basename "$w")" >> .wheel-info/manifest.tsv
@@ -145,15 +119,10 @@ jobs:
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write

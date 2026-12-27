@@ -14,17 +14,11 @@
 
 name: Build Runtime Image (manual)
 
-# The run title self-labels each dispatch so a push, a no-push debug run and a
-# no-cache rebuild are told apart at a glance in the Actions run list.
-# Shows: backend · push/no-push · no-cache · RC.
 run-name: >-
   runtime
   · ${{ inputs.backend }}
   · ${{ inputs.push && 'push' || 'no-push' }}${{ inputs.no_cache && ' · no-cache' || '' }}${{ inputs.record_only && ' · record-only' || '' }}${{ inputs.rc && ' · rc' || '' }}${{ inputs.version != '' && format(' · tag={0}', inputs.version) || '' }}
 
-# Runtime images are built on demand, not on every push/PR. They layer
-# FlagGems (pure Python + optional C++ extension) on top of a base image
-# via wheel install. Trigger this manually to build a backend (or all).
 
 on:
   workflow_dispatch:
@@ -68,17 +62,13 @@ on:
         type: boolean
         default: false
 
-# The record step commits a dated changelog and opens a PR.
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -97,16 +87,12 @@ jobs:
 
       - name: Install PyYAML
         run: |
-          # packaging orders the lane's versions (scripts/rc_pins.py); it is
-          # only needed under --rc, and installing it unconditionally keeps the
-          # matrix step free of a branch.
           python3 -m pip install --user pyyaml packaging
 
       - id: set-matrix
         shell: bash
         run: |
-          # --tag after the backend name: the positional list is nargs="*", and
-          # argparse stops at the first option after it.
+          # Keep --tag after backends: argparse stops nargs="*" at the first option.
           tag_arg=""
           [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
           rc_arg=""
@@ -162,9 +148,7 @@ jobs:
 
       - name: Env + parameters
         run: |
-          # Resolved once, here: the changelog gate, the build and the record
-          # step must agree on the tag being pushed. An RC build's tag is its
-          # own (matrix.version from --tag), so the release tag is not touched.
+          # Resolve once so changelog, build and record share the tag; RC never uses the release tag.
           image_tag="${{ matrix.image_tag }}"
           echo "IMAGE_TAG=${image_tag}" >> "$GITHUB_ENV"
 
@@ -180,9 +164,6 @@ jobs:
           echo "cpp_extra:          ${{ matrix.cpp_extra }}"
           echo "triton_pkg:         ${{ matrix.triton_pkg }}"
 
-      # Changelog gate: a push must be authorized by a pending entry (reason,
-      # empty date) for this tag, checked before the build. Debug builds
-      # (push=false) are exempt.
       - name: Changelog gate
         if: ${{ inputs.push && !inputs.record_only }}
         run: |
@@ -206,12 +187,10 @@ jobs:
           extra_args=()
           if [ "${{ inputs.no_cache }}" = "true" ]; then extra_args+=(--no-cache); fi
           if [ "${{ inputs.skip_cpp }}" = "true" ]; then extra_args+=(--skip-cpp); fi
-          # The matrix row already resolved this row's RC pins; --rc tells
-          # the build to take the lane as its primary index.
+          # Matrix resolved the pins; --rc makes the lane the primary index.
           if [ "${{ inputs.rc }}" = "true" ]; then
             extra_args+=(--rc)
-            # Resolving them again here orders the lane's versions
-            # (scripts/rc_pins.py), which needs packaging on the build node.
+            # rc_pins.py orders lane versions and requires packaging on the build node.
             python3 -c "import packaging" 2>/dev/null \
               || python3 -m pip install --user --break-system-packages packaging
           fi
@@ -219,18 +198,13 @@ jobs:
             --tag "${IMAGE_TAG}" \
             "${extra_args[@]}"
 
-      # The check runs before the push, not after: an image this step rejects
-      # never reaches the registry, which is the whole point of building on the
-      # backend's own node. It reads the local tag the build just wrote (--image
-      # skips the pull), and it runs for every build, push or not — a debug
-      # build is exactly where a broken image should be caught.
+      # Verify the local tag before push; --image skips pulling. Debug builds verify too.
       - name: Verify the built image
         if: ${{ !inputs.record_only }}
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
-          # images.yaml is .gitignore'd; verify_runtime.py reads the vendor's
-          # run-flags from build-config.yml and only the image ref from here.
+          # images.yaml is ignored; run flags come from build-config.yml.
           python3 scripts/docs/gen_data.py
           python3 scripts/verify_runtime.py --image "${IMAGE_TAG}" "${{ matrix.name }}"
 
@@ -238,9 +212,7 @@ jobs:
         if: ${{ inputs.push && !inputs.record_only }}
         run: docker push "${IMAGE_TAG}"
 
-      # record_only recovery: date a changelog for a tag already in the
-      # registry, without rebuilding it. matrix.version must still be the
-      # pushed one.
+      # record_only dates an existing registry tag; matrix.version must be the pushed tag.
       - name: Record runtime image push
         if: ${{ success() && (inputs.record_only || inputs.push) }}
         uses: ./.github/actions/record-image

@@ -17,23 +17,11 @@ name: SGLang Wheel
 permissions:
   contents: read
 
-# Build + repack sglang wheels for one (or all) backend(s), optionally upload
-# to the per-vendor PyPI. Consolidates packaging/sglang/build-and-repack.sh:
-# builds inside the flagos-runtime-{vendor}-{backend} image from one
-# filestore sdist, then the +flagos repack (empty rules). Rationale:
-# docs/sglang-0.5.18/decisions.md.
-#
-# An upload also publishes the sgl_kernel import-face shim (shim job): sglang
-# imports sgl_kernel unconditionally, the +flagos wheel ships no dep on it
-# (playbook §5.2), so app images install this zero-dep stub from the same
-# index. The shim is backend-agnostic, source is the sglang-plugin-FL addon
-# (exp/0.5.18), not build-infra. Pure Python, so it builds on ubuntu-latest.
-# The same job carries the two vendor-scoped addons — flashinfer-shim and
-# torch-compat-shim — published only to the indexes whose backends ask for
-# them in deps_app.
-#
-# Uploads are manual (no schedule); target defaults to flagos-pypi-<vendor>.
-# The source tarball must already be on the filestore (build-sdist.sh).
+# Build and repack sglang wheels in backend runtime images
+# (docs/sglang-0.5.18/decisions.md). Uploads also publish the zero-dep
+# sgl-kernel import shim and vendor-scoped flashinfer/torch compatibility shims
+# from the sglang-plugin-FL addon. The repacked sglang wheel omits sgl_kernel,
+# so app images install its import-face stub from the same index.
 
 on:
   workflow_dispatch:
@@ -77,10 +65,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -121,13 +106,10 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Wraps build-and-repack.sh; the runtime image must already exist on the
-      # runner (pulled by the script, `|| true`). No HTTPS_PROXY needed: the
-      # source comes from the internal filestore / aliyun, never github.com.
+      # The script pulls the runtime image; internal filestore/aliyun sources need no HTTPS_PROXY.
       - name: Build + repack the sglang wheel
         run: |
           set -euo pipefail
-          # STACK_VERSION comes from the matrix.
           bash packaging/sglang/build-and-repack.sh \
             "${{ matrix.name }}" \
             --sglang-version "${SGLANG_VERSION}"
@@ -135,8 +117,7 @@ jobs:
       - name: Audit the wheel dependencies
         run: |
           set -euo pipefail
-          # ${{ matrix.name }} cannot be substituted inside a bash
-          # parameter-expansion expression; expand into a local var first.
+          # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
@@ -151,9 +132,7 @@ jobs:
             --watch flag-gems \
             "/tmp/sglang-repack-${vendor}-${backend}/output/"*.whl
 
-      # Upload only when explicitly requested. Runs from inside the runtime
-      # image (no host python needed); the secret travels via `-e
-      # NEXUS_TOKEN` so it never appears in a process list or image layer.
+      # Upload inside the runtime; pass NEXUS_TOKEN by environment to keep it out of arguments and layers.
       - name: Upload to vendor PyPI
         if: ${{ inputs.upload }}
         env:
@@ -166,7 +145,7 @@ jobs:
             exit 1
           fi
           # `${{ matrix.name }}` cannot be substituted inside a bash
-          # parameter-expansion expression — expand into a local var first.
+          # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
@@ -181,9 +160,7 @@ jobs:
             -v "/tmp/sglang-repack-${vendor}-${backend}:/work" \
             "${img}" \
             bash -euo pipefail -c '
-              # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
-              # Metadata-Version 2.4 into the wheel, which older pkginfo cannot
-              # parse -> twine aborts before upload. pkginfo >=1.11 reads 2.4.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               /flagos/bin/pip install --quiet --index-url "${EXTRA_PYPI}" --upgrade twine pkginfo
               export TWINE_USERNAME="${NEXUS_TOKEN%%:*}"
               export TWINE_PASSWORD="${NEXUS_TOKEN#*:}"
@@ -218,13 +195,8 @@ jobs:
       - name: Clean up the build container and work dir
         if: ${{ always() }}
         run: |
-          # The container (root) writes build files into the host bind mount;
-          # under /tmp's sticky bit the runner user cannot delete them, so a
-          # plain `rm -rf` fails on every run that reaches file creation.
-          # Delete from inside the runtime image (root) first, then remove the
-          # empty host dir. `|| true` keeps a failed cleanup from failing the
-          # job — the work is already done (same pattern as
-          # vllm-plugin-wheel.yml).
+          # Root-owned bind mounts need container cleanup under /tmp sticky-bit rules.
+          # Cleanup must not fail a completed build.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
@@ -233,10 +205,8 @@ jobs:
           docker run --rm -v "/tmp/sglang-repack-${vendor}-${backend}:/work" "${img}" rm -rf /work 2>/dev/null || true
           rm -rf "/tmp/sglang-repack-${vendor}-${backend}" 2>/dev/null || true
 
-  # Publish sgl-kernel-shim only when build_shim is asked for. The shared
-  # import-face stub is on hold while the line moves per-vendor compatibility
-  # into each vendor's own package; the app Containerfile still installs the
-  # wheel when it is there, so re-enabling needs no other change.
+  # build_shim controls sgl-kernel-shim. The shared stub is paused for vendor
+  # compatibility packages; the app still installs it when present.
   shim:
     needs: [authorize, set-matrix]
     if: ${{ inputs.build_shim && inputs.upload && fromJSON(needs.set-matrix.outputs.matrix).include[0] != null }}
@@ -248,11 +218,8 @@ jobs:
         with:
           python-version: '3.12'
 
-      # upload-wheels.sh resolves the uploader image through image-ref.sh,
-      # which reads build-config.yml and configs.yaml with PyYAML. The
-      # setup-python interpreter does not ship it, and this job never reaches
-      # the `all` branch that installs it, so the upload fails on the import
-      # before anything is sent.
+      # upload-wheels.sh needs PyYAML through image-ref.sh; setup-python lacks it
+      # and this job skips the all-branch installer.
       - name: Install PyYAML
         run: python3 -m pip install --quiet pyyaml
 
@@ -267,25 +234,20 @@ jobs:
         run: |
           set -euo pipefail
           bash sglang-plugin-FL/addon/sgl-kernel-shim/build.sh "${GITHUB_WORKSPACE}/wheels"
-          # The flashinfer stub is vendor-scoped and ships with the branch that
-          # ports the backend needing it, so a ref without that addon must still
-          # produce the sgl-kernel shim rather than fail — it did fail, for every
-          # backend, until the port merged into the shared ref.
+          # Refs without the vendor flashinfer addon must still build sgl-kernel shim.
           if [[ -f sglang-plugin-FL/addon/flashinfer-shim/build.sh ]]; then
             bash sglang-plugin-FL/addon/flashinfer-shim/build.sh "${GITHUB_WORKSPACE}/wheels"
           else
             echo "::notice::flashinfer addon absent on this ref — building only sgl-kernel-shim"
           fi
-          # Same shape for the torch<2.8 compat shim: the backends whose SDK
-          # pins an older torch carry the addon on their branch.
+          # Vendor SDK branches carry the torch<2.8 compatibility addon.
           if [[ -f sglang-plugin-FL/addon/torch-compat/build.sh ]]; then
             bash sglang-plugin-FL/addon/torch-compat/build.sh "${GITHUB_WORKSPACE}/wheels"
           else
             echo "::notice::torch-compat addon absent on this ref — building only the other shims"
           fi
 
-      # The shim must stay zero-dep: a Requires-Dist on the baked matrix would
-      # give pip a reason to drift it on a single-step install.
+      # Keep shims zero-dep so pip cannot drift the baked runtime matrix.
       - name: Audit the wheel dependencies
         run: |
           python3 packaging/script/audit-deps.py \
@@ -298,22 +260,18 @@ jobs:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
           set -euo pipefail
-          # ${{ inputs.backend }} cannot expand inside ${...} — use a local var.
+          # Assign inputs.backend before Bash parameter expansion.
           backend="${{ inputs.backend }}"
           pypi_repo="${{ inputs.pypi_repo }}"
           if [[ "${backend}" == "all" ]]; then
-            # Vendors in the sglang app matrix — pyyaml only lives on
-            # set-matrix's runner, not here.
+            # set-matrix installs PyYAML; this job must install it too.
             python3 -m pip install --quiet pyyaml
             python3 scripts/generate_matrix.py --app "sglang${{ inputs.sglang_version }}" > app-matrix.json
             mapfile -t targets < <(jq -r '.include[].name' app-matrix.json | sed 's/-.*//' | sort -u | sed 's/^/flagos-pypi-/')
-            # The flashinfer stub is vendor-scoped: a stub flashinfer must
-            # never shadow a real one, so it goes only where a backend's
-            # deps_app asks for it (the stub is inert elsewhere, but its
-            # presence on a real-flashinfer backend's index is a loaded gun).
+            # Publish the flashinfer stub only to deps_app backends; otherwise it could
+            # shadow a real flashinfer installation.
             mapfile -t fi_targets < <(jq -r '.include[] | select((.app_deps // "") | contains("flashinfer-shim")) | .name' app-matrix.json | sed 's/-.*//' | sort -u | sed 's/^/flagos-pypi-/')
-            # The torch<2.8 compat shim is vendor-scoped for the same reason:
-            # it only exists for platforms whose SDK pins an older torch.
+            # Limit the torch<2.8 shim to platforms whose SDK pins older torch.
             mapfile -t tc_targets < <(jq -r '.include[] | select((.app_deps // "") | contains("torch-compat-shim")) | .name' app-matrix.json | sed 's/-.*//' | sort -u | sed 's/^/flagos-pypi-/')
           else
             vendor="${backend%%-*}"
@@ -321,9 +279,6 @@ jobs:
             fi_targets=("${targets[@]}")
             tc_targets=("${targets[@]}")
           fi
-          # One twine run per index, on the uploader image: the repos are the
-          # script's WHEEL_UPLOAD_REPO list, and the wheels are bind-mounted
-          # from this job's own `wheels/`.
           WHEEL_UPLOAD_REPO="${targets[*]}" \
           WHEEL_UPLOAD_PATHS="/wheels/sgl_kernel_shim*.whl" \
           WHEEL_UPLOAD_MOUNT="wheels:/wheels:ro" \
@@ -345,8 +300,7 @@ jobs:
             bash packaging/upload/upload-wheels.sh
           fi
 
-      # One line per (shim, index) actually uploaded — the same targets the
-      # upload above walked, including the vendor-scoped fan-outs.
+      # Record each shim/index pair actually uploaded.
       - name: Record the publish events in the manifest
         env:
           GITHUB_WORKSPACE: ${{ github.workspace }}
@@ -397,15 +351,10 @@ jobs:
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: [build, shim]
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write

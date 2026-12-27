@@ -18,11 +18,7 @@ permissions:
   contents: read
   actions: read
 
-# Build native .deb packages from component repos and publish them to the
-# FlagOS apt repos. Verification asks whether the library loads and its links
-# resolve, unlike the noarch Python-tree check. Key is a package class, not a
-# repository; FlagGems' per-vendor matrix stays in flaggems-deb.yml. Dispatch
-# only; a .deb is a release artifact.
+# Native .debs are release artifacts; verification loads libraries and resolves links.
 
 on:
   workflow_dispatch:
@@ -96,8 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Only the architecture; the suite is a property of the target, and a
-        # .deb for arm64 has to be built on arm64.
+        # Native .debs must build on their target architecture.
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     outputs:
@@ -116,11 +111,8 @@ jobs:
           ARCHES: ${{ inputs.arches }}
         run: |
           set -euo pipefail
-          # Per target: repo, build script, pinned ref/version, suites (a
-          # compiled package is release-specific: libtriton-jit needs
-          # libpython3.12, absent from 22.04), verify image, arches with build
-          # inputs, and where the upload runs (263 MB deb drops on hosted
-          # runners' Nexus link).
+          # libtriton-jit needs libpython3.12, absent from 22.04.
+          # Hosted runners' Nexus link drops 263 MB deb uploads.
           outdir=debian-packages
           base=''
           script_arg=''
@@ -136,13 +128,12 @@ jobs:
               ver=''
               suites=ubuntu24.04
               image=ubuntu:24.04
-              # amd64 only: flagos-pypi-nvidia lacks arm64 torch/triton.
+              # flagos-pypi-nvidia lacks arm64 torch/triton.
               ;;
             FlagTree)
               repo=FlagTree
               script=packaging/debian/build-helpers/build-flagtree.sh
-              # GA tag at the tip of 0.7.0-rc2-triton3.6; the "+triton3.6"
-              # local label is not a package version, so ver is spelled out.
+              # GA tag is 0.7.0-rc2-triton3.6's tip; its local label is not the package version.
               ref=0.7.0+triton3.6
               ver=0.7.0
               outdir=dist/output
@@ -150,14 +141,11 @@ jobs:
               image=ubuntu:24.04
               publish_runs_on='["self-hosted", "h100"]' ;;
             FlagTree-metax|FlagTree-amd|FlagTree-enflame|FlagTree-ppu|FlagTree-tileir|FlagTree-hcu|FlagTree-mthreads|FlagTree-tsingmicro|FlagTree-xpu)
-              # Built from the vendor's delivery wheel (script_arg = backend);
-              # one target per vendor, suites differ.
               repo=FlagTree
               script=packaging/debian/build-helpers/build-flagtree.sh
               script_arg=${TARGET#FlagTree-}
               outdir=dist/output
-              # No tag carries the per-vendor rows (FlagTree#1417); version
-              # comes from main's changelog.
+              # No tag has per-vendor rows (FlagTree#1417); use main's changelog version.
               ref=main
               ver=''
               case "${script_arg}" in
@@ -174,7 +162,7 @@ jobs:
               script=packaging/debian/build-helpers/build-flag-dnn.sh
               ref=v0.3.0
               ver=v0.3.0
-              # amd64 only: libtriton-jit-nvidia lacks arm64; deps are 24.04-only.
+              # libtriton-jit-nvidia lacks arm64; deps are 24.04-only.
               base=nvidia/cuda:12.8.0-devel-ubuntu24.04
               deps='libtriton-jit-nvidia libtriton-jit-nvidia-dev'
               suites=ubuntu24.04
@@ -182,8 +170,7 @@ jobs:
             FlagTensor)
               repo=FlagTensor
               script=packaging/debian/build-helpers/build-flagtensor.sh
-              # Same amd64 limit as FlagDNN. Blocked on FlagTensor#29: the
-              # build image's get-pip.py hits PEP 668 in deadsnakes 3.12.
+              # FlagTensor#29: get-pip.py hits PEP 668 in deadsnakes 3.12.
               ref=v0.3.0
               ver=v0.3.0
               base=nvidia/cuda:12.8.0-devel-ubuntu24.04
@@ -195,8 +182,7 @@ jobs:
               script=packaging/debian/build-helpers/build-flagfft.sh
               ref=v0.2.0
               ver=v0.2.0
-              # Depends on python3.12, which 22.04 gets from deadsnakes (its
-              # control file says so).
+              # 22.04 gets python3.12 from deadsnakes.
               ppa=ppa:deadsnakes/ppa
               suites=ubuntu22.04
               image=ubuntu:22.04 ;;
@@ -204,9 +190,7 @@ jobs:
               repo=flagtree-cpu
               script=packaging/debian/build-helpers/build-flagtree-cpu.sh
               outdir=dist/output
-              # CPU backend: both arches, distribution alone; builds LLVM (~2 h
-              # on hosted arm64). Publishable packaging lands with
-              # flagtree-cpu#8.
+              # LLVM builds take ~2 h on hosted arm64; packaging awaits flagtree-cpu#8.
               arches='amd64 arm64'
               ref=main
               ver=''
@@ -237,7 +221,6 @@ jobs:
             echo "verify_image=${image}"
           } >> "$GITHUB_OUTPUT"
 
-          # An override narrows arches and suites, never widens them.
           for a in ${ARCHES:-}; do
             case " ${arches} " in
               *" ${a} "*) ;;
@@ -262,7 +245,6 @@ jobs:
             echo "::error::publish requires verify - an unverified package must not reach the repository"
             exit 1
           fi
-          # The list above is where the package was shown to install.
           for suite in ${REQUESTED:-}; do
             case " ${VALID} " in
               *" ${suite} "*) ;;
@@ -273,7 +255,6 @@ jobs:
           done
           echo "Publishing into: ${REQUESTED:-${VALID}}"
 
-      # Only for scripts/clone-ref.sh; the component source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -297,9 +278,7 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           echo "ref=${REF}" >> "$GITHUB_OUTPUT"
-          # Whether this ref is a tag decides whether a version may be derived
-          # from it. Branch names are version-shaped too, and a branch head
-          # moves, so its name is not a version.
+          # Only tags provide versions; version-shaped branch names still move.
           tag_sha=$(git rev-parse -q --verify "refs/tags/${REF}^{commit}" || true)
           if [ -n "$tag_sha" ] && [ "$tag_sha" = "$sha" ]; then
             echo "is_tag=true" >> "$GITHUB_OUTPUT"
@@ -347,12 +326,10 @@ jobs:
             *) echo "::error::no codename for '${SUITE}'"; exit 1 ;;
           esac
           base="${NEXUS_REPO_BASE}/flagos-apt-${SUITE}"
-          # Per-arch index: binary-amd64 on arm64 would fetch an
-          # uninstallable package.
+          # Use the target arch index; binary-amd64 is uninstallable on arm64.
           curl -fsSL "${base}/dists/${codename}/main/binary-${ARCH}/Packages" -o Packages
           mkdir -p packaging/debian/local-deps
           for dep in ${DEPS}; do
-            # The newest version of each, by dpkg's own ordering.
             best=''; bestver=''
             while IFS='|' read -r ver file; do
               if [ -z "$bestver" ] || dpkg --compare-versions "$ver" gt "$bestver"; then
@@ -374,11 +351,9 @@ jobs:
           SCRIPT_ARG: ${{ steps.cfg.outputs.script_arg }}
         run: |
           set -euo pipefail
-          # ${VAR:+"${VAR}"} so a target without a script argument passes
-          # none, rather than an empty positional the script would read as one.
+          # Omit script_arg when empty instead of passing an empty positional.
           bash "${{ steps.cfg.outputs.script }}" ${{ steps.cfg.outputs.base }} ${SCRIPT_ARG:+"${SCRIPT_ARG}"}
-          # Every package, not the first one: these builds produce a runtime
-          # and a -dev package, and taking one would silently drop the other.
+          # Install both runtime and -dev packages, not only the first.
           mapfile -t debs < <(find "${{ steps.cfg.outputs.outdir }}" -name '*.deb' | sort)
           [ "${#debs[@]}" -gt 0 ] || { echo "::error::the build produced no .deb"; exit 1; }
           echo "Built ${#debs[@]} package(s):"
@@ -560,15 +535,12 @@ jobs:
               fi
             done
           done
-          # A 2xx only says the upload was accepted; zero successes means the
-          # token or the repository is misconfigured, and silence would hide it.
+          # Fail zero successes: 2xx alone can hide token or repository misconfiguration.
           if [ "$uploaded" -eq 0 ]; then
             echo "::error::no suite accepted the upload"
             exit 1
           fi
-          # A partial success is worse than none: some packages are in the
-          # repository and others are not, so a -dev package can be installable
-          # while the runtime it needs is absent.
+          # Reject partial uploads: -dev could install without its runtime package.
           if [ "$uploaded" -ne "$attempted" ]; then
             echo "::error::published ${uploaded} of ${attempted} upload(s)"
             exit 1

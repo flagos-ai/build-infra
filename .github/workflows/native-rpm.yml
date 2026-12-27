@@ -18,23 +18,10 @@ permissions:
   contents: read
   actions: read
 
-# Build .rpm packages containing compiled code from a component repository's
-# own packaging definition, and publish them to the FlagOS yum repositories.
-# The rpm sibling of native-deb.yml, and the native sibling of noarch-rpm.yml.
-#
-# Keyed by package class, not by repository -- see native-deb.yml for why, for
-# what native verification asks that the noarch one does not, and for why
-# FlagGems' per-vendor C++ operators stay with flaggems-deb.yml rather than
-# coming here.
-#
-# One build per target distribution rather than one shared build: an rpm
-# carries the distribution in its Release field (.fc43, .oe2403), so a package
-# built for one does not belong in another's repository. Unlike the noarch
-# pair, that is doubly true here -- these link against the distribution's own
-# libraries, so the package is not merely mislabelled elsewhere, it is wrong.
-#
-# Dispatch-only: an .rpm is a release artifact, nothing here is worth running
-# on a push.
+# Build native RPMs per distribution and publish them to FlagOS yum repos.
+# Each package links against its distribution libraries and carries that suite in
+# Release. Package classes are keyed independently of repositories; FlagGems
+# operators stay in flaggems-deb.yml. Dispatch only for release artifacts.
 
 on:
   workflow_dispatch:
@@ -91,28 +78,21 @@ env:
 
 jobs:
   build:
-    # GitHub-hosted arm64 runners. This repository is public, so they are free
-    # and need no addition to the self-hosted pool. An rpm for aarch64 has to
-    # be built on aarch64: rpmbuild stamps the architecture of the host it runs
-    # on into the package.
+    # Native RPMs must build on their target architecture; public hosted arm64
+    # runners need no self-hosted pool.
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     outputs:
       built_sha: ${{ steps.clone.outputs.sha }}
-      # Set by any matrix row that actually built. Empty means every row
-      # skipped, which is a configuration error rather than a clean run.
+      # Empty means every row skipped, a configuration error.
       any_built: ${{ steps.build.outputs.built }}
       deps: ${{ steps.cfg.outputs.deps }}
       publish_runs_on: ${{ steps.cfg.outputs.publish_runs_on }}
     strategy:
       fail-fast: false
       matrix:
-        # The suite and the architecture. The base image cannot live in this
-        # matrix: a component whose build needs a vendor SDK builds on that
-        # vendor's image for the distribution, not on the plain one -- FlagDNN
-        # needs a CUDA-on-RockyLinux image where FlagTree needs bare Fedora.
-        # The target table below names the image per suite, and a target that
-        # has none for a suite, or is not valid for an architecture, is skipped
-        # rather than built on the wrong base or the wrong machine.
+        # Per target: repository, build script, spec and pinned ref; base_arg handles
+        # --base-image versus RPM_BASE_IMAGE. Target images and architecture support
+        # select valid rows; unsupported rows skip rather than use the wrong base.
         suite: [fedora43, openeuler24.03, rhel9]
         arch: [x86_64, aarch64]
     steps:
@@ -126,29 +106,14 @@ jobs:
           ARCHES: ${{ inputs.arches }}
         run: |
           set -euo pipefail
-          # Per target: repository, build script, how that script takes its
-          # base image, the spec to stamp, and the ref the release manifest
-          # pins it to.
-          #
-          # `base_arg` exists because these scripts do not agree on how to be
-          # told which distribution to build for: libtriton_jit takes
-          # --base-image, FlagTree reads RPM_BASE_IMAGE from the environment.
-          # Recording the difference here is cheaper than an upstream PR to
-          # each of them for the sake of uniformity.
           deps=''
           base_pkgs=''
-          # script_arg: one positional argument for the build script, for a
-          # repository whose script packages more than one thing. Empty for
-          # every target whose script takes none.
+          # script_arg is one optional positional argument.
           script_arg=''
-          # arches: the architectures this target's build inputs exist for --
-          # not the architectures its source supports. An x86_64-only entry is
-          # a statement about what is missing, named at the target.
+          # arches lists available build inputs, not source support.
           arches=x86_64
-          # publish_runs_on: where the upload job runs. The hosted runners
-          # reach Nexus at tens of KB/s and the connection drops after about
-          # an hour, which the 80 MB FlagTree rpms survive only sometimes;
-          # the self-hosted runner already pushes FlagTree wheels there.
+          # Hosted Nexus uploads are tens of KB/s and drop after about an hour;
+          # publish 80 MB FlagTree RPMs from self-hosted.
           publish_runs_on='["ubuntu-latest"]'
           case "${TARGET}" in
             libtriton_jit)
@@ -159,10 +124,7 @@ jobs:
               outdir=rpm-packages
               ref=master
               ver=''
-              # x86_64 only because of the build inputs, not the source: the
-              # build installs torch and triton from flagos-pypi-nvidia, which
-              # publishes both for x86_64 alone while upstream has aarch64
-              # wheels for both. Add aarch64 here once the index carries them.
+              # x86_64 only: flagos-pypi-nvidia lacks aarch64 torch/triton wheels.
               image_fedora43=fedora:43
               image_openeuler2403=openeuler/cuda:13.0.0-oe2403lts
               image_rhel9=nvidia/cuda:12.6.0-devel-rockylinux9 ;;
@@ -181,31 +143,20 @@ jobs:
               image_rhel9=
               publish_runs_on='["self-hosted", "h100"]' ;;
             FlagTree-ascend)
-              # A second package class out of the same repository, not a second
-              # repository: this one is assembled from the wheel the ascend
-              # delivery workflow publishes, where the FlagTree target above
-              # compiles its own. The two differ in everything a row carries --
-              # architecture, suite, and the wheel-vs-source build -- so they
-              # are separate targets rather than one target with a dimension.
+              # Ascend packages the published delivery wheel, unlike the source-built
+              # FlagTree target, so its architecture and suites differ.
               repo=FlagTree
               script=packaging/rpm/helpers/build-flagtree-rpm.sh
-              # Quoted: shellcheck reads a bare `env` as a command.
+              # Quote env: shellcheck reads it as a command.
               base_arg='env'
               script_arg=ascend
               spec=packaging/rpm/specs/flagtree.spec
               outdir=dist-rpm/output
-              # aarch64 only, and openEuler 24.03 only: the published wheel is
-              # cp311 + linux_aarch64, and 24.03 is the only suite here whose
-              # python3 is 3.11. An rpm for aarch64 has to be built on aarch64
-              # anyway, so this is one hosted arm64 row.
+              # aarch64/openEuler 24.03 only: the published wheel is cp311 + linux_aarch64,
+              # matching that suite Python 3.11.
               arches=aarch64
-              # The spec's Version also selects which published wheel is taken
-              # (0.6.1 -> the highest flagtree-0.6.1+ascend*), so `version`
-              # here moves both together.
-              #
-              # Packaging lands with flagos-ai/FlagTree#1461. Until a release
-              # tag carries it, this target builds only from `pull/1461`, which
-              # cannot be published.
+              # version moves the spec Version and selected 0.6.1+ascend wheel together.
+              # Packaging awaits FlagTree#1461; pull/1461 cannot be published.
               ref=main
               ver=''
               image_fedora43=
@@ -242,14 +193,11 @@ jobs:
               base_arg=flag
               spec=packaging/rpm/specs/flagfft.spec
               outdir=rpm-packages
-              # openeuler24.03 is the only suite with an image, and this tag
-              # does not build there: the bundled libtriton_jit wants
-              # nlohmann_json >= 3.11.3 where openEuler ships 3.11.2 (FlagFFT#26
-              # is the workaround on main). No rpm until a release carries it.
+              # This tag lacks the FlagFFT#26 workaround for openEuler 24.03:
+              # libtriton_jit needs nlohmann_json 3.11.3, but the suite has 3.11.2.
               ref=v0.2.0
               ver=v0.2.0
-              # The spec BuildRequires nlohmann-json-devel, which the
-              # Dockerfile does not install; add it here.
+              # Dockerfile omits the spec BuildRequires nlohmann-json-devel.
               base_pkgs="nlohmann-json-devel python3-wheel"
               image_fedora43=
               image_openeuler2403=openeuler/cuda:13.0.0-oe2403lts
@@ -257,18 +205,14 @@ jobs:
             flagtree-cpu)
               repo=flagtree-cpu
               script=packaging/rpm/helpers/build-flagtree-cpu-rpm.sh
-              # Quoted: shellcheck reads a bare `env` as a command substitution.
+              # Quote env: shellcheck reads it as command substitution.
               base_arg='env'
               spec=packaging/rpm/specs/flagtree-cpu.spec
               outdir=dist-rpm/output
-              # The CPU backend needs no vendor SDK and no accelerator, so it
-              # is the one native target that builds from the distribution
-              # alone on both architectures -- its spec is ExclusiveArch:
-              # aarch64 x86_64. It builds LLVM, which takes about two hours on
-              # a hosted arm64 runner.
+              # CPU builds on both architectures without a vendor SDK or accelerator;
+              # LLVM takes about two hours on hosted arm64.
               arches='x86_64 aarch64'
-              # Packaging lands with flagos-ai/flagtree-cpu#8; until then this
-              # target builds only from `pull/8`, which cannot be published.
+              # Packaging awaits flagtree-cpu#8; pull/8 cannot be published.
               ref=main
               ver=''
               image_fedora43=fedora:43
@@ -291,8 +235,7 @@ jobs:
             echo "default_version=${ver}"
             echo "arches=${arches}"
           } >> "$GITHUB_OUTPUT"
-          # An override may narrow the architecture list but never widen it --
-          # same rule as the suites below, for the same reason.
+          # An override narrows architectures and suites, never widens them.
           for a in ${ARCHES:-}; do
             case " ${arches} " in
               *" ${a} "*) ;;
@@ -305,10 +248,7 @@ jobs:
             *" ${ARCH} "*) echo "build_arch=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "build_arch=false" >> "$GITHUB_OUTPUT" ;;
           esac
-          # The base image for the suite this matrix row builds. Empty means the
-          # target has no image for that distribution and the row is skipped --
-          # so this has to be emitted, or every row skips and the run reports
-          # success having built nothing.
+          # Emit an empty image for unsupported rows or an all-skipped run looks successful.
           valid_suites=""
           [ -n "${image_fedora43}" ] && valid_suites="fedora43"
           [ -n "${image_openeuler2403}" ] && valid_suites="${valid_suites:+$valid_suites }openeuler24.03"
@@ -342,9 +282,7 @@ jobs:
             echo "::error::publish requires verify - an unverified package must not reach the repository"
             exit 1
           fi
-          # The matrix above is what gets built and verified; a suite outside
-          # it has no package to publish, and asking for one is a mistake worth
-          # naming rather than a silent no-op.
+          # Requesting a suite outside the build matrix is an error, not a no-op.
           BUILT="fedora43 openeuler24.03 rhel9"
           for suite in ${SUITES:-}; do
             case " ${BUILT} " in
@@ -356,7 +294,7 @@ jobs:
           done
           echo "Publish targets: ${SUITES:-${BUILT}}"
 
-      # Only for scripts/clone-ref.sh; the component source goes under src/.
+      # clone-ref.sh uses this checkout; component source goes under src/.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
@@ -463,22 +401,18 @@ jobs:
               | docker build -t "flagos-base:${{ matrix.suite }}-${{ matrix.arch }}" -
             BASE_IMAGE="flagos-base:${{ matrix.suite }}-${{ matrix.arch }}"
           fi
-          # ${VAR:+"${VAR}"} so a target without a script argument passes
-          # none, rather than an empty positional the script would read as one.
+          # ${VAR:+"${VAR}"} omits an empty optional argument.
           case "${{ steps.cfg.outputs.base_arg }}" in
             flag) bash "${{ steps.cfg.outputs.script }}" --base-image "${BASE_IMAGE}" ${SCRIPT_ARG:+"${SCRIPT_ARG}"} ;;
             env)  RPM_BASE_IMAGE="${BASE_IMAGE}" bash "${{ steps.cfg.outputs.script }}" ${SCRIPT_ARG:+"${SCRIPT_ARG}"} ;;
             arg)  bash "${{ steps.cfg.outputs.script }}" "${BASE_IMAGE}" ${SCRIPT_ARG:+"${SCRIPT_ARG}"} ;;
             *)    echo "::error::unknown base_arg"; exit 1 ;;
           esac
-          # Every binary package, not the first: these builds emit a runtime
-          # and a -devel package, and taking one would silently drop the other.
-          # Source rpms are build inputs, not something a user installs.
+          # Include runtime and -devel packages; source RPMs are build inputs.
           mapfile -t rpms < <(find "${{ steps.cfg.outputs.outdir }}" -name '*.rpm' ! -name '*.src.rpm' | sort)
           [ "${#rpms[@]}" -gt 0 ] || { echo "::error::the build produced no binary rpm"; exit 1; }
           mkdir -p out && cp "${rpms[@]}" out/
-          # Read back by the publish job, which has to learn the suite from
-          # inside the artifact rather than from its name -- see there.
+          # Publish reads the suite from this file, not the artifact name.
           echo "${{ matrix.suite }}" > out/SUITE
           echo "built=yes" >> "$GITHUB_OUTPUT"
           echo "Built ${#rpms[@]} package(s):"
@@ -619,9 +553,8 @@ jobs:
             pkg/VERIFIED_${{ matrix.suite }}_${{ matrix.arch }}
           retention-days: 7
 
-  # Sign verified packages on a hosted runner so RPM_GPG_PRIVATE_KEY never
-  # enters shared self-hosted upload nodes (such as h100) and signing does not
-  # depend on self-hosted host packages or docker.io reachability.
+  # Sign on hosted runners to keep RPM_GPG_PRIVATE_KEY off shared self-hosted
+  # nodes and avoid depending on their packages or docker.io access.
   sign:
     needs: [build, verify]
     if: ${{ inputs.publish }}
@@ -718,8 +651,7 @@ jobs:
           path: built-manifest
           merge-multiple: true
 
-      # Only signed-* artifacts are downloaded here, and every built row in
-      # the selected suites must present both VERIFIED and SIGNED markers.
+      # Every built row needs both VERIFIED and SIGNED markers.
       - name: Download signed .rpm packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -797,8 +729,7 @@ jobs:
             echo "::error::no suite accepted the upload"
             exit 1
           fi
-          # A partial success is worse than none: a -devel package can be
-          # installable while the runtime it needs is absent.
+          # A partial upload can leave -devel installable without its runtime package.
           if [ "$uploaded" -ne "$attempted" ]; then
             echo "::error::published ${uploaded} of ${attempted} upload(s)"
             exit 1

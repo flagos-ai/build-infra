@@ -17,29 +17,10 @@ name: Flash-Attn Wheel
 permissions:
   contents: read
 
-# Build source-compiled flash_attn wheels (nvidia backends only) and
-# (optionally) upload them to the internal PyPI.
-#
-# GitHub prebuilt wheels are ABI-locked to torch 2.8 (newest cu12 =
-# 2.8.3.post1+cu12torch2.8) and die on import against torch 2.10/2.13
-# (`undefined symbol: c10_cuda_check_implementation`), and FA3/FA4 have
-# no usable wheels — so the nvidia megatron_rl app images need a
-# self-built wheel (packaging/flash-attn/Containerfile).
-#
-# The wheel's runtime ABI is bound to the BUILD-TIME torch, so the
-# backend map below must match configs.yaml's torch for that backend:
-#
-#   nvidia-cuda13.3  BASE_IMAGE=cuda:13.3.0-devel  torch 2.13.0+cu130  fl.cu130.torch213
-#
-# WHEEL_TAG becomes the PEP 440 local segment (FLASH_ATTN_LOCAL_VERSION).
-# TORCH_INDEX defaults inside the Containerfile to the vendor PyPI
-# (flagos-pypi-nvidia) — the same index the runtime installs torch from.
-#
-# Build machine = the h100 runner (devel images cached on node); no GPU
-# needed — pure compilation. The Containerfile's own gates (wheel shape,
-# METADATA version, ABI-load smoke) fail `docker build` on a broken
-# wheel, so a bad wheel never reaches the extract/upload steps. Uploads
-# are manual, no schedule.
+# Prebuilt wheels are locked to torch 2.8 and fail on 2.10/2.13 with
+# undefined symbol c10_cuda_check_implementation; FA3/FA4 have no usable wheels.
+# Runtime ABI binds to build-time torch: the backend map must match configs.yaml.
+# The Containerfile rejects broken wheels before extract/upload.
 
 on:
   workflow_dispatch:
@@ -67,10 +48,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -78,7 +56,6 @@ jobs:
 
   build:
     needs: authorize
-    # The build needs nvcc + cuDNN only.
     runs-on: [self-hosted, h100]
     env:
       IMAGE: flash-attn-wheel:${{ github.run_id }}
@@ -111,10 +88,6 @@ jobs:
           FLASH_ATTN_VERSION: ${{ inputs.flash_attn_version }}
         run: |
           set -euo pipefail
-          # Wheel-shape gate, METADATA version gate and ABI-load smoke run
-          # inside this build; a failure here means the wheel is broken and
-          # must not be published. TORCH_INDEX is not passed — the
-          # Containerfile defaults it to the vendor PyPI (flagos-pypi-nvidia).
           docker build \
             --build-arg BASE_IMAGE="${BASE_IMAGE}" \
             --build-arg TORCH_VERSION="${TORCH_VERSION}" \
@@ -123,7 +96,6 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # For inspection only; the upload reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/flash-attn
         run: |
@@ -134,8 +106,6 @@ jobs:
           docker rm "$cid" >/dev/null
           ls -la wheels/*.whl
 
-      # Default false so a manual build from a branch is safe; the build gates
-      # already vetted the wheel.
       - name: Upload to internal PyPI
         if: ${{ inputs.upload }}
         env:
@@ -148,21 +118,15 @@ jobs:
           fi
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
-          # Upload inside the build image (the toolchain lives there); the
-          # secret travels via `-e NEXUS_TOKEN`, never an argument list.
-          # resource.flagos.net is inside the Containerfile's baked NO_PROXY.
-          # --break-system-packages: the nvcr devel image's python3 is PEP 668
-          # externally-managed (the Containerfile already overrides it).
+          # Pass NEXUS_TOKEN through the environment, never the argument list.
+          # The nvcr image's Python is PEP 668 externally managed.
           echo ">>> uploading $(docker run --rm "$IMAGE" sh -c 'ls /wheels/*.whl' | tr '\n' ' ') to ${pypi_repo}"
           docker run --rm \
             -e NEXUS_TOKEN \
             -e pypi_repo="${pypi_repo}" \
             "$IMAGE" \
             bash -euo pipefail -c '
-              # Upgrade pkginfo too: setuptools >=77 (PEP 639) stamps
-              # Metadata-Version 2.4 into the wheel, which older pkginfo cannot
-              # parse ("Metadata is missing required fields: Name, Version") ->
-              # twine aborts before upload. pkginfo >=1.11 reads 2.4.
+              # Older pkginfo aborts on Metadata-Version 2.4.
               python3 -m pip install --quiet --break-system-packages \
                 --index-url "https://mirrors.aliyun.com/pypi/simple" \
                 --upgrade twine pkginfo
@@ -178,8 +142,6 @@ jobs:
         if: ${{ inputs.upload }}
         run: |
           set -euo pipefail
-          # Same derivation as the upload step's (its shell does not survive
-          # into this step).
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-flagos-pypi-nvidia}"
           mkdir -p .wheel-info
@@ -199,15 +161,10 @@ jobs:
         if: ${{ always() }}
         run: docker rmi "$IMAGE" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write

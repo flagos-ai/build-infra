@@ -14,39 +14,12 @@
 
 name: FlagTree Daily Wheel
 
-# The daily FlagTree build, published to flagos-pypi-daily as one distribution
-# per backend (`flagtree-nvidia`, `flagtree-iluvatar`, ...). The release line
-# (flagtree-wheel.yml, manual) keeps publishing plain `flagtree` to the vendor
-# indexes; this file never touches those. One row per backend that has a
-# `daily:` block in packaging/flagtree/backends.yaml.
-#
-# The point of the separate distribution name is the consumer's command: with
-# the backend in the name, the public version segment carries the date alone and
-# `pip install --pre flagtree-nvidia` resolves to the newest daily on its own.
-# A backend token in the local segment cannot do that — a `==` specifier with a
-# local label matches the whole segment exactly, so `flagtree==0.7.1+nvidia3.6`
-# would never match `0.7.1.dev<date>+nvidia3.6`. Since every backend is already
-# its own project, the daily publishes the date alone: `0.7.1.dev20261015`.
-# Full scheme: packaging/flagtree/README.md.
-#
-# The commit a wheel was built from is not in the version -- it is a
-# `Project-URL: Source-Commit` line in the wheel's METADATA, written into the
-# clone by the Containerfile. `pip show -v flagtree-nvidia` reads it back.
-#
-# THE TWO WAYS IT RUNS. The cron publishes the day and skips a day already on
-# the index. A manual dispatch is the escape hatch for a fix merged after 01:37:
-# it never skips, and it publishes the same version the cron did -- Nexus on this
-# server has redeploy enabled, so the file is replaced rather than refused. A
-# second manual run that day replaces the first the same way. One consequence to
-# know about rather than discover: a consumer on a warm pip cache may keep the
-# wheel it already fetched, since neither the version nor the URL changed.
-#
-# The skip is decided per row, in the plan job, so a backend already published
-# today neither occupies its runner nor holds up another backend's row.
-#
-# Like the release file, this builds inside docker so the wheel is self-owned
-# and reproducible. No GPU is needed: the build compiles LLVM/Triton and only
-# the smoke test imports the result.
+# Publish daily flagtree-<backend> distributions without touching release indexes.
+# Backend-specific project names let pip --pre resolve date-only versions; source
+# commits live in Project-URL metadata (packaging/flagtree/README.md).
+# Cron skips rows already published; manual runs redeploy the same day version.
+# A warm pip cache can retain the earlier wheel because version and URL are unchanged.
+# Docker builds need no GPU; only the smoke test imports the wheel.
 
 on:
   workflow_dispatch:
@@ -68,7 +41,7 @@ on:
         type: string
         default: ''
   schedule:
-    # Daily at 01:37 UTC, after the FlagGems daily at 01:17.
+    # Daily at 01:37 UTC, after FlagGems at 01:17.
     - cron: '37 1 * * *'
 
 defaults:
@@ -84,8 +57,7 @@ env:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; the cron path is not gated.
+    # builders.txt gate for manual runs; cron is ungated.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -93,8 +65,7 @@ jobs:
 
   plan:
     needs: authorize
-    # On ubuntu-latest, not a build runner: this job only reads github and the
-    # index, and it is what decides whether any build runner is occupied at all.
+    # Plan on ubuntu-latest so already-published rows use no build runner.
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -119,19 +90,16 @@ jobs:
           for pair in $BUILDER_IMAGE_OVERRIDE; do argv+=(--builder-image "$pair"); done
           if [ "$EVENT_NAME" != schedule ]; then argv+=(--rows $SELECTED); fi
           python3 scripts/flagtree_plan.py "${argv[@]}" > matrix.json
-          # Assigned first: `echo "matrix=$(...)"` would discard a jq failure and
-          # leave a green run with an empty matrix.
+          # Assign first so a jq failure fails the job.
           matrix="$(jq -c . matrix.json)"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: [authorize, plan]
-    # Every row may have been skipped as already published.
+    # All rows may already be published.
     if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
     strategy:
-      # One backend's failure must not cancel the others. No serialization: each
-      # row runs on its own backend's nodes, so a concurrent refresh of every
-      # backend does not queue behind one machine.
+      # Rows run concurrently on backend nodes; one failure must not cancel others.
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ fromJSON(matrix.runson) }}
@@ -148,8 +116,7 @@ jobs:
           python3 scripts/check_disk_space.py --min-gb "${{ matrix.disk_min_gb }}" --workspace-min-gb 5
 
       - name: Harbor login
-        # Only to pull the builder stage. A bare docker-hub ref (`ubuntu:22.04`,
-        # what the cold path uses) carries no registry host to log in to.
+        # Login only for registry builder stages; bare Docker Hub cold bases need none.
         env:
           BUILDER_IMAGE: ${{ matrix.builder_image }}
           HARBOR_USER: ${{ secrets.HARBOR_USER }}
@@ -171,11 +138,8 @@ jobs:
           exit 1
 
       - name: Check the builder image against its Containerfile
-        # The builder stage returns early once its readiness marker matches, so
-        # whatever the published image staged is what this wheel is built
-        # against. An image older than its Containerfile therefore builds a
-        # different wheel than the cold path does, silently, while the cache key
-        # still matches. Compare the recorded inputs before building on top.
+        # Published builders exit early on readiness markers; stale images would
+        # silently build different wheels. Compare recorded inputs first.
         run: |
           set -euo pipefail
           if ! python3 -c "import yaml" 2>/dev/null; then
@@ -197,34 +161,25 @@ jobs:
           BUILDER_IMAGE: ${{ matrix.builder_image }}
         run: |
           set -euo pipefail
-          # The ascend builders name their ref ARG FLAGTREE_REF, not
-          # FLAGTREE_VERSION: their base is the runtime image, whose zz-flagos.sh
-          # reads FLAGTREE_VERSION as a pip version request in every shell, so a
-          # ref there would be installed as a package. The other backends keep
-          # FLAGTREE_VERSION; passing the wrong name is a silent no-op, hence the
-          # branch.
+          # Ascend builders take FLAGTREE_REF; FLAGTREE_VERSION is a pip version request
+          # in their runtime base (wrong names silently do nothing).
           ref_arg=FLAGTREE_VERSION
           case "$TARGET" in ascend-cann*) ref_arg=FLAGTREE_REF ;; esac
-          # FLAGTREE_VERSION unconditionally: the daily builds the Containerfile's
-          # default (wheel) target, and every backend's wheel stage takes the ref.
           build_args=(
             --build-arg "${ref_arg}=${FLAGTREE_REF}"
             --build-arg "FLAGTREE_WHEEL_VERSION=${FLAGTREE_WHEEL_VERSION}"
             --build-arg "FLAGTREE_WHEEL_NAME=${FLAGTREE_WHEEL_NAME}"
             --build-arg "BUILDER_IMAGE=${BUILDER_IMAGE}"
           )
-          # The runner's proxy, relayed verbatim; an invented value sends an
-          # internal fetch through the tunnel. The Containerfiles declare the
-          # ARGs, so they stay with the build and are not persisted.
+          # Relay proxies verbatim as build ARGs; invented values can tunnel internal fetches.
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
           [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
           [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
           [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
-          # --no-cache even with a builder image: the clone layer is keyed on
-          # the ref NAME, not content, so only a real rebuild can change what a
-          # given date's wheel contains.
+          # --no-cache: clone layers key on ref name, not content, so only rebuilds
+          # update a given date wheel.
           docker build --no-cache "${build_args[@]}" -t "$IMAGE" -f "$TARGET" .
 
       - name: Extract the wheel
@@ -246,9 +201,7 @@ jobs:
           DIST: ${{ matrix.dist_name }}
         run: |
           set -euo pipefail
-          # FlagTree owns the version rule; this asserts it still produces what
-          # this workflow asked for, so a change upstream fails the build instead
-          # of publishing an unexpected version.
+          # Assert upstream versioning still matches the requested daily version.
           whl="$(ls wheels/*.whl)"
           echo ">>> $whl"
           case "$(basename "$whl")" in
@@ -267,10 +220,6 @@ jobs:
           version = fields.get("Version", "")
           print(">>> Name:", fields.get("Name"), "Version:", version)
           assert fields.get("Name") == dist, fields
-          # The version is the date, and nothing else. The sha and the backend
-          # token used to live in the local segment; the distribution name and
-          # the Source-Commit below carry them now. `expected` is composed by
-          # the plan job, so agreeing with it is the whole assertion.
           assert version == expected, (version, expected)
           source_commits = [l for l in lines if l.startswith("Project-URL: Source-Commit, ")]
           print(">>>", *source_commits)
@@ -280,14 +229,8 @@ jobs:
           ), source_commits
           PY
 
-      # Publishing as-is: the build gates already vetted the wheel.
-      #
-      # A plain upload, with no skip-if-exists anywhere near it. Nexus on this
-      # server has redeploy enabled, so a file already on the index is replaced
-      # rather than a 400 answered -- which is what lets a manual run put a fix
-      # in front of consumers under the day's own version. A later change that
-      # adds `--skip-existing` here would silently turn the manual path back
-      # into a no-op.
+      # Nexus redeploy replaces the day file so manual fixes keep their version.
+      # Do not add --skip-existing; that would make manual reruns no-ops.
       - name: Upload to the daily PyPI
         if: ${{ github.event_name == 'schedule' || inputs.upload }}
         working-directory: packaging/flagtree
@@ -295,8 +238,7 @@ jobs:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
           set -euo pipefail
-          # `-v wheels` is the job's packaging/flagtree/wheels, the same directory
-          # GITHUB_WORKSPACE would not name inside the container.
+          # The relative wheels path matches the job workspace inside the bind mount.
           WHEEL_UPLOAD_REPO="$PYPI_REPO" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
           WHEEL_UPLOAD_MOUNT="wheels:/wheels:ro" \

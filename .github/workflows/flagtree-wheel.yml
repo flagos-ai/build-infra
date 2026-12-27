@@ -14,28 +14,12 @@
 
 name: FlagTree Wheel
 
-# Builds a packaging/flagtree/<target> wheel and optionally uploads it to the
-# vendor PyPI. Two target families: self-contained Containerfiles (metax /
-# nvidia-cuda / iluvatar / sunrise / hcu / hcu-dtk2610 / mthreads /
-# mthreads-musa5.3.0 / enflame / tsingmicro / evas), and the ascend pair,
-# whose build machine is
-# its backend's runtime image and which is therefore named after that backend —
-# the Containerfile, this workflow's target and generate_matrix.py's backend name
-# are the same string. `prepare` resolves what that difference implies: the runner
-# labels and the vendor index, and — for the ascend pair only — the cold base.
-# The Containerfile's gates fail `docker build` on an unusable wheel, so a bad
-# wheel never reaches extract/upload.
-#
-# The two hcu targets are one FlagTree line built for two interpreters: `hcu` is
-# the 26.04 line's cp310 and `hcu-dtk2610` the 26.10 line's cp312. They publish
-# to the same index at different versions, because each line's base image carries
-# a clang-18 that takes one `numRecords` width in make.buffer.rsrc.
-#
-# The two mthreads targets are the same split: `mthreads` is the 5.2.0 line's
-# cp310 and `mthreads-musa5.3.0` the 5.3.0 line's cp312. They publish different
-# versions (0.7.0 vs 0.8.0rc1): the 0.7.0 cp312 wheel cannot compile `tl.dot`
-# on that line, so the 5.3.0 runtime pins the 0.8.0rc1 one. Both versions stay
-# on the index, so a `==` pin still selects by interpreter alone.
+# Build target wheels in self-contained Containerfiles, except ascend targets
+# which use their backend runtime as the cold base. prepare resolves runners,
+# indexes and cold bases; Containerfile gates reject unusable wheels.
+# hcu splits 26.04 cp310 from 26.10 cp312 because clang-18 ABIs differ.
+# mthreads splits 5.2 cp310 (0.7.0) from 5.3 cp312 (0.8.0rc1) because the older
+# wheel cannot compile tl.dot there. Both stay indexed for interpreter-based pins.
 
 on:
   workflow_dispatch:
@@ -99,15 +83,13 @@ permissions:
 
 jobs:
   authorize:
-    # checkout lets the local composite action resolve from the workspace.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/check-trigger-author
 
   prepare:
-    # Runner labels, runtime image, index and upload repo, from the single source
-    # of truth.
     needs: authorize
     runs-on: ubuntu-latest
     outputs:
@@ -128,17 +110,9 @@ jobs:
           EXTRA_PYPI_OVERRIDE: ${{ inputs.extra_pypi }}
         run: |
           set -euo pipefail
-          # Which configs.yaml backend a target belongs to, when it has one;
-          # the ascend targets ARE the backend names.
-          # The two hcu targets are NOT interchangeable: the Containerfiles
-          # differ in interpreter and LLVM cache key, yet resolve the same
-          # runner label and vendor index — hence the explicit mapping.
-          #
-          # `in_base` marks the targets whose build machine IS that backend's
-          # runtime image. They take the same `BUILDER_IMAGE` arg every other
-          # backend does -- it is the builder stage's base -- but for them the cold
-          # value is a registry ref rather than a bare ubuntu, so it has to be
-          # passed rather than left to the Containerfile's default.
+          # Map targets to config backends; ascend targets already use backend names.
+          # hcu targets differ by interpreter and LLVM cache key despite sharing runner
+          # and index. in_base marks runtime-based cold bases needing BUILDER_IMAGE.
           backend=""; in_base=no
           case "$TARGET" in
             ascend-cann*) backend="$TARGET";                in_base=yes ;;
@@ -165,16 +139,14 @@ jobs:
           cat matrix.json
           echo "runson=$(jq -c '.include[0].runson | fromjson' matrix.json)" >> "$GITHUB_OUTPUT"
           if [ "$in_base" = yes ]; then
-            # A version bump reaches the runtime images later than configs.yaml: until
-            # then the build takes a tag of a previous stack version.
+            # Runtime tags can lag configs.yaml version bumps; previous stack tags build meanwhile.
             echo "base_image=${BASE_IMAGE_OVERRIDE:-$(jq -r '.include[0].image_tag' matrix.json)}" >> "$GITHUB_OUTPUT"
             echo "extra_pypi=${EXTRA_PYPI_OVERRIDE:-$(jq -r '.include[0].extra_pypi' matrix.json)}" >> "$GITHUB_OUTPUT"
           else
             echo "base_image=" >> "$GITHUB_OUTPUT"
             echo "extra_pypi=" >> "$GITHUB_OUTPUT"
           fi
-          # Off the matrix's vendor index, not the target name: it is the field the
-          # runtime images are built from.
+          # Use the matrix vendor index, not a target-derived name.
           flagos_pypi=$(jq -r '.include[0].flagos_pypi' matrix.json)
           echo "pypi_repo=$(basename "$(dirname "$flagos_pypi")")" >> "$GITHUB_OUTPUT"
 
@@ -199,12 +171,8 @@ jobs:
         run: |
           set -euo pipefail
           test -f "$TARGET" || { echo "ERROR: packaging/flagtree/$TARGET not found" >&2; exit 1; }
-          # The ascend builders name their ref ARG FLAGTREE_REF, not
-          # FLAGTREE_VERSION: their base is the runtime image, whose zz-flagos.sh
-          # reads FLAGTREE_VERSION as a pip version request in every shell, so a
-          # ref there would be installed as a package. The other backends keep
-          # FLAGTREE_VERSION; passing the wrong name is a silent no-op, hence the
-          # branch.
+          # Ascend builders take FLAGTREE_REF; FLAGTREE_VERSION is a pip version request
+          # in their runtime base (wrong names silently do nothing).
           ref_arg=FLAGTREE_VERSION
           case "$TARGET" in ascend-cann*) ref_arg=FLAGTREE_REF ;; esac
           build_args=()
@@ -215,27 +183,21 @@ jobs:
             build_args+=(--build-arg "FLAGTREE_WHEEL_VERSION=${FLAGTREE_WHEEL_VERSION}")
           fi
           if [ -n "${DEP_KEYS:-}" ]; then
-            # Only sunrise carries two staged sets today; an unset value keeps
-            # each Containerfile's own default.
+            # Only sunrise has two staged sets; empty preserves Containerfile defaults.
             build_args+=(--build-arg "DEP_KEYS=${DEP_KEYS}")
           fi
           if [ -n "${COLD_BASE:-}" ]; then
-            # The ascend pair's build machine IS the backend's runtime image, so
-            # their Containerfile's cold base arg is BUILDER_IMAGE -- the same
-            # name the daily line points at a published stage.
             build_args+=(--build-arg "BUILDER_IMAGE=${COLD_BASE}")
             build_args+=(--build-arg "EXTRA_PYPI=${EXTRA_PYPI}")
           fi
-          # The runner's proxy, relayed verbatim; an invented value sends an
-          # internal fetch through the tunnel. The Containerfiles declare the
-          # ARGs, so they stay with the build and are not persisted.
+          # Relay proxies verbatim as build ARGs; invented values can tunnel internal fetches.
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
           [ -n "${http_proxy_val}" ] && build_args+=(--build-arg "http_proxy=${http_proxy_val}")
           [ -n "${https_proxy_val}" ] && build_args+=(--build-arg "https_proxy=${https_proxy_val}")
           [ -n "${no_proxy_val}" ] && build_args+=(--build-arg "no_proxy=${no_proxy_val}")
-          # --no-cache: the clone layer is keyed on the ref NAME, not its content.
+          # --no-cache: clone layers key on ref name, not content.
           docker build --no-cache "${build_args[@]}" -t "$IMAGE" -f "$TARGET" .
 
       - name: Extract the wheel
@@ -248,7 +210,6 @@ jobs:
           docker rm "$cid" >/dev/null
           ls -la wheels/*.whl
 
-      # Published as-is: the build gates already vetted the wheel.
       - name: Upload to vendor PyPI
         if: ${{ inputs.upload }}
         working-directory: packaging/flagtree
@@ -256,15 +217,12 @@ jobs:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
         run: |
           set -euo pipefail
-          # vendor = first segment of the target (nvidia-cuda -> nvidia); the ascend
-          # targets get their repo from `prepare` instead.
+          # Non-ascend vendor is the target first segment; ascend uses prepare output.
           vendor="${TARGET%%-*}"
           pypi_repo="${{ inputs.pypi_repo }}"
           pypi_repo="${pypi_repo:-${{ needs.prepare.outputs.pypi_repo }}}"
           pypi_repo="${pypi_repo:-flagos-pypi-${vendor}}"
-          # The uploader image carries twine and pkginfo at versions that read
-          # PEP 639 metadata (2.4), which the runner's own python is not
-          # guaranteed to have; see packaging/upload/.
+          # The uploader image supplies twine/pkginfo with Metadata-Version 2.4 support.
           WHEEL_UPLOAD_REPO="$pypi_repo" \
           WHEEL_UPLOAD_PATHS="/wheels/*.whl" \
           WHEEL_UPLOAD_MOUNT="wheels:/wheels:ro" \

@@ -17,38 +17,11 @@ name: VLLM Wheel
 permissions:
   contents: read
 
-# Build + repack the vllm wheel set, then fan it out to the vendor PyPI
-# indexes. This is the CI consolidation of the manual
-# packaging/vllm/build-and-repack.sh — same build (a runtime
-# flagos-runtime-{vendor}-{backend}:{version} image, VLLM_TARGET_DEVICE=empty
-# source build), same repack (packaging/script/repack.py + config.yaml).
-#
-# ONE JOB PER PLATFORM, NOT PER BACKEND. An empty-mode repacked set is a
-# function of (python, arch) alone: the empty build produces no compiled member,
-# the repacked top-level wheel is py3-none-any, and the repacked deps come from
-# the public indexes at the version the wheel declares. So every backend that
-# shares a (python, arch) resolves the same bytes, and the platform rows below
-# replace what used to be a 22-row per-backend matrix — see
-# packaging/script/README.md.
-#
-# nvidia-cuda13.3 is the exception: mode=standard downloads the prebuilt wheel,
-# so it has its own lane uploading only to flagos-pypi-nvidia. The mode is a
-# per-row field in wheel-platforms.yaml, passed to the script as --mode below.
-#
-# Each row builds in ONE backend's runtime image (that platform's first
-# backend in configs.yaml) and uploads the whole set to every index that
-# platform serves. The set stays whole on each index because the top-level
-# wheel pins its deps to `==<version>+flagos`, and under PEP 440 a local
-# version is satisfyable only by an index that carries it — so an index that
-# received the top-level wheel without its deps would have an unsatisfiable
-# pin, and one that received the deps alone would serve nothing.
-#
-# The platform → index map is stated in set-matrix below, not derived: it is
-# four rows, and a reviewer reading them is the check. Adding a backend, or
-# moving one to another python, means editing the row it belongs to.
-#
-# Upload target defaults to the row's pypi_repos list; pypi_repo overrides it
-# with a single index. There is no schedule: uploads are manual.
+# Build and repack vllm per (python, arch) platform in a backend runtime image.
+# Empty-mode wheels have no compiled members, so sharing a platform yields the
+# same bytes. nvidia-cuda13.3 standard mode downloads a prebuilt wheel and uses
+# its own lane. Upload each exact pinned wheel set to every index in the explicit
+# platform map (packaging/vllm/wheel-platforms.yaml); pypi_repo selects one index.
 
 on:
   workflow_dispatch:
@@ -76,10 +49,7 @@ defaults:
 
 jobs:
   authorize:
-    # Only accounts listed in .github/builders.txt may trigger this workflow
-    # manually; see .github/actions/check-trigger-author for the check.
-    # actions/checkout is required: local composite actions are resolved from
-    # the workspace, so the repo must exist before the action step runs.
+    # builders.txt gate; checkout first for local composite actions.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -97,10 +67,6 @@ jobs:
         run: |
           python3 -c "import yaml" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages pyyaml
-      # The matrix IS packaging/vllm/wheel-platforms.yaml. This step only reads
-      # it, folds in the stack version from configs.yaml, and (for a single-row
-      # dispatch) keeps the one row whose name matches. No logic lives here that
-      # the table does not already state.
       - id: set-matrix
         run: |
           set -euo pipefail
@@ -130,15 +96,11 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Wraps build-and-repack.sh; the runtime image must already exist on the
-      # runner (pulled by the script, `|| true`). No HTTPS_PROXY needed: the
-      # source comes from the internal filestore / aliyun, never github.com.
+      # The script pulls the runtime image; internal filestore/aliyun sources need no HTTPS_PROXY.
       - name: Build + repack the vllm wheel set
         run: |
           set -euo pipefail
-          # STACK_VERSION is left to the script, which reads configs.yaml.
-          # matrix.mode / matrix.python_tag are empty for rows without the key
-          # → the script's defaults (empty build, py3-none-any wheel).
+          # Empty mode/python_tag fields use script defaults: empty build, py3-none-any wheel.
           bash packaging/vllm/build-and-repack.sh \
             "${{ matrix.name }}" \
             --mode "${{ matrix.mode }}" \
@@ -148,8 +110,7 @@ jobs:
       - name: Audit the wheel dependencies
         run: |
           set -euo pipefail
-          # ${{ matrix.name }} cannot be substituted inside a bash
-          # parameter-expansion expression; expand into a local var first.
+          # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
@@ -159,10 +120,7 @@ jobs:
             --watch numpy==1.26.4 --watch vllm \
             "/tmp/vllm-repack-${vendor}-${backend}/output/"*.whl
 
-      # The whole set goes to every index this platform serves — the top-level
-      # wheel and the exact xgrammar / opencv-python-headless /
-      # compressed-tensors it was repacked against. Runs on the uploader image
-      # (packaging/upload/), never the runner's own python.
+      # Upload the whole matched wheel set from the uploader image, never host Python.
       - name: Upload to the vendor PyPI indexes
         if: ${{ inputs.upload }}
         env:
@@ -173,14 +131,11 @@ jobs:
             echo "ERROR: NEXUS_TOKEN secret is empty or unset" >&2
             exit 1
           fi
-          # `${{ matrix.name }}` cannot be substituted inside a bash
-          # parameter-expansion expression — expand into a local var first.
+          # Assign matrix.name first: GitHub expressions cannot run inside Bash parameter expansion.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
           work_dir="/tmp/vllm-repack-${vendor}-${backend}"
-          # pypi_repos already carries full flagos-pypi-<vendor> names; a
-          # single pypi_repo input overrides the whole fan-out with one index.
           repos="${{ inputs.pypi_repo }}"
           repos="${repos:-${{ matrix.pypi_repos }}}"
           echo ">>> uploading $(ls "${work_dir}/output/"*.whl | xargs -n1 basename) to ${repos}"
@@ -189,16 +144,8 @@ jobs:
           WHEEL_UPLOAD_MOUNT="${work_dir}/output:/wheels:ro" \
           bash packaging/upload/upload-wheels.sh
 
-      # The repack line's wheel version (e.g. 0.24.0+flagos) is the catalog
-      # version, and the filename spells it, so the version column is left
-      # empty and read from the file.
-      #
-      # Only vllm's own wheel is a catalog entry. output/ also holds the
-      # repacked indirect deps (xgrammar, compressed-tensors,
-      # opencv-python-headless) — uploaded to the same indexes, but vllm's
-      # private matched set: vllm's METADATA pins each to its exact +flagos
-      # version, so pip installs them with vllm and nothing addresses them on
-      # their own. One line per index, matching what the upload walked.
+      # Record only vllm itself, not its private pinned dependency set. The empty
+      # version column reads the wheel filename; write one row per uploaded index.
       - name: Record the publish events in the manifest
         if: ${{ inputs.upload }}
         run: |
@@ -225,13 +172,8 @@ jobs:
       - name: Clean up the build container and work dir
         if: ${{ always() }}
         run: |
-          # The container (root) writes build files into the host bind mount;
-          # under /tmp's sticky bit the runner user cannot delete them, so a
-          # plain `rm -rf` fails on every run that reaches file creation.
-          # Delete from inside the runtime image (root) first, then remove the
-          # empty host dir. `|| true` keeps a failed cleanup from failing the
-          # job — the work is already done (same pattern as
-          # vllm-plugin-wheel.yml).
+          # Root-owned bind mounts need container cleanup under /tmp sticky-bit rules.
+          # Cleanup must not fail a completed build.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           backend="${matrix_name#*-}"
@@ -240,15 +182,10 @@ jobs:
           docker run --rm -v "/tmp/vllm-repack-${vendor}-${backend}:/work" "${img}" rm -rf /work 2>/dev/null || true
           rm -rf "/tmp/vllm-repack-${vendor}-${backend}" 2>/dev/null || true
 
-  # Records what the publish steps above uploaded; the job body is shared —
-  # see record-wheel-info.yml. One committer per run is what keeps a fan-out
-  # dispatch from racing on packaging/packages.yaml.
+  # Shared body lives in record-wheel-info.yml.
   record-wheel-info:
     needs: build
-    # always(): the manifest left by a publish step that failed mid-way is
-    # still the record of what did get uploaded, and a skipped needs-job must
-    # not read as success here. The gate keeps this job off a run that
-    # published nothing.
+    # always(): a failed publish still leaves a partial manifest; a skipped needs-job must not read as success.
     if: ${{ always() && inputs.upload && !cancelled() }}
     permissions:
       contents: write
