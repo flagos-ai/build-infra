@@ -88,8 +88,9 @@ def ensure_dirs():
 # ── METADATA parsing ────────────────────────────────────────────────────
 
 
-_REQUIRES_DIST_RE = re.compile(r"^Requires-Dist:\s*(.+)$", re.IGNORECASE)
+# PEP 508 name: stops at first '[', '<', space, etc.
 _NAME_RE = re.compile(r"^([A-Za-z0-9_.-]+)")
+_REQUIRES_DIST_RE = re.compile(r"^Requires-Dist:\s*(.+)$", re.IGNORECASE)
 
 
 def parse_requires_dist(metadata_text: str) -> list[dict]:
@@ -102,7 +103,7 @@ def parse_requires_dist(metadata_text: str) -> list[dict]:
         raw = m.group(1).strip()
         name_match = _NAME_RE.match(raw)
         name = name_match.group(1) if name_match else raw
-        # Detect extras marker e.g. humming-kernels[cu13]==0.1.10
+        # extras marker, e.g. [cu13]
         extra = None
         em = re.match(r"^[^[]+\[([^\]]+)\]", raw)
         if em:
@@ -150,7 +151,6 @@ def _downgrade_metadata_version(text: str) -> str:
     Nexus rejects 2.4 wheels, so we downgrade to 2.2 by rewriting the version line
     and converting license fields.
     """
-    # Check if already 2.2 or earlier
     m = re.search(r"^Metadata-Version:\s*([\d.]+)", text, re.MULTILINE | re.IGNORECASE)
     if not m:
         return text
@@ -158,7 +158,6 @@ def _downgrade_metadata_version(text: str) -> str:
     if float(ver) < 2.3:
         return text  # already 2.2 or older — nothing to do
 
-    # Convert License-Expression to License
     license_text = None
     mle = re.search(r"^License-Expression:\s*(.+)$", text, re.MULTILINE | re.IGNORECASE)
     if mle:
@@ -168,7 +167,6 @@ def _downgrade_metadata_version(text: str) -> str:
     if license_text:
         text = _LICENSE_EXPRESSION_RE.sub(f"License: {license_text}", text)
 
-    # Remove License-File, Dynamic fields, and collapse multiple blank lines
     text = _LICENSE_FILE_RE.sub("", text)
     text = _DYNAMIC_RE.sub("", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
@@ -197,14 +195,11 @@ def _add_version_suffix(text: str, suffix: str) -> str:
 
     e.g. 'Version: 0.20.2' -> 'Version: 0.20.2+flagos'
     """
-    # Match the Version line and extract just the version number
     match = re.search(r'^Version:\s*([^\s+]+)', text, re.MULTILINE | re.IGNORECASE)
     if match:
         version = match.group(1).strip()
-        # Remove any existing suffix first
         version = re.sub(r'\+.*$', '', version)
         new_version = f"{version}+{suffix}"
-        # Replace the entire Version line
         text = re.sub(r'^(Version:\s*)[^\s+]+', rf'\g<1>{new_version}', text,
                       flags=re.MULTILINE | re.IGNORECASE, count=1)
     return text
@@ -279,7 +274,6 @@ def _pin_requires_dist_line(line: str, dep_name: str, pinned_version: str) -> st
     name, extras, marker = parsed
     if _normalize(name) != _normalize(dep_name):
         return None
-    # Ensure exactly one +flagos suffix on the pinned version
     base = re.sub(r"\+.*$", "", pinned_version)
     return f"Requires-Dist: {name}{extras}=={base}+flagos{marker}"
 
@@ -726,7 +720,6 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
         if "; extra" in rd["raw"]:
             continue
 
-        # spec without environment markers: "name>=1.0" → version spec ">=1.0"
         pkg_spec = rd["raw"].split(";", 1)[0].strip()
         pkg_spec = re.sub(r"\[.*\]", "", pkg_spec)
         m = _NAME_RE.match(pkg_spec)
@@ -846,7 +839,6 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
     visited.add(key)
     sub_repacked_deps: list[tuple[str, str]] = []
 
-    # Resolve and repack sub-dependencies
     dep_versions = resolve_dep_versions(meta_text, extra_indexes, pins=pins)
     for dep_name, dep_version in sorted(dep_versions.items()):
         sub_key = f"{_normalize(dep_name)}-{dep_version}"
@@ -864,16 +856,13 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
             sub_repacked_deps.append((dep_name, dep_version))
             sub_repacked_deps.extend(sub_sub_deps)
 
-    # Skip if nothing to strip and no sub-deps repacked
     if not removed and not sub_repacked_deps:
         return None
 
-    # Update METADATA with +flagos versions of sub-deps
     new_meta = _strip_requires_dist_lines(meta_text, strip_set)
     new_meta = _downgrade_metadata_version(new_meta)
     new_meta = _drop_requires_python(new_meta)
 
-    # Pin sub-dependency versions to their exact +flagos version.
     if sub_repacked_deps:
         print(f"    pinning sub-dep versions:")
         for dep_name, dep_version in sub_repacked_deps:
@@ -883,7 +872,6 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
             else:
                 print(f"      WARNING: could not pin {dep_name}")
 
-    # Add +flagos suffix
     new_meta = _add_version_suffix(new_meta, "flagos")
     print(f"    add version suffix: +flagos")
 
@@ -892,7 +880,6 @@ def repack_dep(name: str, version: str, extra_indexes: list[str],
         base = dist_info_dir[:-len(".dist-info")]
         dist_info_dir = f"{base}+flagos.dist-info"
 
-    # Write manifest
     safe_name = _normalize(name)
     manifest_path = OUTPUT_DIR / f"{safe_name}-{version}+flagos.deps-manifest.yaml"
     manifest_data = {
@@ -938,11 +925,9 @@ def repack_recursive(repacked_meta_text: str, extra_indexes: list[str],
         pins = _effective_pins(mvv.group(1).strip() if mvv else None)
     results: list[tuple] = []
 
-    # Resolve all retained deps to exact versions
     dep_versions = resolve_dep_versions(repacked_meta_text, extra_indexes, pins=pins)
     print(f"\nResolved {len(dep_versions)} retained deps\n")
 
-    # Audit each dep
     for dep_name, dep_version in sorted(dep_versions.items()):
         key = f"{_normalize(dep_name)}-{dep_version}"
         if key in visited:
@@ -967,7 +952,6 @@ def repack_recursive(repacked_meta_text: str, extra_indexes: list[str],
         output_wheel, manifest, sub_deps = result
         results.append((dep_name, dep_version, output_wheel, manifest))
 
-        # Add sub-dependencies to results for tracking
         for sub_name, sub_version in sub_deps:
             results.append((sub_name, sub_version, None, None))
 
@@ -984,7 +968,6 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
 
     print(f"Repacking: {whl_path.name}")
 
-    # 1. Read METADATA
     meta_text, dist_info_dir = read_wheel_metadata(whl_path)
     old_dist_info_dir = dist_info_dir
 
@@ -998,7 +981,6 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
         meta_text = _strip_local_version(meta_text)
         print(f"  strip local version: {old_dist_info_dir} → {dist_info_dir}")
 
-    # Add +flagos suffix to version
     meta_text = _add_version_suffix(meta_text, "flagos")
     print("  add version suffix: +flagos")
 
@@ -1097,8 +1079,6 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
     rewrite_wheel(whl_path, output_path, new_meta, dist_info_dir,
                   old_dist_info_dir, wheel_text)
 
-    # 8. Write top-level manifest (now includes recursive results)
-    # Use version with +flagos for manifest filename
     manifest_path = OUTPUT_DIR / f"{_normalize(pkg_name or 'unknown')}-{pkg_version or 'unknown'}.deps-manifest.yaml"
     manifest_data = {
         "source_wheel": whl_path.name,

@@ -129,11 +129,6 @@ VENDOR_DISPLAY = {
     "tsingmicro": "清微智能",
 }
 
-# Legend text lives in the mds' own 状态图例 section (outside the marker
-# blocks), so it stays single-authored with the rest of the human prose.
-
-# Scenario display order. Matrix columns follow this order within an app:
-# megatron scenarios order as 训练, 强化学习, 后训练, 推理.
 SCENARIO_ORDER = {
     "training": 0,
     "rl": 1,
@@ -141,23 +136,16 @@ SCENARIO_ORDER = {
     "inference": 3,
 }
 
-# Per-app facility items, shared across all backends of that app. These are
-# build-infra's own engineering artifacts — app-level, not backend-level.
 FACILITY_APP_ITEMS = (
     ("containerfile", "Containerfile"),
     ("workflow", "构建 workflow"),
 )
 
-# Per-backend facility items, the checklist the user asked for: whether the
-# app is buildable/verified on this backend. 镜像发布 is a derived column, not
-# a stored boolean — a backend is published iff it carries an `image_tag`
-# (single source of truth, no separate field to drift).
 FACILITY_BACKEND_ITEMS = (
     ("deps_app", "deps_app 落库"),
     ("launch_docs", "启动文档"),
 )
 
-# Facility boolean → matrix symbol, for the facility checklist's 状态 column.
 BOOL_SYMBOL = {True: "✅", False: "⬜"}
 
 # app type key in status_matrix YAML (maps to the matrix scenario family).
