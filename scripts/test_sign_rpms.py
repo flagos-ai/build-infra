@@ -248,7 +248,6 @@ class SignRpmsUnitTest(unittest.TestCase):
         rpm_copy = self._copy_unsigned("sign-cycle")
         self.assertEqual(read_rpm_sig_tags(rpm_copy) & CRYPTO_SIG_TAGS, set())
 
-        # 1. Sign with unencrypted key.
         env_a = {**os.environ, "RPM_GPG_PRIVATE_KEY": self.priv_nopass, "RPM_GPG_PASSPHRASE": ""}
         res_a = subprocess.run(
             ["bash", str(SIGN_SCRIPT), str(rpm_copy)],
@@ -267,7 +266,6 @@ class SignRpmsUnitTest(unittest.TestCase):
         chk_wrong_key = verify_against_pubkey(self.tmpdir, rpm_copy, self.pub_pass, "a-wrong")
         self.assertNotEqual(chk_wrong_key.returncode, 0)
 
-        # 2. Reject wrong passphrase on encrypted key.
         env_bad = {
             **os.environ,
             "RPM_GPG_PRIVATE_KEY": self.priv_pass,
@@ -282,7 +280,6 @@ class SignRpmsUnitTest(unittest.TestCase):
         )
         self.assertNotEqual(res_bad.returncode, 0)
 
-        # 3. Re-sign in place with encrypted key and correct passphrase.
         env_b = {
             **os.environ,
             "RPM_GPG_PRIVATE_KEY": self.priv_pass,

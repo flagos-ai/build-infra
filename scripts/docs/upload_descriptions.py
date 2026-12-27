@@ -48,13 +48,10 @@ def strip_front_matter(md: str) -> str:
 
 
 def repo_of(image_ref: str) -> str:
-    # harbor.baai.ac.cn/flagos-base/flagos-base-nvidia-cuda13.3:2.1.1 -> flagos-base-nvidia-cuda13.3
-    # harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.3:TBD -> vllm0.24.0-generic-13.3
     return image_ref.split("/")[2].split(":")[0]
 
 
 def project_of(image_ref: str) -> str:
-    # harbor.baai.ac.cn/flagos-base/flagos-base-nvidia-cuda13.3:2.1.1 -> flagos-base
     path = image_ref.split("/", 1)[1] if "/" in image_ref else image_ref
     return path.split("/", 1)[0]
 

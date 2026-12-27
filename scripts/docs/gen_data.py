@@ -210,7 +210,6 @@ def runtime_packages(spec: dict, flaggems_version: str = "") -> list:
     return items
 
 
-# --- App image launch data ---------------------------------------
 
 # Default app-image versions, matching the workflow_dispatch defaults in
 # .github/workflows/megatron-app-image.yml / vllm-app-image.yml. Repo names

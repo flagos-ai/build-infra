@@ -448,9 +448,6 @@ def check_row(row: str, cfg: dict, upstream_dir: Path | None, offline: bool,
     return findings
 
 
-# --------------------------------------------------------------------------
-# published builder image side
-# --------------------------------------------------------------------------
 
 _DOCKER_MANIFEST = "application/vnd.docker.distribution.manifest.v2+json"
 _OCI_MANIFEST = "application/vnd.oci.image.manifest.v1+json"

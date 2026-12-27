@@ -260,16 +260,11 @@ jobs:
       # Resolve the requested ref to its exact commit on the host, so the build,
       # the container's own `git rev-parse HEAD` check and the commit.txt it
       # writes all describe one commit instead of three readings of a moving ref.
-      # Same shape as the vllm-plugin-wheel.yml resolve step; a name that is both
-      # a branch and a tag is not a case this line has to arbitrate — its default
-      # is already a commit.
       - name: Resolve the FlagCX commit
         env:
           FLAGCX_REF: ${{ inputs.flagcx_ref }}
         run: |
           set -euo pipefail
-          # The URL build-flagcx-wheel.sh defaults to. This workflow exposes no
-          # repo input, so there is nothing here that can disagree with it.
           repo="https://github.com/flagos-ai/FlagCX.git"
           refs="$(git ls-remote "${repo}")"
           if [[ "${FLAGCX_REF}" =~ ^[0-9a-f]{40}$ ]]; then

@@ -118,7 +118,6 @@ def harbor_push_time(image_ref: str) -> str:
     return push_time
 
 
-# ── base / runtime: date the changelog entry ────────────────────────────────
 
 
 def _changelog_pages(layer: str, backend: str) -> list[str]:
@@ -416,7 +415,6 @@ def record_app(matrix_rel: str, backend: str, ref: str, tag: str, changelog: str
     comp = component_of(matrix_rel)
     branch = record_branch(matrix_rel, backend)
 
-    # Refresh the pipeline so matrix, verification md, and app pages agree.
     # --changelog-only last and unscoped: --app-only has just dropped the
     # Changelog section from *every* app page (they are all re-rendered and all
     # staged here), so all of them have to get it back, not just this one.

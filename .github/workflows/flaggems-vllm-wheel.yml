@@ -209,11 +209,9 @@ jobs:
             exit 1
           }
 
-      # The upload step resolves the uploader image with image-ref.sh, which
-      # reads configs.yaml/build-config.yml via python3's yaml module.
-      # No --user: setup-python's interpreter is a standalone build, and
-      # ~/.local/lib/python3.X is not on its sys.path, so the install would land
-      # where the interpreter cannot see it (same fix as flagcx-wheel.yml).
+      # image-ref.sh reads configs/build-config via python3's yaml module.
+      # No --user: setup-python's interpreter is a standalone build whose
+      # sys.path excludes ~/.local/lib.
       - name: Install PyYAML
         run: |
           python3 -c "import yaml" 2>/dev/null \

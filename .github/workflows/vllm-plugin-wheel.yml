@@ -17,67 +17,27 @@ name: VLLM Plugin Wheel
 permissions:
   contents: read
 
-# Build the vllm-plugin-FL wheel and (optionally) upload it to the per-vendor
-# PyPI.
+# Build the vllm-plugin-FL wheel and optionally upload it to per-vendor PyPI.
 #
-# TWO WHEEL FLAVORS, in two jobs:
+# Two flavors, two jobs. `build`: one py3-none-any wheel serves every backend;
+# `backend` picks the build image, not the upload target. `build-native`:
+# per-backend rows in packaging/vllm/plugin-build.yaml compile vllm_fl._C in
+# their own runtime image and upload to their own index. Native wheels are
+# ABI-specific and never fanned out; the label separates them from the pure
+# wheel (the pure fallback leaks VRAM in cudagraph capture: #1428, #1431).
 #
-#   pure-python (the `build` job): the default. ONE BUILD SERVES EVERY BACKEND,
-#   so this workflow builds once and uploads to every non-native vendor index —
-#   the FlagGems arrangement. The plugin ships as a py3-none-any wheel whose
-#   content does not depend on where it was built: the same ref + version built
-#   in flagos-runtime-nvidia-cuda12.8 (python 3.12) and in
-#   flagos-runtime-kunlunxin-xre5.29.0 (python 3.10) gave 328 members, member
-#   for member identical (measured before the 12.8 line was retired; the
-#   wheel does not depend on the build image, so the conclusion stands) — only the zip mtimes of generated files differ, so
-#   the sha256 of the file differs while its content does not (measured
-#   2026-09-19). The former per-backend fan-out built that same wheel 20 times.
-#   `backend` therefore picks THE IMAGE THE BUILD RUNS IN, not the index the
-#   wheel lands on: "all" builds in DEFAULT_BUILD_BACKEND and uploads to every
-#   non-native index in the runtime matrix; a named backend builds there and
-#   uploads to that vendor's index alone (a staged rollout, or one index before
-#   the rest).
+# The build image is the backend runtime image (build env == delivery env).
+# The build needs git: setuptools-scm derives the version and lists files, and
+# a refused repo silently drops a wheel member, so the container owns its copy
+# and fails loudly when git is missing.
 #
-#   native (the `build-native` job): per-backend. The backends listed in
-#   packaging/vllm/plugin-build.yaml compile the plugin's own `vllm_fl._C`
-#   extension (the host-side weak_ref_tensor op) inside their OWN runtime image
-#   and upload to their own vendor index. `backend` selects one native row;
-#   "all" builds every one. This restores the genuinely weak
-#   reference vllm's cudagraph capture needs — the pure-python wheel's identity
-#   fallback is a strong reference that leaks VRAM per captured graph and OOMs
-#   large models (see flagos-ai/build-infra#1428 hygon, #1431 MetaX). A native
-#   wheel's .so links the exact torch/ABI of its backend, so a native row is
-#   NOT backend-independent and is never fanned out; each native index carries
-#   exactly one wheel (the local label keeps a native build from colliding with
-#   the pure-python 0.3.0 the `build` job no longer uploads there).
-#
-# THE BUILD ENVIRONMENT IS STILL A RUNTIME IMAGE: BASE_IMAGE =
-# flagos-runtime-{vendor}-{backend}:{version}, from generate_matrix --runtime.
-# Build env == delivery env, so the wheel is built against the same
-# python/torch/triton/flag_gems the app image runs, and installs single-step
-# without pulling in (or upgrading) any runtime package. With the wheel proven
-# backend-independent, that image is a reference build environment rather than
-# a constraint on the artifact.
-#
-# THE BUILD NEEDS A WORKING GIT. setuptools-scm uses git for the version and
-# as a file finder: with git present vllm_fl/dispatch/README.md is a member of
-# the wheel; with git hidden the wheel is quietly one member short (measured
-# 2026-09-19). The runner checks the source out as its own user while the
-# container runs as root, and git refuses a repository it does not own
-# ("dubious ownership") — so the container takes ownership of its copy before
-# building, and fails loudly if git is missing rather than shipping the short
-# wheel.
-#
-# Dependency audit gate: after the wheel is built, packaging/script/audit-deps.py
-# reads the wheel's METADATA Requires-Dist and fails the build if it declares
-# any critical package (torch / torch_npu / torchvision / torchaudio / triton /
-# flag_gems / numpy / vllm). The plugin must not ship dependencies that could
-# overwrite the runtime matrix — the image provides them.
+# audit-deps.py fails the build if the wheel declares torch, triton, numpy,
+# vllm, or another runtime-matrix package; the image provides them.
 #
 # Wheel flavor: pure-python (VLLM_VENDOR unset) for every backend except the
 # native rows in packaging/vllm/plugin-build.yaml, which build vllm_fl._C with
 # VLLM_VENDOR=cuda in their own runtime image. The former native build
-# (nvidia-only) was retired 2026-08-23 ("都走统一个模式") because the nvidia
+# (nvidia-only) was retired because the nvidia
 # runtime image ships no nvcc and torch's Caffe2Config CUDA-detection gate
 # FATALs without one; it comes back as a per-backend job that apt-installs the
 # nvidia toolchain only where needed and leaves the CUDA-dispatch vendors
@@ -320,10 +280,8 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Resolve the ref to an exact commit, check that commit out, and derive
-      # the wheel version from it — all on the runner, which already has git and
-      # egress to the plugin repo. The build step then receives ONE thing: the
-      # finished version string, and a source tree already at the right commit.
+      # Resolve ref, checkout, derive version — on the runner, which has git
+      # and egress; the container receives the tree and version only.
       - name: Resolve plugin commit + version
         run: |
           set -euo pipefail
@@ -491,9 +449,8 @@ jobs:
             --watch numpy==1.26.4 --watch vllm \
             "${WORK}"/out/*.whl
 
-      # Keep the built wheel as a run artifact. Without this the cleanup below
-      # deletes it along with the work dir, and a build-only dispatch
-      # (upload=false) yields nothing that can be installed for an E2E run.
+      # Keep the wheel as an artifact: cleanup deletes the work dir, and an
+      # upload=false build must stay installable for E2E.
       - name: Upload the wheel as a run artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -502,9 +459,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # Upload only when explicitly requested (default false). One wheel, every
-      # target index: a backend installs the plugin from its own vendor index,
-      # so a partial fan-out leaves the rest of them unable to install it.
+      # One wheel fans out to every index; a partial fan-out strands the rest.
       - name: Upload to the vendor PyPI
         if: ${{ inputs.upload }}
         env:
@@ -548,9 +503,7 @@ jobs:
                 || { echo "ERROR: upload failed for:${failed}" >&2; exit 1; }
             '
 
-      # The catalog's package name, not the wheel's: the wheel ships as
-      # vllm_plugin_fl (that is the name `import` and pip see), while the
-      # catalog lists it under its distribution spelling vllm-plugin-fl.
+      # Catalog spelling, not the wheel's import name.
       - name: Record the publish event in the manifest
         if: ${{ inputs.upload }}
         run: |
@@ -601,12 +554,8 @@ jobs:
       # bare default pattern would cross-download them into the pure record.
       manifest_pattern: wheel-info-manifest-*
 
-  # Which native backends to build, resolved on ubuntu-latest into a concrete
-  # matrix (runson / image_tag / flagos_pypi / extra_pypi) so the self-hosted
-  # runners need no python/pyyaml. A backend is native iff it is listed in
-  # packaging/vllm/plugin-build.yaml; everything else is the pure-python job
-  # above. Each build-native row resolves its own ref/version on the runner
-  # (a tree checked out on ubuntu-latest could not be mounted from there).
+  # Resolve native rows (packaging/vllm/plugin-build.yaml) into a matrix on
+  # ubuntu-latest, so self-hosted runners need no python.
   plan-native:
     needs: authorize
     runs-on: ubuntu-latest
@@ -702,10 +651,8 @@ jobs:
       - name: Checkout build-infra
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Resolve the ref to an exact commit, derive the version, and load this
-      # backend's native build config — all on the runner. Same derivation as
-      # the pure-python build job; deterministic per ref, so every row lands on
-      # the same commit+version.
+      # Resolve ref, derive version, load native config — on the runner; same
+      # derivation as the pure build, so rows land on the same version.
       - name: Resolve plugin commit + version + build config
         run: |
           set -euo pipefail
@@ -797,17 +744,11 @@ jobs:
             version="${base}+g${sha:0:7}.d$(date -u +%Y%m%d)"
             echo ">>> version form: temp — ${version}"
           fi
-          # Native rows carry a per-backend local label: PEP 440 `==0.3.0`
-          # matches any `0.3.0+<label>` build, so the app image's bare pin still
-          # resolves it, while the label keeps this wheel from colliding with
-          # the pure-python 0.3.0 — and with a sibling native row where one
-          # vendor publishes two backends to the same index. Same resolver as the app
-          # build's pin (scripts/vllm_plugin.py), so the label the wheel carries
-          # and the label the app derives cannot drift.
-          #
-          # A shared lane labels nvidia too: there the label, not the vendor
-          # index, is what tells the flavors apart.
-          # Absolute path: CWD is the plugin clone (${WORK}/src), not build-infra.
+          # PEP 440 `==0.3.0` matches any `0.3.0+<label>`, so the app image's
+          # bare pin resolves the labelled native wheel; the label keeps flavors
+          # apart. Same resolver as the app build's pin, so labels cannot drift.
+          # A shared lane labels nvidia too.
+          # Absolute path: CWD is the plugin clone, not build-infra.
           version=$(norm "$(python3 "${GITHUB_WORKSPACE}/scripts/vllm_plugin.py" pin "${{ matrix.name }}" "${version}" --lane "${PYPI_REPO}")")
           echo ">>> native label: ${version}"
           {
@@ -816,10 +757,7 @@ jobs:
           } >> "$GITHUB_ENV"
           echo ">>> resolved ${label} -> ${sha}"
 
-      # Build the native wheel inside this backend's runtime image: same
-      # python/ABI/glibc as delivery. The container gets the resolved source
-      # tree (read-only) and the derived version — nothing else; it talks to
-      # git only through setuptools-scm.
+      # Build in this backend's runtime image: same ABI as delivery.
       - name: Build the native wheel in the runtime image
         run: |
           set -euo pipefail
@@ -883,7 +821,7 @@ jobs:
                 # on import, and any $(python3 -c "import torch; ...") capture
                 # — torchlib, torchincs — picks those dashes up and reaches g++
                 # as flags. The site-packages prefix is a stable absolute path
-                # in every runtime image (verified on-node 2026-10-21), so the
+                # in every runtime image, so the
                 # g++ rows read it from the config instead of importing torch.
                 torchroot="$(apt_list torch_prefix)"
                 torchlib="${torchroot}/lib"
@@ -1205,7 +1143,5 @@ jobs:
     uses: ./.github/workflows/record-wheel-info.yml
     with:
       workflow: vllm-plugin-native
-      # Narrow to the native manifests only: the pure build's
-      # wheel-info-manifest-* (also uploaded this run) would otherwise be
-      # cross-downloaded and double-recorded into the native catalog rows.
+      # Native manifests only; pure manifests would be double-recorded.
       manifest_pattern: wheel-info-manifest-native-*

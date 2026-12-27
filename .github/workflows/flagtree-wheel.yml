@@ -128,17 +128,11 @@ jobs:
           EXTRA_PYPI_OVERRIDE: ${{ inputs.extra_pypi }}
         run: |
           set -euo pipefail
-          # Which configs.yaml backend a target belongs to, when it has one. The
-          # ascend targets ARE the backend names, so they need no mapping; the
-          # iluvatar and amd targets are the plain vendor names, and which CoreX
-          # or ROCm line each means is the runtime image's business, not a guess
-          # from the string.
-          # The two hcu targets map to the two hygon lines and are NOT
-          # interchangeable: the Containerfiles differ in interpreter (cp310 vs
-          # deadsnakes cp312) and in the LLVM cache key their default ref asks
-          # for, so each target is the only one that builds its line's wheel.
-          # Both resolve the same hygon runner label and vendor index, which is
-          # why the mapping cannot be inferred from either.
+          # Which configs.yaml backend a target belongs to, when it has one;
+          # the ascend targets ARE the backend names.
+          # The two hcu targets are NOT interchangeable: the Containerfiles
+          # differ in interpreter and LLVM cache key, yet resolve the same
+          # runner label and vendor index — hence the explicit mapping.
           #
           # `in_base` marks the targets whose build machine IS that backend's
           # runtime image. They take the same `BUILDER_IMAGE` arg every other
@@ -232,12 +226,9 @@ jobs:
             build_args+=(--build-arg "BUILDER_IMAGE=${COLD_BASE}")
             build_args+=(--build-arg "EXTRA_PYPI=${EXTRA_PYPI}")
           fi
-          # The runner's proxy, relayed verbatim: all three, never a value
-          # invented here, and never gated on one of the others being set. The
-          # Containerfiles declare them as ARGs, which is what keeps them to the
-          # build -- an ARG is not persisted in the image config. no_proxy matters
-          # as much as the other two: a value invented here is what sends an
-          # internal fetch through the tunnel.
+          # The runner's proxy, relayed verbatim; an invented value sends an
+          # internal fetch through the tunnel. The Containerfiles declare the
+          # ARGs, so they stay with the build and are not persisted.
           http_proxy_val="${http_proxy:-${HTTP_PROXY:-}}"
           https_proxy_val="${https_proxy:-${HTTPS_PROXY:-}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"

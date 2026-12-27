@@ -151,13 +151,10 @@ jobs:
           fi
           docker pull "${BASE_IMAGE}"
           mkdir -p "${WORK}/src" "${WORK}/out"
-          # No NO_PROXY of this workflow's making. A hard-coded carve-out makes
-          # the container bypass the tunnel for those hosts and then die on its
-          # own resolver, which is not the host's: measured on the cann850 nodes
-          # 2026-09-11, aliyun fails in 3ms with the list and returns 200
-          # without it, and those hosts set no no_proxy at all — the proxy is
-          # their only way out. Relay whatever the host has (usually nothing),
-          # never invent a value.
+          # No NO_PROXY of this workflow's making: a hard-coded carve-out makes
+          # the container bypass the tunnel for hosts whose resolver it does
+          # not share, and some nodes have no egress without the proxy. Relay
+          # whatever the host has, never invent a value.
           docker run --rm \
             -e PLUGIN_VERSION \
             -e PLUGIN_REPO \
@@ -213,11 +210,9 @@ jobs:
             --watch numpy==1.26.4 --watch sglang \
             "${WORK}"/out/*.whl
 
-      # Upload only when explicitly requested (default false so a manual build
-      # from a branch is safe). Upload runs from inside the runtime image —
-      # no host python needed (the node runner's /usr/bin/python3 may lack
-      # pip). The secret travels via `-e NEXUS_TOKEN` so it never appears in
-      # a process list or image layer.
+      # Default false so a manual build from a branch is safe. Upload runs
+      # inside the runtime image (a node runner's python3 may lack pip); the
+      # secret travels via `-e NEXUS_TOKEN`, never an argument list.
       - name: Upload to vendor PyPI
         if: ${{ inputs.upload }}
         env:
@@ -229,10 +224,7 @@ jobs:
             exit 1
           fi
           # `${{ matrix.name }}` cannot be substituted inside a bash
-          # parameter-expansion expression — ${matrix.name%%-*} reaches bash
-          # unexpanded and dies with "bad substitution". Expand into a local
-          # var first (2026-08-18, run 32138523697: build+audit passed, upload
-          # died on this line).
+          # parameter-expansion expression — expand into a local var first.
           matrix_name="${{ matrix.name }}"
           vendor="${matrix_name%%-*}"
           pypi_repo="${{ inputs.pypi_repo }}"

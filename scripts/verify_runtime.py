@@ -46,33 +46,26 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_flags import docker_flags  # noqa: E402
 
-# Verification script run inside the container via bash heredoc.
-# Checks: import torch, import triton, import flag_gems, use_gems + add op.
-# Each step is independently try/except'd; failures are collected.
 VERIFY_SCRIPT = r'''import sys
 tests = []
-# 1. import torch
 try:
     import torch
     tests.append('torch OK ' + torch.__version__)
 except Exception as e:
     tests.append('torch FAIL: ' + str(e))
 
-# 2. import triton
 try:
     import triton
     tests.append('triton OK ' + str(getattr(triton, '__version__', '?')))
 except Exception as e:
     tests.append('triton FAIL: ' + str(e))
 
-# 3. import flag_gems
 try:
     import flag_gems
     tests.append('flag_gems OK ' + flag_gems.__version__)
 except Exception as e:
     tests.append('flag_gems FAIL: ' + str(e))
 
-# 4. use_gems + add op
 try:
     flag_gems.use_gems()
     a = torch.randn(2, 3)

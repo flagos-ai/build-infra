@@ -93,12 +93,6 @@ from backend_enabled import frozen_backends
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Files that determine runtime image content (Containerfile + arg resolution).
-# scripts/generate_matrix.py — the CI twin of build_runtime.py's arg
-# resolution — is deliberately excluded: a base-matrix-only change there would
-# flag every backend, and its config-driven output is already covered per
-# backend by runtime_config_snapshot. scripts/version.py only reads configs.yaml
-# version:, which the tag/version-label check covers.
 RUNTIME_BUILD_INPUTS = [
     "runtime/Containerfile",
     # COPY'd in at build time (Containerfile `COPY zz-flagos.sh`), so editing it

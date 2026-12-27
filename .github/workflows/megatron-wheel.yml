@@ -38,11 +38,9 @@ name: Megatron Wheel
 # flagos-pypi-daily the dev repo — pass them explicitly for release/dev
 # uploads. There is no schedule: uploads are manual.
 #
-# NOTE (decision 6, not yet validated): one cpXXX wheel is assumed shareable
-# across all backends running that Python version. A wheel built on the hygon
-# runtime (ubuntu 22.04, glibc 2.35) is usable on every newer-glibc backend,
-# but the reverse is NOT true — so prefer the oldest-glibc runtime when the
-# same wheel is meant to be shared. Final call pending per-backend verification.
+# One cpXXX wheel is assumed shareable across all backends running that
+# Python version: a wheel built on the oldest-glibc runtime works everywhere
+# newer, not the reverse — so prefer the oldest-glibc runtime when sharing.
 
 on:
   workflow_dispatch:
@@ -130,17 +128,11 @@ jobs:
           MLF_VERSION: ${{ inputs.mlf_version }}
         run: |
           set -euo pipefail
-          # Requires-python patch, .so-in-wheel gate and the smoke install run
-          # inside this build; a failure here means the wheel is broken and
-          # must not be published.
+          # The build's own gates (requires-python patch, .so check, smoke
+          # install) fail docker build on a broken wheel.
           #
-          # Proxy: relay the RUNNER's own proxy verbatim (https_proxy /
-          # http_proxy / no_proxy from the runner env, if set) into the build.
-          # No proxy is invented here — a value hardcoded in the workflow or
-          # taken from a secret would bypass the tunnel for hosts the runner
-          # cannot resolve on its own (hw114/hw115 reach the internet only
-          # through their proxy). Runners that reach the CN mirrors directly
-          # have no proxy set, so nothing is relayed and egress stays direct.
+          # Proxy: relay the runner's own verbatim; an invented value would
+          # bypass the tunnel for hosts the runner cannot resolve (hw114/hw115).
           proxy_url="${https_proxy:-${HTTPS_PROXY:-${http_proxy:-${HTTP_PROXY:-}}}}"
           no_proxy_val="${no_proxy:-${NO_PROXY:-}}"
           # --no-cache: the clone layer caches by ref NAME, not content — a
@@ -156,8 +148,7 @@ jobs:
             -t "$IMAGE" \
             -f Containerfile .
 
-      # Host-side copy for inspection/debugging; the upload step reads
-      # /wheels from the image directly and does not use this directory.
+      # For inspection only; the upload step reads /wheels from the image.
       - name: Extract the wheel
         working-directory: packaging/megatron/builder
         run: |
@@ -168,9 +159,8 @@ jobs:
           docker rm "$cid" >/dev/null
           ls -la wheels/*.whl
 
-      # Upload only when explicitly requested (default false so a manual build
-      # from a branch is safe). The wheel is published as-is — the build gates
-      # already vetted it.
+      # Default false so a manual build from a branch is safe; the build gates
+      # already vetted the wheel.
       - name: Upload to internal PyPI
         if: ${{ inputs.upload }}
         env:

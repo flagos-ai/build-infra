@@ -49,8 +49,6 @@ holds. The lane itself is derived from configs.yaml ``version:``
 (scripts/pypi_lane.py) — no caller passes it.
 """
 
-# The annotations below use PEP 604 (`str | None`), a runtime error before 3.10,
-# and the self-hosted runners build with whatever python3 they ship.
 from __future__ import annotations
 
 import argparse

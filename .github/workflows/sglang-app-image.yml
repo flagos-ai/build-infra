@@ -168,11 +168,6 @@ jobs:
           set -euo pipefail
           host="${{ needs.set-matrix.outputs.harbor_host }}"
           app_prefix=$(python3 -c "import yaml;print(yaml.safe_load(open('.github/build-config.yml'))['registry']['prefixes']['app'])")
-          # Tag naming (same as the vllm app images in flagos-app):
-          #   sglang{sglang_version}-{app_name}:{stack_version}[-{plugin_fl_version}]
-          # The repo segment is the app-layer public name (matrix.app_name) —
-          # the app layer is published vendor-neutral, so the real vendor must
-          # not reach the tag.
           # The plugin wheel's PEP 440 local version (…+gb9e835e85) carries a
           # '+', which is not allowed in an image tag — use '_'.
           plugin="${{ inputs.plugin_fl_version }}"
@@ -195,15 +190,13 @@ jobs:
 
       - name: Build sglang app image
         if: ${{ !inputs.record_only }}
-        # Config values arrive through env, not inlined here: this shell would
-        # otherwise expand any variable reference inside them.
+        # Config values arrive through env: inlining would expand any
+        # variable reference inside them.
         env:
           APP_ENV: ${{ matrix.app_env }}
           APP_DEPS: ${{ matrix.app_deps }}
         run: |
           set -euo pipefail
-          # APP_TAG was computed by the Compute step (which runs in every
-          # mode, so record_only derives the original push's tag).
           # App's own build provenance (see vllm-app-image.yml).
           commit="$(git rev-parse HEAD)"
           created="$(git show -s --format=%cI HEAD)"
@@ -266,14 +259,9 @@ jobs:
           docker push "${APP_TAG}"
 
       # image_tag in the status matrix is the single source of truth for
-      # "this backend is published" (docs/status-matrix.md). Only the
-      # workflow knows the exact tag at push time, so it records it itself
-      # right after the push — this regenerates the verification matrix and
-      # app launch pages and opens a review-gated PR (scripts/
-      # record_image.py --layer app). Idempotent: same tag → no-op.
-      # record_only exists to re-run exactly this step (recover a tag pushed
-      # but never recorded): it skips everything above and runs this with the
-      # tag derived from the same inputs.
+      # "this backend is published" (docs/status-matrix.md); only the workflow
+      # knows the exact tag at push time. Idempotent: same tag → no-op.
+      # record_only exists to re-run exactly this step.
       - name: Record app image tag
         if: ${{ success() && (inputs.push || inputs.record_only) }}
         uses: ./.github/actions/record-image

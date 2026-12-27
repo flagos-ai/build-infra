@@ -192,20 +192,12 @@ jobs:
           pattern: versions-*
           merge-multiple: true
 
-      # Restore previously-collected TSVs from the state branch so that
-      # backends not refreshed this retry retain their data across runs.
-      # On retry=0 the state branch doesn't exist yet — that's fine, we
-      # start fresh.
-      # The restore is never scoped to the backends this run retries: the run
-      # that finally collects the last missing backend is itself a scoped retry,
-      # and it is the one that renders the release's descriptions. Restoring
-      # only its own backend left every other backend's page refreshed with
-      # nothing — or, with no TSV at all, refused outright.
-      # `git checkout <tree> -- <path>` rather than `git show <tree>:<path> >
-      # <path>`: the shell truncates the redirect target before `git show`
-      # runs, and `git show` then writes into the file it is reading — every
-      # restore lands an empty TSV, which the completeness check counts as a
-      # collected backend because it matches on filename.
+      # Restore previously-collected TSVs so backends not refreshed this
+      # retry keep their data. Never scoped to this run's backends: the run
+      # that finally completes the set is the one that renders the pages.
+      # `git checkout <tree> -- <path>` rather than `git show > <path>`: the
+      # shell truncates the target before `git show` reads it, landing an
+      # empty TSV that the completeness check counts as collected.
       - name: Restore state from previous retries
         env:
           GIT_AUTHOR_NAME: flagos-ci
@@ -225,10 +217,8 @@ jobs:
             mkdir -p versions
           fi
 
-      # collect: merge TSVs → check completeness.
-      # State was restored above; this step overwrites any stale entries
-      # with freshly-downloaded data. Always exits 0 — the next step
-      # (Finalize or Retry) acts on the done/missing outputs.
+      # State was restored above; this step overwrites stale entries with
+      # fresh data. Always exits 0 — Finalize or Retry acts on the outputs.
       - id: collect
         env:
           GIT_AUTHOR_NAME: flagos-ci
@@ -236,10 +226,8 @@ jobs:
           GIT_COMMITTER_NAME: flagos-ci
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
-          # Collect: merge TSVs → check completeness.
-          # Determine the expected backend set — the same scope set-matrix
-          # used, so scoped runs don't auto-retry for backends that were
-          # never requested.
+          # Expected backend set = the same scope set-matrix used, so scoped
+          # runs don't auto-retry for backends never requested.
           SCOPE="${{ github.event.inputs.backend || 'all' }}"
           if [[ "${SCOPE}" == "all" ]]; then
             EXPECTED=""
@@ -284,12 +272,9 @@ jobs:
             echo "::warning::Not collected (retry ${RETRY_COUNT:-0}/${MAX_RETRIES:-10}): ${MISSING} — its extract job failed on the runner."
           fi
 
-      # Persist collected TSVs to the state branch so they survive
-      # across retries (each accumulate runs on a fresh ubuntu-latest VM).
-      # The save merges into the previous snapshot instead of replacing it: a
-      # scoped retry restores only the backends it is retrying, so versions/
-      # holds a subset of what the branch already carries, and writing that
-      # subset as the new snapshot drops every other backend's TSV.
+      # Persist collected TSVs to the state branch across retries. Merges
+      # into the previous snapshot: a scoped retry's subset must not drop the
+      # other backends' TSVs.
       - name: Save state for next retry
         if: always() && steps.collect.outcome == 'success'
         env:

@@ -78,7 +78,6 @@ def resolve_backend(backend_arg: str, configs: dict):
             if backend_arg == vendor and len(backends) == 1:
                 return backend_info, vendor, backend
 
-    # Vendor name with multiple backends
     if backend_arg in vendors:
         backends = vendors[backend_arg]
         if len(backends) > 1:

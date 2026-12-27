@@ -122,7 +122,6 @@ def _finalize(args) -> None:
     count = args.count
     label = args.label
 
-    # Ensure git identity is set for the commit.
     _git("config", "user.name", "flagos-ci", check=False)
     _git("config", "user.email", "noreply@flagos.net", check=False)
 
@@ -186,7 +185,6 @@ def _finalize(args) -> None:
     for pattern in cfg["add_paths"]:
         _git("add", pattern, check=False)
 
-    # Check if anything changed.
     dr = _git("diff", "--cached", "--quiet", check=False)
     if dr.returncode == 0:
         print("No description changes — nothing to PR.")
