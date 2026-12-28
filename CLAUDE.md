@@ -75,6 +75,7 @@ skill references; skills never duplicate them (agent-protocol layer 1).
 | `rollout-app-version` | take an app (vllm / sglang / megatron training+rl) to a new version | `packaging/README.md`, `docs/status-matrix.md`, `docs/changelog.md` |
 | `admit-app-backend` | add an existing backend to an existing app version line (formal or RC) | `docs/release-workbook.md` §8c, `docs/status-matrix.md`, `docs/changelog.md` |
 | `publish-wheel` | build + publish a component wheel to a vendor PyPI index; add a new publish line | `docs/wheel-info.md`, `CLAUDE.md` workflow table, `packaging/upload/` |
+| `flaglibs-release-tag` | cut a formal FlagLibs release tag, dispatch wheel builds, or review the catalog PR | `packaging/flaglibs/build-config.yaml`, `docs/wheel-info.md`, `packaging/packages.yaml` |
 
 Loading discipline: check the skill before acting; facts a skill references
 are read from the docs it names, never restated inside the skill.
