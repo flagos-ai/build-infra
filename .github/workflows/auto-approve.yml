@@ -14,10 +14,7 @@
 
 name: Auto-approve maintainer PRs
 
-# Fork PRs receive a read-only token under pull_request even with the job's
-# pull-requests: write permission. This workflow never checks out or runs PR
-# code, so pull_request_target safely retains write access for approvals.
-on: pull_request_target
+on: pull_request
 
 jobs:
   approve:
