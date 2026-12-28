@@ -422,6 +422,15 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
+  - version: flagcx==0.15.0+corex4.5.0
+    pypi_index: flagos-pypi-iluvatar
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: cp312
+    os: linux
+    arch: linux_x86_64
 - name: vllm-plugin-fl
   short_name: vllm-plugin-FL
   versions:
