@@ -174,12 +174,12 @@ measurement. A consumer that wants only the bitcode can locate the package with
 ### State
 
 Enablement is a field per row in `backends.yaml` (`wheel.enabled`) — off today on
-`ascend-cann9.2.1-910c`, which would build a second artifact for one pin — so the two columns here
-are what has actually run, and they answer different questions. **Built + verified** is the wheel installed from
-the file alone into a container of the row's builder image,
-on the row's own node, by the same CI job that built it unless the entry says otherwise.
-**Published** is the pin the vendor index serves, which is the only column a user's `pip install`
-can see.
+`ascend-cann9.0.0-910c` and `ascend-cann9.2.1-910c`, which would each build a second
+artifact for one pin — so the two columns here are what has actually run, and they
+answer different questions. **Built + verified** is the wheel installed from the file
+alone into a container of the row's builder image, on the row's own node, by the same CI
+job that built it unless the entry says otherwise. **Published** is the pin the vendor
+index serves, which is the only column a user's `pip install` can see.
 
 Every published pin is a build off the release tag `v0.14.1` — the version string carries no
 `.dev<distance>`, which is what says the build sat on the tag itself.

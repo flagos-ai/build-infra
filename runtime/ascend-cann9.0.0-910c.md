@@ -21,7 +21,7 @@
 - `cann-shmem==1.6.0`
 - `decorator==5.3.1`
 - `flag_gems==5.4.0`
-- `flagcx==0.14.1+cann9.0.0.910c`
+- `flagcx==0.14.1+cann9.0.0`
 - `flagtree==0.7.0+ascend3.5`
 - `ml-dtypes==0.4.1`
 - `numpy==1.26.4`

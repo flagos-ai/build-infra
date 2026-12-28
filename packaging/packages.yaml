@@ -424,8 +424,8 @@ wheels:
     arch: linux_x86_64
   - version: flagcx==0.15.0+corex4.5.0
     pypi_index: flagos-pypi-iluvatar
-    desc_zh: ''
-    desc_en: ''
+    desc_zh: 面向天数智芯（Iluvatar）Corex 4.5.0 的 FlagCX 集合通信安装包。
+    desc_en: FlagCX collective-communication wheel for Iluvatar Corex 4.5.0.
     notes: ''
     notes_en: ''
     python: cp312
@@ -737,6 +737,15 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
+  - version: 0.5.0
+    pypi_index: flagos-pypi-amd
+    desc_zh: 面向 vLLM 0.32.0 线的 FlagOS 插件安装包，为 AMD ROCm 7.2.4 后端推理补齐 vLLM 算子与服务能力。
+    desc_en: FlagOS plugin wheel for the vLLM 0.32.0 line, extending vLLM operators and serving for the AMD ROCm 7.2.4 platform.
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
   - version: 0.5.0+dtk26.4
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向 vLLM 0.32.0 线的 FlagOS 插件安装包，为海光（Hygon）DTK 26.04 后端推理补齐 vLLM 算子与服务能力。
