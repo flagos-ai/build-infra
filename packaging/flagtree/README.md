@@ -657,10 +657,10 @@ that the apt/python/LLVM cost is paid when *it* changes rather than on every
 build, and that a warm build's failure surface is the network clone and the
 compiler.
 
-**The LLVM comes from the filestore, not upstream.** The same tarball is mirrored
-at `flagos-filestore/llvm/` (the route `iluvatar` already uses for its own
-snapshot); `FILESTORE`, `LLVM_HASH` and the tarball and directory names derived
-from it are one `ARG` block. FlagTree consumes it through **`LLVM_SYSPATH`** —
+**The LLVM comes from `flagtree-deps`, not upstream.** The same tarball is mirrored
+at `flagos-filestore/flagtree-deps/` (where the other FlagTree builders stage their
+prebuilt inputs); `DEPS_BASE`, `LLVM_HASH` and the tarball and directory names
+derived from it are one `ARG` block. FlagTree consumes it through **`LLVM_SYSPATH`** —
 the documented knob for a pre-installed LLVM, which its own CI uses for the
 thrive backend. This is *not* the offline-cache mechanism `metax` / `sunrise` /
 `iluvatar` use: those stage into `~/.flagtree/<backend>/` and rely on a
@@ -690,6 +690,14 @@ build) defaults to `ubuntu:22.04` and stages the environment from scratch — th
 same image, just without the pre-staged layers. The daily's `builder_image` input
 takes either spelling, so the cold path is available on the runner too, without
 waiting for a republished builder.
+
+**The `flagtree` Python package is optional.** The 0.8.0 release lines differ:
+triton3.5 and triton3.6 ship `python/flagtree/__init__.py`, while
+`release/v0.8.0-triton3.7` is triton-only and leaves `python/flagtree` out.
+The build runs `patch-flagtree-version.py` and asserts the installed
+`flagtree.__version__` only when the source carries that module; otherwise it
+checks that `python/triton/__init__.py` exists and verifies the triton-only wheel
+through `triton` plus the distribution metadata.
 
 **The source commit is recorded, not encoded.** After the clone, before `.git`
 is removed, the build reads the commit with `git rev-parse --short=8` and writes
@@ -1504,11 +1512,12 @@ Both lines' matrices are planned by `scripts/flagtree_plan.py --line daily|rc`.
 
 ### `print(flagtree.__version__)`
 
-Upstream's `python/flagtree/__init__.py` is `from triton import __version__`, so
-it reports the Triton line the build forked (`3.6.0`) and never the wheel's own
-version. `packaging/flagtree/patch-flagtree-version.py` rewrites it — inside the
-build, after the clone and before `pip wheel`, with a grep gate so the build
-fails loudly if upstream's module moves on — to read
+When a ref ships `python/flagtree/__init__.py` (3.5 and 3.6 do; 3.7 does not),
+upstream's module is `from triton import __version__`, so it reports the Triton
+line the build forked (`3.6.0`) and never the wheel's own version.
+`packaging/flagtree/patch-flagtree-version.py` rewrites it — inside the build,
+after the clone and before `pip wheel`, with a grep gate so the build fails loudly
+if upstream's module moves on — to read
 `importlib.metadata.version("flagtree-nvidia")`, falling back to the Triton line
 when the distribution is not installed. The fork is not modified.
 

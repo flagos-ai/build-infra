@@ -49,8 +49,9 @@ ARG https_proxy=
 ARG no_proxy=
 # Prebuilt LLVM. FlagTree's cmake wants an LLVM install tree and otherwise fetches
 # 1.2 GB from Azure at build time -- on a CN runner the slowest and least reliable
-# step of the whole build. The same tree is mirrored in the internal filestore, so
-# stage it here and hand it to FlagTree via LLVM_SYSPATH, the knob FlagTree
+# step of the whole build. The same tree is mirrored under the internal
+# filestore's flagtree-deps route, so stage it here and hand it to FlagTree via
+# LLVM_SYSPATH, the knob FlagTree
 # documents for a pre-installed LLVM (its own CI drives the thrive backend the
 # same way).
 #
@@ -59,7 +60,7 @@ ARG no_proxy=
 # about LLVM_SYSPATH -- a staged tree is trusted and used silently -- so the stage
 # records the hash it staged and the wheel build compares that record against the
 # source it just cloned. Bumping this hash means republishing the builder.
-ARG FILESTORE=https://resource.flagos.net/repository/flagos-filestore
+ARG DEPS_BASE=https://resource.flagos.net/repository/flagos-filestore/flagtree-deps
 ARG LLVM_HASH=f6ded0be
 ARG LLVM_TARBALL=llvm-${LLVM_HASH}-ubuntu-x64.tar.gz
 ARG LLVM_DIR=/opt/llvm-${LLVM_HASH}-ubuntu-x64
@@ -127,7 +128,7 @@ RUN set -eu; \
     && python3.12 -m pip install --no-cache-dir --upgrade pip wheel setuptools \
     && cd /tmp \
     && for i in 1 2 3 4 5; do \
-         wget -q --tries=3 --timeout=120 "${FILESTORE}/llvm/${LLVM_TARBALL}" -O "${LLVM_TARBALL}" && break; \
+         wget -q --tries=3 --timeout=120 "${DEPS_BASE}/${LLVM_TARBALL}" -O "${LLVM_TARBALL}" && break; \
          echo ">>> download ${LLVM_TARBALL} attempt $i failed, retrying in 10s..."; sleep 10; \
        done \
     && mkdir -p "${LLVM_DIR}" \
@@ -137,8 +138,10 @@ RUN set -eu; \
     && printf '%s\n' "${LLVM_HASH}" > /opt/flagtree-build-env.llvm \
     && printf '%s' "$stamp" > /opt/flagtree-build-env.ready
 
-# Make print(flagtree.__version__) answer "which FlagTree is this?". Idempotent.
-# Fails the build if upstream's python/flagtree/__init__.py is changed.
+# Make print(flagtree.__version__) answer "which FlagTree is this?" when the ref
+# ships python/flagtree. Some refs (currently 0.8.0-triton3.7) are triton-only;
+# the build stage calls this only when the module exists, and fails loudly if its
+# upstream layout changes.
 COPY patch-flagtree-version.py /usr/local/bin/patch-flagtree-version.py
 
 FROM builder AS flagtree
@@ -219,8 +222,14 @@ RUN git config --global http.version HTTP/1.1 \
          exit 1; \
        fi \
     && echo ">>> LLVM ${staged_hash} matches the staged tree" \
-    && python3.12 /usr/local/bin/patch-flagtree-version.py /opt/flagtree \
-    && grep -q '_metadata.version("' /opt/flagtree/python/flagtree/__init__.py \
+    && if [ -d /opt/flagtree/python/flagtree ]; then \
+         python3.12 /usr/local/bin/patch-flagtree-version.py /opt/flagtree \
+         && grep -q '_metadata.version("' /opt/flagtree/python/flagtree/__init__.py \
+         && echo ">>> patched python/flagtree/__init__.py"; \
+       else \
+         test -f /opt/flagtree/python/triton/__init__.py \
+         && echo ">>> FlagTree ref has no python/flagtree package; building a triton-only wheel"; \
+       fi \
     && sha8="$(git -C /opt/flagtree rev-parse --short=8 HEAD)" \
     && if [ -e /opt/flagtree/setup.cfg ]; then \
          echo "ERROR: FlagTree now ships its own setup.cfg, which would be" >&2; \
@@ -245,9 +254,10 @@ RUN git config --global http.version HTTP/1.1 \
     && ls -la /wheels/*.whl
 
 # Smoke test: install the freshly built wheel and import it (fails the build if
-# broken). The installed __version__ is the distribution's own version, so this
-# asserts both the import and that the patch survived into the installed tree.
-# The remaining assertions are what make the .git removal, the setup.cfg carrier.
+# broken). The distribution version, Source-Commit carrier, .git removal and
+# FlagCX exclusion are always asserted. When the ref ships python/flagtree, the
+# installed flagtree.__version__ must equal the distribution version too; the
+# triton-only 0.8.0-triton3.7 ref has no flagtree module to import.
 #
 # The flagcx assertion names the three artifacts `USE_FLAGCX=OFF` suppresses, not
 # a `flagcx` substring: upstream `main` gained a plain-Python
@@ -255,14 +265,20 @@ RUN git config --global http.version HTTP/1.1 \
 # of the switch, and a substring match reads it as the switch having failed.
 RUN python3.12 -m pip install --no-cache-dir /wheels/*.whl \
     && python3.12 -c "\
-import glob, importlib.metadata as md, zipfile, flagtree, triton;\
-print('OK', md.version('${FLAGTREE_WHEEL_NAME}'), 'triton', triton.__version__);\
-assert flagtree.__version__ == md.version('${FLAGTREE_WHEEL_NAME}'), flagtree.__version__;\
+import glob, importlib.metadata as md, importlib.util, os, zipfile, triton;\
+dist = md.version('${FLAGTREE_WHEEL_NAME}');\
+print('OK', dist, 'triton', triton.__version__);\
 urls = md.metadata('${FLAGTREE_WHEEL_NAME}').get_all('Project-URL') or [];\
 print('OK', [u for u in urls if u.startswith('Source-Commit')]);\
 assert any(u.startswith('Source-Commit, https://github.com/flagos-ai/flagtree/commit/') for u in urls), urls;\
-local_part = md.version('${FLAGTREE_WHEEL_NAME}').split('+', 1)[-1];\
-assert not local_part.startswith('git'), md.version('${FLAGTREE_WHEEL_NAME}');\
+local_part = dist.split('+', 1)[-1];\
+assert not local_part.startswith('git'), dist;\
+source_has_flagtree = os.path.isdir('/opt/flagtree/python/flagtree');\
+installed_has_flagtree = importlib.util.find_spec('flagtree') is not None;\
+assert installed_has_flagtree == source_has_flagtree, (installed_has_flagtree, source_has_flagtree);\
+flagtree = __import__('flagtree') if source_has_flagtree else None;\
+assert not source_has_flagtree or flagtree.__version__ == dist, (flagtree.__version__ if flagtree else None, dist);\
+print('OK', 'flagtree module' if flagtree else 'triton-only wheel', flagtree.__version__ if flagtree else dist);\
 whl = glob.glob('/wheels/*.whl')[0];\
 names = zipfile.ZipFile(whl).namelist();\
 stray = [n for n in names if n.rsplit('/', 1)[-1] in ('flagcx_wrapper.py', 'libflagcx.so', 'libflagcx_device.bc')];\
