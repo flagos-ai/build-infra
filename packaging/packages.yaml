@@ -725,6 +725,16 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 0.5.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagAttention 高性能注意力算子库安装包，用于模型训练与推理。
+    desc_en: FlagAttention high-performance attention-operator library wheel for model
+      training and inference.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
 - name: flagsparse
   short_name: FlagSparse
   versions:
@@ -923,6 +933,19 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
+- name: flag_train
+  short_name: flag_train
+  versions:
+  - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagTrain 训练流水线安装包，用于大模型训练任务编排与加速。
+    desc_en: FlagTrain training-pipeline wheel for large-model training orchestration
+      and acceleration.
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
 sources:
 - name: flagtree
   short_name: FlagTree
