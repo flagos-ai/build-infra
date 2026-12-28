@@ -793,7 +793,7 @@ vendors:
           - transformer_engine==2.14.1+dtk2604.torch2100.2610161042.g4b8b86
         # rl deps re-verified for 0.18.2: same TE pin holds (per MLF #189 caveat).
         megatron_rl0.18.2:
-          - transformer_engine==2.14.1+dtk2604.torch2100.2610161042.g4b8b86
+          - transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd
         vllm0.24.0: []
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
