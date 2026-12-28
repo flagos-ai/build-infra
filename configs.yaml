@@ -419,7 +419,7 @@ vendors:
         - opentelemetry-exporter-otlp-proto-grpc==1.45.2
         - opentelemetry-exporter-otlp-proto-http==1.45.2
         - cann-shmem==1.6.0
-        - flagcx==0.14.1+cann9.0.0.910c
+        - flagcx==0.14.1+cann9.0.0
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []

@@ -442,11 +442,15 @@ ascend-cann9.0.0-910c:
   assert: [/usr/local/Ascend/ascend-toolkit/latest/include/hccl/hccl.h]
   deb: {enabled: true, default_for_vendor: false}
   rpm: {enabled: true, base_image: ascendai/cann}
-  wheel: {enabled: true}
-  # Same 22.04 builder as the 9.0.0 row; ops_product is A3, the 910C ops chip
-  # token.
+  # Off the wheel channel: the row differs from the 910B row only in the ops
+  # package it installs, which no FlagCX build reads, so it would produce a
+  # second artifact for one pin. The 910C runtime uses the 910B row's
+  # flagcx==0.14.1+cann9.0.0 wheel instead.
+  wheel: {enabled: false}
+  # Off with the wheel — the wheel is the builder's only consumer. ops_product
+  # is A3, the 910C ops chip token.
   builder:
-    enabled: true
+    enabled: false
     containerfile: Containerfile.builder-ascend
     sdk_version: "9.0.0"
     toolkit_product: cann-toolkit
