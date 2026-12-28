@@ -5,8 +5,7 @@ wheels:
   - version: 0.7.0
     pypi_index: flagos-pypi-hosted
     desc_zh: 面向通用 GPU 的 FlagTree 编译器安装包，基于 Triton 3.6，一个安装包覆盖全部后端版本。
-    desc_en: FlagTree compiler wheel for generic GPUs, built against Triton 3.6, with
-      one wheel covering all backends.
+    desc_en: FlagTree compiler wheel for generic GPUs, built against Triton 3.6, with one wheel covering all backends.
     notes: 适用于多种通用 GPU 型号。
     notes_en: For a range of generic GPU models.
     python: cp312
@@ -33,8 +32,7 @@ wheels:
   - version: 0.7.0+enflame3.6
     pypi_index: flagos-pypi-enflame
     desc_zh: 面向燧原（Enflame）的 FlagTree 编译器安装包，基于 Triton 3.6。
-    desc_en: FlagTree compiler wheel for Enflame, built against the TopsRider 3.6
-      line.
+    desc_en: FlagTree compiler wheel for Enflame, built against the TopsRider 3.6 line.
     notes: 适用于 TOPS 1.9.x 和 TOPS 1.10.x 环境。
     notes_en: For TOPS 1.9.x and TOPS 1.10.x environments.
     python: cp312
@@ -43,8 +41,7 @@ wheels:
   - version: 0.7.1+enflame3.6
     pypi_index: flagos-pypi-enflame
     desc_zh: 面向燧原（Enflame）的 FlagTree 编译器安装包，基于 Triton 3.6。
-    desc_en: FlagTree compiler wheel for Enflame, built against the TopsRider 3.6
-      line.
+    desc_en: FlagTree compiler wheel for Enflame, built against the TopsRider 3.6 line.
     notes: 适用于 TOPS 1.9.x 和 TOPS 4.x 环境。
     notes_en: For TOPS 1.9.x and TOPS 4.x environments.
     python: cp312
@@ -108,10 +105,8 @@ wheels:
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
-    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。该版本的 cp312 wheel 无法编译 `tl.dot`，5.3.0 线请用
-      0.8.0rc1。
-    notes_en: For MUSA 5.3.x environments (python 3.12). Its cp312 wheel cannot compile
-      `tl.dot`; the 5.3.0 line uses 0.8.0rc1 instead.
+    notes: 适用于 MUSA 5.3.x 环境（python 3.12）。该版本的 cp312 wheel 无法编译 `tl.dot`，5.3.0 线请用 0.8.0rc1。
+    notes_en: For MUSA 5.3.x environments (python 3.12). Its cp312 wheel cannot compile `tl.dot`; the 5.3.0 line uses 0.8.0rc1 instead.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -120,8 +115,7 @@ wheels:
     desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
     desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
     notes: 适用于 MUSA 5.3.x 环境（python 3.12），是 5.3.0 runtime 当前固定的版本。
-    notes_en: For MUSA 5.3.x environments (python 3.12); the version the 5.3.0 runtime
-      pins.
+    notes_en: For MUSA 5.3.x environments (python 3.12); the version the 5.3.0 runtime pins.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -325,8 +319,7 @@ wheels:
     desc_zh: 面向平头哥（T-Head）PPU 2.1.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for T-Head PPU 2.1.0.
     notes: 仅用于云端 24.04 PAI-DSW 环境（PPU SDK 仅内置于该镜像），wheel 链接 glibc 2.39，不在 22.04 交付包内。
-    notes_en: Cloud-only on 24.04 PAI-DSW (the PPU SDK exists only in that image);
-      the wheel links glibc 2.39 and is not part of the 22.04 bundle.
+    notes_en: Cloud-only on 24.04 PAI-DSW (the PPU SDK exists only in that image); the wheel links glibc 2.39 and is not part of the 22.04 bundle.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -415,10 +408,8 @@ wheels:
     pypi_index: flagos-pypi-thead
     desc_zh: 面向平头哥（T-Head）PPU 2.2.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for T-Head PPU 2.2.1.
-    notes: Ubuntu 24.04，wheel 链接 glibc 2.39，不在 22.04 交付包内。SDK 2.2.1 将 nccl 移入 pccl
-      wrapper，CCL 路径与 2.1.0 不同。
-    notes_en: Ubuntu 24.04 only; links glibc 2.39, not in the 22.04 bundle. SDK 2.2.1
-      moved nccl into the pccl wrapper, so CCL_HOME differs from the 2.1.0 build.
+    notes: Ubuntu 24.04，wheel 链接 glibc 2.39，不在 22.04 交付包内。SDK 2.2.1 将 nccl 移入 pccl wrapper，CCL 路径与 2.1.0 不同。
+    notes_en: Ubuntu 24.04 only; links glibc 2.39, not in the 22.04 bundle. SDK 2.2.1 moved nccl into the pccl wrapper, so CCL_HOME differs from the 2.1.0 build.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -437,8 +428,7 @@ wheels:
   - version: 0.2.2
     pypi_index: flagos-pypi-hosted
     desc_zh: 面向 vLLM 0.20.2 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.20.2 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.20.2 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -447,8 +437,7 @@ wheels:
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -457,41 +446,34 @@ wheels:
   - version: 0.3.0+dtk26.4
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为 Hygon DTK 26.04 后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving for the Hygon DTK 26.04 platform.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving for the Hygon DTK 26.04 platform.
     notes: 内置原生 vllm_fl._C 扩展，为 CUDA/HIP 图捕获提供真正弱引用，避免纯 Python 回退导致的显存泄漏。
-    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for
-      CUDA/HIP graph capture, avoiding the VRAM leak of the pure-Python fallback.
+    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for CUDA/HIP graph capture, avoiding the VRAM leak of the pure-Python fallback.
     python: cp310
     os: linux
     arch: linux_x86_64
   - version: 0.3.0+xre5.37.1
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为昆仑芯 P800（XRE 5.37.1）后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving for the Kunlunxin P800 (XRE 5.37.1) platform.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving for the Kunlunxin P800 (XRE 5.37.1) platform.
     notes: 内置原生 vllm_fl._C 扩展，为 CUDA 图捕获提供真正弱引用，避免纯 Python 回退导致的显存泄漏。
-    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for
-      CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
+    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
     python: cp310
     os: linux
     arch: linux_x86_64
   - version: 0.3.0+maca3.8.1.3
     pypi_index: flagos-pypi-metax
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为 MetaX MACA 3.8.x 后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving for the MetaX MACA 3.8.x platform.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving for the MetaX MACA 3.8.x platform.
     notes: 内置原生 vllm_fl._C 扩展，为 CUDA 图捕获提供真正弱引用，避免纯 Python 回退导致的显存泄漏。
-    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for
-      CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
+    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
     python: cp312
     os: linux
     arch: linux_x86_64
   - version: 0.2.2+dtk26.4
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: cp310
@@ -500,8 +482,7 @@ wheels:
   - version: 0.2.2+xre5.37.1
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: cp312
@@ -510,8 +491,7 @@ wheels:
   - version: 0.2.2+maca3.8.1.3
     pypi_index: flagos-pypi-metax
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: cp312
@@ -520,8 +500,7 @@ wheels:
   - version: 0.2.2
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向 vLLM 0.20.2 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.20.2 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.20.2 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: cp312
@@ -530,19 +509,16 @@ wheels:
   - version: 0.3.0+xre5.37.1
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为昆仑芯 P800（XRE 5.37.1）后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving for the Kunlunxin P800 (XRE 5.37.1) platform.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving for the Kunlunxin P800 (XRE 5.37.1) platform.
     notes: 内置原生 vllm_fl._C 扩展，为 CUDA 图捕获提供真正弱引用，避免纯 Python 回退导致的显存泄漏。
-    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for
-      CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
+    notes_en: Ships the native vllm_fl._C extension — a genuine weak reference for CUDA graph capture, avoiding the VRAM leak of the pure-Python fallback.
     python: cp312
     os: linux
     arch: linux_x86_64
   - version: 0.3.0
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向 vLLM 0.24.0 线的 FlagOS 插件安装包，为多后端推理补齐 vLLM 算子与服务能力。
-    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators
-      and serving across domestic backends.
+    desc_en: FlagOS plugin wheel for the vLLM 0.24.0 line, extending vLLM operators and serving across domestic backends.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: cp312
@@ -554,8 +530,7 @@ wheels:
   - version: 0.18.2+0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp310
@@ -564,8 +539,7 @@ wheels:
   - version: 0.18.2+0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp311
@@ -574,8 +548,7 @@ wheels:
   - version: 0.18.2+0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp312
@@ -584,8 +557,7 @@ wheels:
   - version: 0.18.2+0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp312
@@ -594,8 +566,7 @@ wheels:
   - version: 0.18.2+0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp311
@@ -604,8 +575,7 @@ wheels:
   - version: 0.18.2+0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp312
@@ -614,8 +584,7 @@ wheels:
   - version: 0.18.2+0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp310
@@ -624,8 +593,7 @@ wheels:
   - version: 0.18.2+0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: Megatron-LM-FL 的 megatron-core 安装包，用于大模型预训练、微调与 RL 训练。
-    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning
-      and RL training of large models.
+    desc_en: megatron-core wheel from Megatron-LM-FL for pretraining, fine-tuning and RL training of large models.
     notes: 每 Python 版本一个安装包（cp310/cp311/cp312），支持 aarch64 与 x86_64。
     notes_en: One wheel per Python version (cp310/cp311/cp312), for aarch64 and x86_64.
     python: cp312
@@ -637,8 +605,7 @@ wheels:
   - version: 2.10.0+cuda13.3
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向通用 GPU 环境 13.3 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for generic GPU 13.3, exposing the unified
-      flagos device.
+    desc_en: torch-fl device-plugin wheel for generic GPU 13.3, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp312
@@ -647,8 +614,7 @@ wheels:
   - version: 2.10.0+cann9.0.0
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for Ascend CANN 9.0.0, exposing the unified
-      flagos device.
+    desc_en: torch-fl device-plugin wheel for Ascend CANN 9.0.0, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp311
@@ -657,8 +623,7 @@ wheels:
   - version: 2.10.0+dtk2604
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向海光（Hygon）DTK 26.04 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for Hygon DTK 26.04, exposing the unified
-      flagos device.
+    desc_en: torch-fl device-plugin wheel for Hygon DTK 26.04, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp310
@@ -667,8 +632,7 @@ wheels:
   - version: 2.10.0+musa5.2.0
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）MUSA 5.2.0 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for MThreads MUSA 5.2.0, exposing the unified
-      flagos device.
+    desc_en: torch-fl device-plugin wheel for MThreads MUSA 5.2.0, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp310
@@ -677,8 +641,7 @@ wheels:
   - version: 2.10.0+ppu2.0.0
     pypi_index: flagos-pypi-thead
     desc_zh: 面向平头哥（T-Head）PPU 2.0.0 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for T-Head PPU 2.0.0, exposing the unified
-      flagos device.
+    desc_en: torch-fl device-plugin wheel for T-Head PPU 2.0.0, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp312
@@ -687,8 +650,7 @@ wheels:
   - version: 2.10.0+tops1.9.10
     pypi_index: flagos-pypi-enflame
     desc_zh: 面向燧原（Enflame）TopsRider 1.9.10 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for Enflame TopsRider 1.9.10, exposing the
-      unified flagos device.
+    desc_en: torch-fl device-plugin wheel for Enflame TopsRider 1.9.10, exposing the unified flagos device.
     notes: ''
     notes_en: ''
     python: cp312
@@ -697,27 +659,18 @@ wheels:
   - version: 2.10.0+metax3.8.0
     pypi_index: flagos-pypi-metax
     desc_zh: 面向沐曦（MetaX）MACA 3.8 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8, exposing the unified
-      flagos device.
-    notes: 在上游 CI 镜像（MACA 3.8.0.23）里构建，标签即由该版本算出，服务 MACA 3.8.0 线； 3.8.1.3 后端线需要的是
-      +maca3.8.1.3。
-    notes_en: Built in upstream's CI image (MACA 3.8.0.23), whose version is what
-      the label reports; it serves the MACA 3.8.0 line. The 3.8.1.3 backend line needs
-      +maca3.8.1.3 instead.
+    desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8, exposing the unified flagos device.
+    notes: 在上游 CI 镜像（MACA 3.8.0.23）里构建，标签即由该版本算出，服务 MACA 3.8.0 线； 3.8.1.3 后端线需要的是 +maca3.8.1.3。
+    notes_en: Built in upstream's CI image (MACA 3.8.0.23), whose version is what the label reports; it serves the MACA 3.8.0 line. The 3.8.1.3 backend line needs +maca3.8.1.3 instead.
     python: cp312
     os: linux
     arch: linux_x86_64
   - version: 2.10.0+maca3.8.1.3
     pypi_index: flagos-pypi-metax
     desc_zh: 面向沐曦（MetaX）MACA 3.8.1.3 的 torch-fl 设备插件安装包，提供统一的 flagos 设备。
-    desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8.1.3, exposing the unified
-      flagos device.
-    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA 3.8.1.3
-      后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
-    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label
-      comes from upstream's platform table wheel_local and serves the MACA 3.8.1.3
-      backend line. The +metax3.8.0 beside it is the other SDK's build, from upstream's
-      CI image — they are not the same SDK.
+    desc_en: torch-fl device-plugin wheel for MetaX MACA 3.8.1.3, exposing the unified flagos device.
+    notes: 在该后端自己的 runtime 镜像里构建（MACA 3.8.1.3），标签取自上游平台表的 wheel_local，服务 MACA 3.8.1.3 后端线；同索引上的 +metax3.8.0 是上游 CI 镜像产出的另一支，两者不是同一个 SDK。
+    notes_en: Built in this backend's own runtime image (MACA 3.8.1.3); the label comes from upstream's platform table wheel_local and serves the MACA 3.8.1.3 backend line. The +metax3.8.0 beside it is the other SDK's build, from upstream's CI image — they are not the same SDK.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -727,8 +680,7 @@ wheels:
   - version: 0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagAttention 高性能注意力算子库安装包，用于模型训练与推理。
-    desc_en: FlagAttention high-performance attention-operator library wheel for model
-      training and inference.
+    desc_en: FlagAttention high-performance attention-operator library wheel for model training and inference.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -737,8 +689,7 @@ wheels:
   - version: 0.5.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagAttention 高性能注意力算子库安装包，用于模型训练与推理。
-    desc_en: FlagAttention high-performance attention-operator library wheel for model
-      training and inference.
+    desc_en: FlagAttention high-performance attention-operator library wheel for model training and inference.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -750,8 +701,7 @@ wheels:
   - version: 0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagSparse GPU 稀疏算子包安装包，用于稀疏计算与跨平台移植。
-    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform
-      porting.
+    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform porting.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -760,8 +710,7 @@ wheels:
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagSparse GPU 稀疏算子包安装包，用于稀疏计算与跨平台移植。
-    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform
-      porting.
+    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform porting.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -773,8 +722,7 @@ wheels:
   - version: 0.1.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
-    desc_en: FlagBLAS high-performance numerical operator library wheel providing
-      BLAS-standard vector and matrix computation.
+    desc_en: FlagBLAS high-performance numerical operator library wheel providing BLAS-standard vector and matrix computation.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
     python: py3
@@ -783,10 +731,18 @@ wheels:
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
-    desc_en: FlagBLAS high-performance numerical operator library wheel providing
-      BLAS-standard vector and matrix computation.
+    desc_en: FlagBLAS high-performance numerical operator library wheel providing BLAS-standard vector and matrix computation.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library wheel providing BLAS-standard vector and matrix computation.
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -796,10 +752,18 @@ wheels:
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagAudio 多后端音频计算库安装包，用于音频信号处理与语音 AI。
-    desc_en: FlagAudio multi-backend audio-computing library wheel for audio signal
-      processing and speech AI.
+    desc_en: FlagAudio multi-backend audio-computing library wheel for audio signal processing and speech AI.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagAudio 多后端音频计算库安装包，用于音频信号处理与语音 AI。
+    desc_en: FlagAudio multi-backend audio-computing library wheel for audio signal processing and speech AI.
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -809,8 +773,7 @@ wheels:
   - version: 0.2.3
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
-    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
-      FFT kernels at runtime.
+    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted FFT kernels at runtime.
     notes: ''
     notes_en: ''
     python: py3
@@ -819,8 +782,16 @@ wheels:
   - version: 0.2.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
-    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
-      FFT kernels at runtime.
+    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted FFT kernels at runtime.
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
+  - version: 0.3.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
+    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted FFT kernels at runtime.
     notes: ''
     notes_en: ''
     python: py3
@@ -832,8 +803,7 @@ wheels:
   - version: 0.1.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
-    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
-      implementations of vLLM-scenario operators.
+    desc_en: FlagGems-vllm high-performance operator library wheel with optimized implementations of vLLM-scenario operators.
     notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
     notes_en: Pure-Python package, used together with vllm-plugin-fl.
     python: py3
@@ -842,10 +812,18 @@ wheels:
   - version: 0.2.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
-    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
-      implementations of vLLM-scenario operators.
+    desc_en: FlagGems-vllm high-performance operator library wheel with optimized implementations of vLLM-scenario operators.
     notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
     notes_en: Pure-Python package, used together with vllm-plugin-fl.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.3.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
+    desc_en: FlagGems-vllm high-performance operator library wheel with optimized implementations of vLLM-scenario operators.
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -866,13 +844,10 @@ wheels:
   versions:
   - version: 2.8.3.post1+fl.cu130.torch213
     pypi_index: flagos-pypi-nvidia
-    desc_zh: 面向通用 GPU 环境 13.3 的 FlashAttention 注意力算子安装包，供 Megatron RL 的动态 batching
-      路径使用。
-    desc_en: FlashAttention attention-operator wheel for Generic GPU 13.3, used by
-      Megatron RL's dynamic-batching path.
+    desc_zh: 面向通用 GPU 环境 13.3 的 FlashAttention 注意力算子安装包，供 Megatron RL 的动态 batching 路径使用。
+    desc_en: FlashAttention attention-operator wheel for Generic GPU 13.3, used by Megatron RL's dynamic-batching path.
     notes: 由源码编译，运行时 ABI 与构建时的 torch 2.13.0+cu130 绑定，不能用于其他 torch 版本。
-    notes_en: Source-built; its runtime ABI is bound to the build-time torch 2.13.0+cu130,
-      so it does not work with other torch versions.
+    notes_en: Source-built; its runtime ABI is bound to the build-time torch 2.13.0+cu130, so it does not work with other torch versions.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -881,16 +856,10 @@ wheels:
   versions:
   - version: 2.17.0+fl.0.3.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: TransformerEngine-FL 的插件派发层安装包，让 Megatron 等训练栈在 FlagOS 支持的各芯片上经 FlagGems/Triton
-      或厂商后端运行 Transformer 算子。
-    desc_en: TransformerEngine-FL dispatch-layer wheel — lets training stacks such
-      as Megatron run Transformer ops on supported chips via FlagGems/Triton or a
-      vendor backend.
-    notes: 纯 Python（py3-none-any，TE_FL_SKIP_CUDA 构建，无原生扩展），一个 wheel 服务所有后端（含 NVIDIA）。公版段为上游
-      TE 版本，+fl.<FL 版本> 本地标签标记 FlagOS 构建。
-    notes_en: Pure Python (py3-none-any, built with TE_FL_SKIP_CUDA, no native extension);
-      one wheel serves every backend, NVIDIA included. The public segment is the upstream
-      TE version; the +fl.<flver> local label marks the FlagOS build.
+    desc_zh: TransformerEngine-FL 的插件派发层安装包，让 Megatron 等训练栈在 FlagOS 支持的各芯片上经 FlagGems/Triton 或厂商后端运行 Transformer 算子。
+    desc_en: TransformerEngine-FL dispatch-layer wheel — lets training stacks such as Megatron run Transformer ops on supported chips via FlagGems/Triton or a vendor backend.
+    notes: 纯 Python（py3-none-any，TE_FL_SKIP_CUDA 构建，无原生扩展），一个 wheel 服务所有后端（含 NVIDIA）。公版段为上游 TE 版本，+fl.<FL 版本> 本地标签标记 FlagOS 构建。
+    notes_en: Pure Python (py3-none-any, built with TE_FL_SKIP_CUDA, no native extension); one wheel serves every backend, NVIDIA included. The public segment is the upstream TE version; the +fl.<flver> local label marks the FlagOS build.
     python: py3
     os: any
     arch: any
@@ -900,10 +869,18 @@ wheels:
   - version: 0.1.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-sglang 高性能算子库安装包，提供 SGLang 场景算子的优化实现。
-    desc_en: FlagGems-sglang high-performance operator library wheel with optimized
-      implementations of SGLang-scenario operators.
+    desc_en: FlagGems-sglang high-performance operator library wheel with optimized implementations of SGLang-scenario operators.
     notes: 纯 Python 安装包，配合 sglang-plugin-fl 使用。
     notes_en: Pure-Python package, used together with sglang-plugin-fl.
+    python: py3
+    os: any
+    arch: any
+  - version: 0.2.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagGems-sglang 高性能算子库安装包，提供 SGLang 场景算子的优化实现。
+    desc_en: FlagGems-sglang high-performance operator library wheel with optimized implementations of SGLang-scenario operators.
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -912,15 +889,10 @@ wheels:
   versions:
   - version: 2.12.0
     pypi_index: flagos-pypi-nvidia
-    desc_zh: 面向 NVIDIA CUDA 13.x 的 TransformerEngine PyTorch 绑定安装包，按运行时固定的 torch 版本由上游
-      sdist 自行编译。
-    desc_en: TransformerEngine PyTorch binding wheel for NVIDIA CUDA 13.x, built from
-      the upstream sdist against the runtime's pinned torch.
-    notes: 版本保持上游原样（2.12.0，无本地标签）——前端在 import 时断言绑定、前端、core 三者版本一致；ABI 绑定 torch 2.13.0+cu130，一个
-      CUDA 主版本只出一份，13.0 的构建服务 13.3。
-    notes_en: Version stays upstream's own (2.12.0, no local label) — the front-end
-      asserts binding == front-end == core version at import. ABI-bound to torch 2.13.0+cu130;
-      one wheel per CUDA major, the 13.0 build serving 13.3.
+    desc_zh: 面向 NVIDIA CUDA 13.x 的 TransformerEngine PyTorch 绑定安装包，按运行时固定的 torch 版本由上游 sdist 自行编译。
+    desc_en: TransformerEngine PyTorch binding wheel for NVIDIA CUDA 13.x, built from the upstream sdist against the runtime's pinned torch.
+    notes: 版本保持上游原样（2.12.0，无本地标签）——前端在 import 时断言绑定、前端、core 三者版本一致；ABI 绑定 torch 2.13.0+cu130，一个 CUDA 主版本只出一份，13.0 的构建服务 13.3。
+    notes_en: Version stays upstream's own (2.12.0, no local label) — the front-end asserts binding == front-end == core version at import. ABI-bound to torch 2.13.0+cu130; one wheel per CUDA major, the 13.0 build serving 13.3.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -929,16 +901,10 @@ wheels:
   versions:
   - version: 1.1.0+fl.cu130.torch213
     pypi_index: flagos-pypi-nvidia
-    desc_zh: 面向 NVIDIA CUDA 13.x 的 fast-hadamard-transform CUDA 算子安装包，提供可微的快速 Hadamard
-      变换，由上游 GitHub tag 源码编译。
-    desc_en: fast-hadamard-transform CUDA-operator wheel for NVIDIA CUDA 13.x, providing
-      a differentiable fast Hadamard transform; built from the upstream GitHub tag
-      archive.
-    notes: 由源码自行编译——PyPI 上只有 sdist 且不带 csrc/，无法编译；ABI 绑定 torch 2.13.0+cu130，本地标签 fl.cu130.torch213
-      标记这一组合，安装时请带上完整版本号。
-    notes_en: Source-built — PyPI serves only an sdist with no csrc/, which cannot
-      compile. ABI-bound to torch 2.13.0+cu130, and the +fl.cu130.torch213 local segment
-      names that pair, so install the full version.
+    desc_zh: 面向 NVIDIA CUDA 13.x 的 fast-hadamard-transform CUDA 算子安装包，提供可微的快速 Hadamard 变换，由上游 GitHub tag 源码编译。
+    desc_en: fast-hadamard-transform CUDA-operator wheel for NVIDIA CUDA 13.x, providing a differentiable fast Hadamard transform; built from the upstream GitHub tag archive.
+    notes: 由源码自行编译——PyPI 上只有 sdist 且不带 csrc/，无法编译；ABI 绑定 torch 2.13.0+cu130，本地标签 fl.cu130.torch213 标记这一组合，安装时请带上完整版本号。
+    notes_en: Source-built — PyPI serves only an sdist with no csrc/, which cannot compile. ABI-bound to torch 2.13.0+cu130, and the +fl.cu130.torch213 local segment names that pair, so install the full version.
     python: cp312
     os: linux
     arch: linux_x86_64
@@ -948,10 +914,45 @@ wheels:
   - version: 0.1.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagTrain 训练流水线安装包，用于大模型训练任务编排与加速。
-    desc_en: FlagTrain training-pipeline wheel for large-model training orchestration
-      and acceleration.
+    desc_en: FlagTrain training-pipeline wheel for large-model training orchestration and acceleration.
     notes: 纯 Python 安装包。
     notes_en: Pure-Python package.
+    python: py3
+    os: any
+    arch: any
+- name: flagcv
+  short_name: flagcv
+  versions:
+  - version: 0.2.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagCV 计算机视觉算子库安装包，覆盖常见图像处理与视觉算子。
+    desc_en: FlagCV computer-vision operator library wheel covering common image-processing and vision operators.
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
+- name: flagrand
+  short_name: flagrand
+  versions:
+  - version: 0.1.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagRand 随机数生成库安装包，提供多后端一致的随机数实现。
+    desc_en: FlagRand random-number generation library wheel providing consistent multi-backend random-number implementations.
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
+- name: flagtensor
+  short_name: flagtensor
+  versions:
+  - version: 0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: FlagTensor 张量计算库安装包，提供多后端统一的张量运算接口。
+    desc_en: FlagTensor tensor-computing library wheel providing unified multi-backend tensor operations.
+    notes: ''
+    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -959,8 +960,7 @@ sources:
 - name: flagtree
   short_name: FlagTree
   desc_zh: FlagTree 编译器源代码；上游 tag 自带后端段，每个后端一份源码。
-  desc_en: FlagTree compiler source. Upstream tags carry the backend segment, so each
-    backend has its own source.
+  desc_en: FlagTree compiler source. Upstream tags carry the backend segment, so each backend has its own source.
   url: https://github.com/flagos-ai/FlagTree/archive/refs/tags/{version}.tar.gz
   versions:
   - 0.7.0+triton3.6
@@ -995,13 +995,11 @@ sources:
   versions:
   - 0.14.0
   notes: 各平台的 wheel 由同一份源码构建，因此只有一个源码版本。
-  notes_en: Wheels for all platforms are built from this single source, so there is
-    one source version.
+  notes_en: Wheels for all platforms are built from this single source, so there is one source version.
 - name: vllm-plugin-fl
   short_name: vllm-plugin-FL
   desc_zh: vllm-plugin-FL 插件源代码，为多后端推理补齐 vLLM 算子与服务能力。
-  desc_en: Source for the vllm-plugin-FL plugin, which adds multi-backend vLLM operators
-    and serving support.
+  desc_en: Source for the vllm-plugin-FL plugin, which adds multi-backend vLLM operators and serving support.
   url: https://github.com/flagos-ai/vllm-plugin-FL/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.2.2
@@ -1015,8 +1013,7 @@ sources:
   - 0.2.3
   - 0.3.0
   notes: 取自 FlagOS 维护的 Megatron-LM fork；这里的版本号是 fork 分支号，与 wheel 版本号不同。
-  notes_en: Taken from the Megatron-LM fork maintained by FlagOS; the version here
-    is the fork branch number and differs from the wheel version.
+  notes_en: Taken from the Megatron-LM fork maintained by FlagOS; the version here is the fork branch number and differs from the wheel version.
 - name: torch-fl
   short_name: Torch-FL
   desc_zh: Torch-FL 设备插件源代码。
@@ -1025,13 +1022,11 @@ sources:
   versions:
   - 2.10.0
   notes: 各平台的 wheel 由同一份源码构建，因此只有一个源码版本。
-  notes_en: Wheels for all platforms are built from this single source, so there is
-    one source version.
+  notes_en: Wheels for all platforms are built from this single source, so there is one source version.
 - name: flag_attn
   short_name: FlagAttention
   desc_zh: FlagAttention 高性能注意力算子库源代码，用于模型训练与推理。
-  desc_en: Source for the FlagAttention operator library, used in model training and
-    inference.
+  desc_en: Source for the FlagAttention operator library, used in model training and inference.
   url: https://github.com/flagos-ai/FlagAttention/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.4.0
@@ -1045,8 +1040,7 @@ sources:
 - name: flag_blas
   short_name: FlagBLAS
   desc_zh: FlagBLAS 高性能数值算子库源代码，提供标准 BLAS 接口的向量与矩阵计算。
-  desc_en: Source for the FlagBLAS numerical library, providing vector and matrix
-    routines behind the standard BLAS interface.
+  desc_en: Source for the FlagBLAS numerical library, providing vector and matrix routines behind the standard BLAS interface.
   url: https://github.com/flagos-ai/FlagBLAS/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.3.0
@@ -1060,8 +1054,7 @@ sources:
 - name: flagfft_codegen
   short_name: FlagFFT
   desc_zh: FlagFFT JIT 编译 GPU FFT 库源代码，运行时按后端生成 FFT 内核。
-  desc_en: Source for the FlagFFT JIT-compiled GPU FFT library, which generates kernels
-    per backend at runtime.
+  desc_en: Source for the FlagFFT JIT-compiled GPU FFT library, which generates kernels per backend at runtime.
   url: https://github.com/flagos-ai/FlagFFT/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.2.0
@@ -1075,21 +1068,16 @@ sources:
 - name: flagos_compressor
   short_name: FlagOS-Compressor
   desc_zh: FlagOS-Compressor 检查点转换与量化压缩工具源代码。
-  desc_en: Source for FlagOS-Compressor, the checkpoint conversion and quantization
-    tool.
+  desc_en: Source for FlagOS-Compressor, the checkpoint conversion and quantization tool.
   url: https://github.com/flagos-ai/FlagOS-Compressor/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.1.0
 - name: flash-attn
   short_name: FlashAttention
   desc_zh: FlashAttention 快速注意力算子库源代码，用于模型训练与推理。
-  desc_en: Source for FlashAttention, the fast attention-operator library used in
-    model training and inference.
+  desc_en: Source for FlashAttention, the fast attention-operator library used in model training and inference.
   url: https://files.pythonhosted.org/packages/source/f/flash-attn/flash_attn-{version}.tar.gz
   versions:
   - 2.8.3.post1
-  notes: 取上游 PyPI sdist 而非 GitHub tag 包——后者的 csrc/cutlass 是空目录（submodule 未展开），只有 sdist
-    内置了编译所需的 cutlass。
-  notes_en: The upstream PyPI sdist, not the GitHub tag archive — the latter's csrc/cutlass
-    is an empty submodule directory, and only the sdist vendors the cutlass the build
-    needs.
+  notes: 取上游 PyPI sdist 而非 GitHub tag 包——后者的 csrc/cutlass 是空目录（submodule 未展开），只有 sdist 内置了编译所需的 cutlass。
+  notes_en: The upstream PyPI sdist, not the GitHub tag archive — the latter's csrc/cutlass is an empty submodule directory, and only the sdist vendors the cutlass the build needs.
