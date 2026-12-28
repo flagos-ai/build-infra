@@ -199,9 +199,23 @@ jobs:
             fi
           fi
 
+          # A build container inherits the daemon's resolv.conf but not its
+          # /etc/hosts, so a Nexus name the 910C nodes carry only there
+          # (build-config.yml nexus_overrides) is invisible inside RUN —
+          # pip then fails to resolve it and falls back to public PyPI, where
+          # the +flagos wheels do not exist. Same as vllm-app-image.yml.
+          add_host=()
+          hostname="${{ matrix.flagos_pypi }}"
+          hostname="${hostname#*//}"
+          hostname="${hostname%%/*}"
+          hostname="${hostname%%:*}"
+          ip="$(getent hosts "$hostname" | awk 'NR==1{print $1}')"
+          [ -n "$ip" ] && add_host=(--add-host "${hostname}:${ip}")
+
           docker build \
             ${no_cache_arg} \
             ${proxy_args} \
+            "${add_host[@]}" \
             --build-arg "RUNTIME_IMAGE=${{ matrix.image_tag }}" \
             --build-arg "MEGATRON_VERSION=${wheel_version}" \
             --build-arg "FLAGOS_PYPI=${{ matrix.flagos_pypi }}" \
