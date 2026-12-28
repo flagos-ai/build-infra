@@ -1,3 +1,13 @@
+---
+name: flaglibs-release-tag
+description: >-
+  Cut formal release tags for static-version FlagLibs repos and validate the
+  wheel build and catalog PR against the source tree's version. Trigger on cut
+  a FlagLibs release tag / release FlagLibs wheels / catalog PR is missing
+  wheel rows. NOT for: publishing other component wheels (see publish-wheel),
+  building app images, or rolling an app version.
+---
+
 # FlagLibs Release Tag & Wheel Checklist
 
 Applicable to the static-version FlagLibs repos (flagsparse, flag_blas, flag_audio, flagfft-codegen, flaggems_vllm, flaggems_sglang, flagrand, flagtensor, flagcv — anything with `scm: false` in `packaging/flaglibs/build-config.yaml`).
