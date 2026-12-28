@@ -415,8 +415,8 @@ wheels:
     arch: linux_x86_64
   - version: flagcx==0.15.0+corex4.5.0
     pypi_index: flagos-pypi-iluvatar
-    desc_zh: ''
-    desc_en: ''
+    desc_zh: 面向天数智芯（Iluvatar）Corex 4.5.0 的 FlagCX 集合通信安装包。
+    desc_en: FlagCX collective-communication wheel for Iluvatar Corex 4.5.0.
     notes: ''
     notes_en: ''
     python: cp312
