@@ -71,6 +71,15 @@ ARG EXTRA_PYPI="https://mirrors.cloud.tencent.com/pypi/simple"
 # packages on this backend.
 ARG APP_DEPS=""
 
+# --- Preserve the runtime's numpy pin --------------------------
+
+# Capture the pin before either install: newer pandas releases selected by the
+# RL datasets dependency require numpy>=2, so unconstrained resolution replaces
+# the runtime's numpy instead of backtracking pandas to a compatible release.
+RUN python3 -c \
+  'import importlib.metadata as m; print("numpy==" + m.version("numpy"))' \
+  > /tmp/megatron-runtime-constraints.txt
+
 # --- Install vendor-conditional deps ---------------------------
 
 # PYTHONPATH=/opt/triton for the same reason as the megatron-core step
@@ -80,6 +89,7 @@ ARG APP_DEPS=""
 # site-packages, bypassing the repacked vendor triton (188 MB).
 RUN if [ -n "${APP_DEPS}" ]; then \
       PYTHONPATH="/opt/triton" pip install \
+        --constraint /tmp/megatron-runtime-constraints.txt \
         --index-url "${FLAGOS_PYPI}" \
         --extra-index-url "${EXTRA_PYPI}" \
         ${APP_DEPS}; \
@@ -91,9 +101,9 @@ RUN if [ -n "${APP_DEPS}" ]; then \
 # public group (pydantic / tensorboard / wandb / fastapi / uvicorn /
 # openai / datasets(+pyarrow) / ... — declared in the MLF pyproject).
 # The wheel keeps its torch>=2.6.0 Requires-Dist; the runtime's vendor
-# torch satisfies it, so pip resolves only the packages that are
-# actually missing (numpy / packaging are already pinned in the runtime
-# image). The install is proven inert by the build-time smoke test in
+# torch satisfies it. The runtime-derived constraint keeps numpy unchanged;
+# pip backtracks dependents such as pandas when their newest releases require
+# numpy>=2. The install is proven inert by the build-time smoke test in
 # packaging/megatron/builder/ (build env == delivery env) and verified
 # on-node by packaging/megatron/verify/verify-megatron-backend.sh.
 # PYTHONPATH=/opt/triton mirrors the runtime Containerfile DEPS install:
@@ -102,6 +112,7 @@ RUN if [ -n "${APP_DEPS}" ]; then \
 # triton==N dep (declared in the vendor torch METADATA) pulls a fresh
 # triton into site-packages, bypassing the repacked vendor triton.
 RUN PYTHONPATH="/opt/triton" pip install \
+  --constraint /tmp/megatron-runtime-constraints.txt \
   --index-url "${FLAGOS_PYPI}" \
   --extra-index-url "${EXTRA_PYPI}" \
   "megatron-core[rl]==${MEGATRON_VERSION}"
