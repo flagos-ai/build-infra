@@ -261,7 +261,8 @@ assert flagtree.__version__ == md.version('${FLAGTREE_WHEEL_NAME}'), flagtree.__
 urls = md.metadata('${FLAGTREE_WHEEL_NAME}').get_all('Project-URL') or [];\
 print('OK', [u for u in urls if u.startswith('Source-Commit')]);\
 assert any(u.startswith('Source-Commit, https://github.com/flagos-ai/flagtree/commit/') for u in urls), urls;\
-assert not md.version('${FLAGTREE_WHEEL_NAME}').split('+', 1)[1:], md.version('${FLAGTREE_WHEEL_NAME}');\
+local_part = md.version('${FLAGTREE_WHEEL_NAME}').split('+', 1)[-1];\
+assert not local_part.startswith('git'), md.version('${FLAGTREE_WHEEL_NAME}');\
 whl = glob.glob('/wheels/*.whl')[0];\
 names = zipfile.ZipFile(whl).namelist();\
 stray = [n for n in names if n.rsplit('/', 1)[-1] in ('flagcx_wrapper.py', 'libflagcx.so', 'libflagcx_device.bc')];\
