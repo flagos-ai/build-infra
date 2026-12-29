@@ -116,6 +116,10 @@ npu-smi info
 
 ### 2.3.0
 
+*2026-12-29 07:51:45*
+
+- 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
+
 *2026-12-16 09:17:49*
 
 - FlagTree 回到本 CANN 所 pin 的 triton 3.5 ascend 线，版本
