@@ -37,7 +37,7 @@ image: vllm0.32.0-ascend-cann9.2.1
 tags:
 - tag: 2.3.0-0.5.0
   entries:
-  - date: ''
+  - date: '2026-12-29T10:53:17.442Z'
     reason: |-
       - Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
     reason_zh: |-
@@ -69,8 +69,7 @@ tags:
         FlagGems 后端为其核心算子（silu/gelu/rotary/moe/attention/mla）import
         该包，但插件自身未声明它。
     upstream_prs:
-      - "flagos-ai/FlagGems-vllm#1234 — the 0.5.0-dev plugin's Ascend V2 sampling
-        shim imports v2_apply_penalties / v2_apply_temperature / v2_gumbel_rng
-        unconditionally at module import on npu. They exist only on the
-        codex/ascend-v2-sampling branch; main, which the daily wheel builds,
-        has none of them, so engine init raises."
+    - "flagos-ai/FlagGems-vllm#1234 — the 0.5.0-dev plugin's Ascend V2 sampling shim
+      imports v2_apply_penalties / v2_apply_temperature / v2_gumbel_rng unconditionally
+      at module import on npu. They exist only on the codex/ascend-v2-sampling branch;
+      main, which the daily wheel builds, has none of them, so engine init raises."
