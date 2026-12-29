@@ -42,9 +42,6 @@ on:
         description: 'space-separated backend keys to build (blank = every enabled row)'
         type: string
         default: ''
-  schedule:
-    # After the daily line.
-    - cron: '7 2 * * *'
 
 defaults:
   run:
@@ -80,16 +77,15 @@ jobs:
       - name: Plan the rows
         id: plan
         env:
-          EVENT_NAME: ${{ github.event_name }}
           REF_OVERRIDE: ${{ inputs.flagtree_version }}
           BUILDER_IMAGE_OVERRIDE: ${{ inputs.builder_image }}
           SELECTED: ${{ inputs.backends }}
         run: |
           set -euo pipefail
-          argv=(--line rc --event "$EVENT_NAME")
+          argv=(--line rc)
           if [ -n "$REF_OVERRIDE" ]; then argv+=(--ref "$REF_OVERRIDE"); fi
           for pair in $BUILDER_IMAGE_OVERRIDE; do argv+=(--builder-image "$pair"); done
-          if [ "$EVENT_NAME" != schedule ]; then argv+=(--rows $SELECTED); fi
+          argv+=(--rows $SELECTED)
           python3 scripts/flagtree_plan.py "${argv[@]}" > matrix.json
           # Assigned first so a jq failure fails the job.
           matrix="$(jq -c . matrix.json)"
@@ -228,7 +224,7 @@ jobs:
 
       # Nexus redeploy: a manual run replaces the day's file.
       - name: Upload to the candidate index
-        if: ${{ github.event_name == 'schedule' || inputs.upload }}
+        if: ${{ inputs.upload }}
         working-directory: packaging/flagtree
         env:
           NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
