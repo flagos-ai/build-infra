@@ -1342,7 +1342,7 @@ vendors:
       driver: "5.6.3.1112"
       python: "3.12"
       triton: triton==3.7.1
-      flagtree: flagtree==0.8.0+tsingmicro3.6
+      flagtree: flagtree==0.8.0+tsingmicro3.7
       flagtree_daily: flagtree-tsingmicro
       system_dpkg:
         # libfmt8 is a dependency for torch_txda but Ubuntu 24.04 ships libfmt9

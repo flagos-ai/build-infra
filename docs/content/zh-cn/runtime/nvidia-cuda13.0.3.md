@@ -99,12 +99,9 @@ nvidia-smi
 
 ### 2.3.0
 
-*2026-12-29 07:26:13*
+*2026-12-29 07:45:57*
 
-本后端首次交付：与 cuda13.3 线相同的 torch 2.13 闭包（torch 2.13.0+cu130、
-torchvision 0.28.0+cu130、torchaudio 2.11.0+cu130，T 路径为 triton 3.7.1），
-基于 CUDA 13.0.3，使工具链小版本与 wheel 的编译目标一致。flagcx 仍为
-0.14.1+cuda13.3 —— 它是唯一携带链接 libcudart.so.13 的 libflagcx.so 的 wheel。
+- 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
 
 *2026-12-09 10:41:07*
 

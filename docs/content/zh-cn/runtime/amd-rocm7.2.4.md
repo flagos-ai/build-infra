@@ -107,6 +107,10 @@ rocm-smi
 
 ### 2.3.0
 
+*2026-12-29 07:59:25*
+
+- 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
+
 *2026-12-09 10:47:04*
 
 - 在 `/flagos/bin` 中提供 `python3-config`。

@@ -108,6 +108,10 @@ efsmi
 
 ### 2.3.0
 
+*2026-12-29 07:52:12*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
 *2026-12-09 10:44:09*
 
 - Adds `python3-config` to `/flagos/bin`.

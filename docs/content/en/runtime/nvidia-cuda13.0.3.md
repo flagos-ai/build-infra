@@ -99,9 +99,9 @@ nvidia-smi
 
 ### 2.3.0
 
-*2026-12-29 07:26:13*
+*2026-12-29 07:45:57*
 
-First delivery for this backend: the same torch 2.13 closure the cuda13.3 line carries (torch 2.13.0+cu130, torchvision 0.28.0+cu130, torchaudio 2.11.0+cu130, triton 3.7.1 on the T path) on a CUDA 13.0.3 base, so the toolkit minor matches the wheels' compile target. flagcx stays at 0.14.1+cuda13.3 — it is the wheel carrying a libflagcx.so linked against libcudart.so.13.
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
 
 *2026-12-09 10:41:07*
 

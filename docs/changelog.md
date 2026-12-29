@@ -108,6 +108,11 @@ the gate look the file up by that name, so missing one place fails the push.
 3. 构建 → 校验 → push。
 4. record 步骤回填 `date` = registry `push_time`（app 层与 image_tag 记录同一个 PR）。
 
+5. **派发前检查条目只写入一次**：一次待定条目 = 每文件新增 5 行（`reason` /
+   `reason_zh` 两块 + `upstream_prs`）。批量加 entry 后先核对每个文件的增量
+   行数再提交；顶部（`entries:` 下第一条）是唯一正确位置，不可以重复。
+   顺序固定：entry PR 合并后才触发 push 构建——门禁失败会让整个矩阵重跑。
+
 1. A human commits a pending entry (reason + reason_zh, empty `date`).
 2. Trigger the push build — the gate checks for a pending entry for this tag and
    that both languages are written: a new tag needs a tag record; a re-push
@@ -115,6 +120,14 @@ the gate look the file up by that name, so missing one place fails the push.
 3. Build → verify → push.
 4. The record step backfills `date` = registry `push_time` (the app layer in
    the same PR as its image_tag record).
+
+5. **Check each entry landed once before dispatching**: one pending entry adds
+   exactly 5 lines per file (reason / reason_zh blocks plus upstream_prs).
+   After a batch insert, verify each file's diff line count before committing.
+   The top of the tag's entries (first under `entries:`) is the only correct
+   position. The sequence is fixed:
+   merge the entry PR first, then trigger the push build — a gate failure
+   reruns the whole matrix.
 
 门禁无需查 registry 或比较时钟：已交付条目的 `date` 一定非空（已回填），
 因此"`date` 为空"就等价于"有人准备好了这次重建"。
