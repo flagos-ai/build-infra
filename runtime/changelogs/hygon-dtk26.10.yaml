@@ -36,6 +36,7 @@ tags:
     reason_zh: |-
       - 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
     upstream_prs: []
+    date: '2026-12-29T08:08:51.933Z'
   - reason: |-
       - Adds `python3-config` to `/flagos/bin`.
     reason_zh: |-
