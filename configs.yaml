@@ -803,10 +803,10 @@ vendors:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
         megatron_rl0.17.1:
-          - transformer_engine==2.14.1+dtk2604.torch2100.2610161042.g4b8b86
+          - transformer_engine==2.17.0+fl.0.4.0
         # rl deps re-verified for 0.18.2: same TE pin holds (per MLF #189 caveat).
         megatron_rl0.18.2:
-          - transformer_engine==2.14.1+dtk2604.torch2100.2612011526.g5d6bbd
+          - transformer_engine==2.17.0+fl.0.4.0
           # hygon flash_attn's triton module imports pytest on a production
           # import path (transformer_engine.pytorch -> attention -> flash_attn).
           - pytest
