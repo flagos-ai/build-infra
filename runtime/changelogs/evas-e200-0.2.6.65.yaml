@@ -37,6 +37,11 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+    reason_zh: |-
+      - 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
+    upstream_prs: []
+  - reason: |-
       - First delivery: the EVAS E200 runtime, Python 3.10.
       - Carries the vendor's device stack — `torch_lpu`, `epu`, `flash-evo`,
         `torch_c_dlpack_ext`, `apache-tvm-ffi` — over CPU torch 2.11.0.
