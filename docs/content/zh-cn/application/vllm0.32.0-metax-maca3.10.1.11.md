@@ -42,7 +42,7 @@ title: "vllm0.32.0-metax-maca3.10.1.11"
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0rc1+g843ed1d.d20261214`
+`vllm-plugin-fl==0.5.0`
 
 ## 环境变量
 
@@ -53,12 +53,12 @@ title: "vllm0.32.0-metax-maca3.10.1.11"
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-metax-maca3.10.1.11:2.3.0-0.5.0rc1_g843ed1d.d20261214`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-metax-maca3.10.1.11:2.3.0-0.5.0`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-metax-maca3.10.1.11:2.3.0-0.5.0rc1_g843ed1d.d20261214
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-metax-maca3.10.1.11:2.3.0-0.5.0
 ```
 
 下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
@@ -133,6 +133,12 @@ docker run --rm -it \
 ```
 
 ## 更新日志
+
+### 2.3.0-0.5.0
+
+*2026-12-29 10:51:35*
+
+- vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
 
 ### 2.3.0-0.5.0rc1_g843ed1d.d20261214
 
