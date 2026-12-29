@@ -98,6 +98,10 @@ xpu-smi
 
 ### 2.3.0
 
+*2026-12-29 08:03:47*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
 *2026-12-17 07:21:30*
 
 - Held at the 2.2 generation again: python 3.10, `xtorch_ops`
