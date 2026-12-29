@@ -83,13 +83,13 @@ backends:
   hygon-dtk26.04:
     deps_app: true
     launch_docs: true
-    image_tag: "2.1.2-0.1.dev1_g440208beb"
+    image_tag: "2.3.0-0.4.0"
     prs:
       - https://github.com/flagos-ai/sglang-plugin-FL/pull/98
   iluvatar-corex4.5.0:
     deps_app: true
     launch_docs: true
-    image_tag: "2.2.0-0.1.dev1_g201484665"
+    image_tag: "2.3.0-0.4.0"
     prs:
       - https://github.com/flagos-ai/sglang-plugin-FL/pull/102
   kunlunxin-xre5.37.1:
