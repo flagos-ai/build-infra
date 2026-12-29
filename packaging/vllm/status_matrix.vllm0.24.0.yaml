@@ -30,8 +30,7 @@ scenarios:
       ascend-cann9.2.1:      {T: "⬜", F: "⬜"}
       ascend-cann9.2.1-910c: {T: "⬜", F: "⬜"}
       cambricon-neuware4.7.2: {T: "✅", F: "—"}
-      enflame-tops1.9.10:    {T: "✅", F: "✅"}
-      enflame-tops1.10.6:    {T: "✅", F: "✅"}
+      enflame-tops1.9.29:     {T: "✅", F: "✅"}
       hygon-dtk26.04:        {T: "✅", F: "✅"}
       iluvatar-corex4.5.0:   {T: "✅", F: "✅"}
       kunlunxin-xre5.37.1:   {T: "✅", F: "✅"}
@@ -72,11 +71,7 @@ backends:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.3.0"
-  enflame-tops1.9.10:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.3.0-0.3.0"
-  enflame-tops1.10.6:
+  enflame-tops1.9.29:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.3.0"
