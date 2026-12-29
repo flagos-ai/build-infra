@@ -245,7 +245,7 @@ vendors:
       python: "3.12"
       cmake_backend: CUDA
       triton: triton==3.7.1
-      flagtree: flagtree==0.7.0
+      flagtree: flagtree==0.8.0
       flagtree_daily: flagtree-nvidia
       env:
         base:
@@ -292,7 +292,7 @@ vendors:
       python: "3.12"
       cmake_backend: CUDA
       triton: triton==3.7.1
-      flagtree: flagtree==0.7.0
+      flagtree: flagtree==0.8.0
       flagtree_daily: flagtree-nvidia
       env:
         base:
