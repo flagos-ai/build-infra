@@ -320,7 +320,8 @@ backends:
     launch_docs: false
   mthreads-musa5.3.0:
     deps_app: true
-    launch_docs: false
+    launch_docs: true
+    image_tag: "2.3.0-0.4.0"
   sunrise-tangrt1.2.0:
     deps_app: true
     launch_docs: false
