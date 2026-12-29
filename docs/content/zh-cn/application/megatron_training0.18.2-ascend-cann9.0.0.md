@@ -31,7 +31,7 @@ title: "megatron_training0.18.2-ascend-cann9.0.0"
 
 ### 基于
 
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.0.0:2.2.0</code> <a href="../../runtime/ascend-cann9.0.0/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.0.0:2.3.0</code> <a href="../../runtime/ascend-cann9.0.0/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
@@ -43,12 +43,12 @@ title: "megatron_training0.18.2-ascend-cann9.0.0"
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0:2.2.0-0.3.0`
+**已发布:** `harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0:2.3.0-0.4.0`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0:2.2.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0:2.3.0-0.4.0
 ```
 
 以下两种方式任选其一：
@@ -136,6 +136,12 @@ docker run --rm -it \
 ```
 
 ## 更新日志
+
+### 2.3.0-0.4.0
+
+*2026-12-29 16:07:51*
+
+- 在 FlagOS 2.3.0 runtime 上使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）首次构建 megatron_training 0.18.2 app 镜像。
 
 ### 2.2.0-0.3.0
 
