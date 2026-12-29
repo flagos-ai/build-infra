@@ -42,7 +42,7 @@ tags:
     reason_zh: |-
       - 在 `/flagos/bin` 中提供 `python3-config`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-29T07:18:22.945Z'
   - reason: >-
       The image carries this backend's daily-line distribution name, so
       `-e FLAGTREE_VERSION=latest` resolves on it: the container starts on the
