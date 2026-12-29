@@ -305,7 +305,8 @@ backends:
     launch_docs: false
   iluvatar-corex4.5.0:
     deps_app: true
-    launch_docs: false
+    launch_docs: true
+    image_tag: "2.3.0-0.4.0"
   iluvatar-corex5.0.1:
     deps_app: true
     launch_docs: false
