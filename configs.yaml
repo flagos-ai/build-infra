@@ -704,6 +704,7 @@ vendors:
         - torchaudio==2.11.0+cpu
         - torchvision==0.28.0+cpu
         - torch-gcu==2.13.0+4.1.20261119
+        - flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102
         - topstx==4.1.6
         - flagcx==0.15.0+tops4.1.6
       deps_app:
