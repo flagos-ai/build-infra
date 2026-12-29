@@ -110,7 +110,7 @@ the gate look the file up by that name, so missing one place fails the push.
 
 5. **派发前检查条目只写入一次**：一次待定条目 = 每文件新增 5 行（`reason` /
    `reason_zh` 两块 + `upstream_prs`）。批量加 entry 后先核对每个文件的增量
-   行数再提交；顶部（`entries:` 下第一条）是唯一正确位置，尾部再出现即重复。
+   行数再提交；顶部（`entries:` 下第一条）是唯一正确位置，不可以重复。
    顺序固定：entry PR 合并后才触发 push 构建——门禁失败会让整个矩阵重跑。
 
 1. A human commits a pending entry (reason + reason_zh, empty `date`).
@@ -125,7 +125,7 @@ the gate look the file up by that name, so missing one place fails the push.
    exactly 5 lines per file (reason / reason_zh blocks plus upstream_prs).
    After a batch insert, verify each file's diff line count before committing.
    The top of the tag's entries (first under `entries:`) is the only correct
-   position; a second copy at the tail is a duplicate. The sequence is fixed:
+   position. The sequence is fixed:
    merge the entry PR first, then trigger the push build — a gate failure
    reruns the whole matrix.
 
