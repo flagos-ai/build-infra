@@ -47,8 +47,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 昇腾 | CANN 9.0.0 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ |
 | 寒武纪 | NEUWARE 4.7.2 | ⬜ | ⬜ |
-| 燧原 | TOPS 1.9.10 | ⬜ | ⬜ |
-| 燧原 | TOPS 1.10.6 | ⬜ | ⬜ |
 | 海光 | DTK 26.04 | ⬜ | ⬜ |
 | 天数智芯 | COREX 4.5.0 | ⬜ | ⬜ |
 | 昆仑芯 | XRE 5.37.1 | ⬜ | ⬜ |
@@ -77,8 +75,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 寒武纪 | NEUWARE 4.7.2 | ✅ | — | ✅ | — | ✅ | — |
-| 燧原 | TOPS 1.9.10 | ✅ | ✅ | ？ | ？ | ⛔ | ⛔ |
-| 燧原 | TOPS 1.10.6 | ✅ | ✅ | ？ | ？ | ⛔ | ⛔ |
 | 海光 | DTK 26.04 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 天数智芯 | COREX 4.5.0 | ✅ | ✅ | ？ | ？ | ⛔ | ⛔ |
 | 昆仑芯 | XRE 5.37.1 | ✅ | ✅ | ？ | ？ | ⛔ | ⛔ |
@@ -94,12 +90,31 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 训练(T) | 训练(F) | 后训练(T) | 后训练(F) | 推理(T) | 推理(F) |
 |---|---|---|---|---|---|---|---|
+| AMD | ROCM 7.2.4 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 英伟达 | CUDA 13.0.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 昇腾 | CANN 9.2.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 昇腾 | CANN 9.2.1-910c | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 寒武纪 | NEUWARE 4.7.2 | ⬜ | — | ⬜ | — | ⬜ | — |
+| 寒武纪 | NEUWARE 4.7.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 燧原 | TOPS 1.9.29 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 燧原 | TOPS 4.1.6 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| EVAS | E 200-0.2.6.65 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 海光 | DTK 26.04 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 海光 | DTK 26.10 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 天数智芯 | COREX 4.5.0 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 天数智芯 | COREX 5.0.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 昆仑芯 | XRE 5.37.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 沐曦 | MACA 3.8.1.3 | ✅ | ✅ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 沐曦 | MACA 3.10.1.11 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 摩尔线程 | MUSA 5.2.0 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 摩尔线程 | MUSA 5.3.0 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 曦望 | TANGRT 1.2.0 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 平头哥 | PPU 2.1.0 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 平头哥 | PPU 2.2.1 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 清微智能 | TSM 5.6.3 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **后端级上游 PR（验证/镜像基于 PR 分支 Head 的跟踪项）**
 
@@ -121,22 +136,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 昇腾 | CANN 9.0.0-910c | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
 | 昇腾 | CANN 9.0.0-910c | megatron_rl0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
 | 寒武纪 | NEUWARE 4.7.2 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/105 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/106 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/130 | 已合并 |
-| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/131 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/105 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/106 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/130 | 已合并 |
-| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/131 | 已合并 |
 | 海光 | DTK 26.04 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
 | 海光 | DTK 26.04 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
 | 天数智芯 | COREX 4.5.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/105 | 已合并 |
@@ -157,6 +156,22 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 摩尔线程 | MUSA 5.2.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/127 | 已合并 |
 | 曦望 | TANGRT 1.2.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/181 | 已合并 |
 | 清微智能 | TSM 260610 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/180 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/105 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/106 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/130 | 已合并 |
+| 燧原 | TOPS 1.9.10 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/131 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/105 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/106 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/130 | 已合并 |
+| 燧原 | TOPS 1.10.6 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/131 | 已合并 |
 
 <!-- /status-matrix:verification -->
 
@@ -187,8 +202,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ✅ | ✅ | — |
-| TOPS 1.9.10 | ✅ | ✅ | ✅ | — |
-| TOPS 1.10.6 | ✅ | ✅ | ✅ | — |
 | DTK 26.04 | ✅ | ✅ | ✅ | — |
 | COREX 4.5.0 | ✅ | ✅ | ✅ | — |
 | XRE 5.37.1 | ✅ | ✅ | ✅ | — |
@@ -224,8 +237,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | CANN 9.0.0 | ✅ | ✅ | ✅ | RL 未实测；NPU 平台自带 paged attention 并关闭 flash-attn 门控（#188 后分派按能力查询，NPU 行为不变） |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | RL E2E 已在 910C 上跑通（hw115，TRAIN_RL_EXIT=0，GRPO 全链 rollout→训练步 2 轮）；CANN paged attention 路径实测可用，无需容器侧补丁 |
 | NEUWARE 4.7.2 | ✅ | ✅ | ✅ | RL 未实测；阻塞同 #188（paged 分派写死 npu，非 NPU 平台到不了自带 paged 实现），wheel 未带该修复 |
-| TOPS 1.9.10 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
-| TOPS 1.10.6 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
 | DTK 26.04 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
 | COREX 4.5.0 | ✅ | ✅ | ✅ | RL 未实测；阻塞同 #188（paged 分派写死 npu），wheel 未带该修复 |
 | XRE 5.37.1 | ✅ | ✅ | ✅ | RL 场景未实测（本轮只过构建 + training gate） |
@@ -257,12 +268,31 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
+| ROCM 7.2.4 | ✅ | ⬜ | ⬜ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | 0.18.2 成功配方（2026-09-26 on-node）：F/T 双路径设 FLAGCX_BITCODE_PATH=/opt/flagtree/triton/backends/nvidia/lib/libflagcx_device.bc （flagtree 自带 .bc）后 E2E 通过，loss 1.087099E+01 与 cuda12.8 逐位一致。env 已固化 configs.yaml env.runtime，runtime+app 镜像 rebuild 后默认可用；现推 2.2.0-0.3.0 未含 env，F 路径需显式注入，T 路径无此问题 |
+| CUDA 13.0.3 | ✅ | ⬜ | ⬜ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
+| CANN 9.2.1 | ✅ | ⬜ | ⬜ | — |
+| CANN 9.2.1-910c | ✅ | ⬜ | ⬜ | — |
 | NEUWARE 4.7.2 | ✅ | ⬜ | ⬜ | wheel(v0.3.0) platform_register 无 MLU 登记，device_count=0 致 pp group 未初始化；CI+on-node 均失败。MLU 平台（#125/#188/#190）只进了 release/0.2，v0.3.0 / 0.3.0-rc2 / main 均无此文件， MLF 也无在途移植 PR；按 release/0.2 重建 0.18.2 wheel 后重启本线 |
+| NEUWARE 4.7.6 | ✅ | ⬜ | ⬜ | — |
+| TOPS 1.9.29 | ✅ | ⬜ | ⬜ | — |
+| TOPS 4.1.6 | ✅ | ⬜ | ⬜ | — |
+| E 200-0.2.6.65 | ✅ | ⬜ | ⬜ | — |
 | DTK 26.04 | ✅ | ✅ | ✅ | — |
+| DTK 26.10 | ✅ | ⬜ | ⬜ | — |
+| COREX 4.5.0 | ✅ | ⬜ | ⬜ | — |
+| COREX 5.0.1 | ✅ | ⬜ | ⬜ | — |
+| XRE 5.37.1 | ✅ | ⬜ | ⬜ | — |
 | MACA 3.8.1.3 | ✅ | ✅ | ✅ | — |
+| MACA 3.10.1.11 | ✅ | ⬜ | ⬜ | — |
+| MUSA 5.2.0 | ✅ | ⬜ | ⬜ | — |
+| MUSA 5.3.0 | ✅ | ⬜ | ⬜ | — |
+| TANGRT 1.2.0 | ✅ | ⬜ | ⬜ | — |
+| PPU 2.1.0 | ✅ | ⬜ | ⬜ | — |
+| PPU 2.2.1 | ✅ | ⬜ | ⬜ | — |
+| TSM 5.6.3 | ✅ | ⬜ | ⬜ | — |
 
 
 <!-- /status-matrix:facility:megatron_training0.18.2 -->

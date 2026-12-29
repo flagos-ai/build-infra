@@ -36,8 +36,6 @@ scenarios:
       ascend-cann9.0.0:       {T: "⬜", F: "⬜"}
       ascend-cann9.0.0-910c:  {T: "✅", F: "✅"}
       cambricon-neuware4.7.2: {T: "⬜", F: "⬜"}
-      enflame-tops1.9.10:    {T: "⬜", F: "⬜"}
-      enflame-tops1.10.6:    {T: "⬜", F: "⬜"}
       hygon-dtk26.04:        {T: "⬜", F: "⬜"}
       iluvatar-corex4.5.0:    {T: "⬜", F: "⬜"}
       kunlunxin-xre5.37.1:   {T: "⬜", F: "⬜"}
@@ -77,16 +75,6 @@ backends:
     launch_docs: true
     image_tag: "2.2.0-0.2.3"
     note: "RL 未实测；阻塞同 #188（paged 分派写死 npu，非 NPU 平台到不了自带 paged 实现），wheel 未带该修复"
-  enflame-tops1.9.10:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.2.3"
-    note: "RL 场景未实测（本轮只过构建 + training gate）"
-  enflame-tops1.10.6:
-    deps_app: true
-    launch_docs: true
-    image_tag: "2.2.0-0.2.3"
-    note: "RL 场景未实测（本轮只过构建 + training gate）"
   hygon-dtk26.04:
     deps_app: true
     launch_docs: true

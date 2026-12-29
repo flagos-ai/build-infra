@@ -103,12 +103,12 @@
 #                        to every launch tier.
 #   "deps:"            — Python dependencies (torch stack, etc.).
 #   "deps_app:"        — per-app vendor-conditional Python packages, keyed by
-#                        app name + packaged version: megatron_training0.17.1 /
-#                        megatron_rl0.17.1 / vllm<version> / sglang<version>.
+#                        app name + packaged version: megatron_training0.18.2 /
+#                        megatron_rl0.18.2 / vllm<version> / sglang<version>.
 #                        Every app is split per version — vllm/sglang per
 #                        repacked version (vllm0.24.0 / vllm0.32.0 /
 #                        sglang0.5.18), megatron per megatron-core release
-#                        (megatron_training0.17.1, and 0.18.2 when it lands):
+#                        (megatron_training0.18.2 / megatron_rl0.18.2):
 #                        each is verified independently and its empty wheel
 #                        binds a CPython minor version.
 #                        KEY PRESENCE = the backend is admitted to that app's
@@ -232,6 +232,7 @@ vendors:
         - amdsmi==7.0.2
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -272,10 +273,7 @@ vendors:
         - numpy==1.26.4
         - flagcx==0.15.0+cuda13.3
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1:
-          - flash_attn==2.8.3.post1+fl.cu130.torch213
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
         vllm0.24.0: []
@@ -322,6 +320,7 @@ vendors:
       deps_app:
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - ml-dtypes==0.5.4
@@ -371,9 +370,7 @@ vendors:
         - cann-shmem==1.6.0
         - flagcx==0.15.0+cann9.0.0
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1: []
         megatron_rl0.18.2: []
         vllm0.24.0: []
         sglang0.5.18:
@@ -421,9 +418,7 @@ vendors:
         - cann-shmem==1.6.0
         - flagcx==0.15.0+cann9.0.0
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1: []
         megatron_rl0.18.2: []
         vllm0.24.0: []
         vllm0.32.0:
@@ -474,6 +469,7 @@ vendors:
         - flagcx==0.15.0+cann9.2.1
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
         vllm0.24.0: []
@@ -523,6 +519,7 @@ vendors:
         - flagcx==0.15.0+cann9.2.1
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
         vllm0.24.0: []
@@ -562,10 +559,8 @@ vendors:
         - pandas==3.0.5
         - flagcx==0.15.0+neuware4.7.2
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
-        megatron_rl0.18.2: []  # buildable; no vendor flash-attn (same as 0.17.1)
+        megatron_rl0.18.2: []  # buildable; no vendor flash-attn
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -602,6 +597,7 @@ vendors:
         - pandas==3.0.5
         - flagcx==0.15.0+neuware4.7.6
       deps_app:
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -654,6 +650,7 @@ vendors:
         - flagcx==0.15.0+tops1.9.29
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -709,6 +706,7 @@ vendors:
         - flagcx==0.15.0+tops4.1.6
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -767,6 +765,7 @@ vendors:
       deps_app:
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261223
       sdk:
@@ -801,11 +800,8 @@ vendors:
         # ModuleNotFoundError), and the PyPI bindings resolve symbols this
         # line's driver lib does not export.
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1:
-          - transformer_engine==2.17.0+fl.0.4.0
-        # rl deps re-verified for 0.18.2: same TE pin holds (per MLF #189 caveat).
+        # rl deps: TE pin holds (per MLF #189 caveat).
         megatron_rl0.18.2:
           - transformer_engine==2.17.0+fl.0.4.0
           # hygon flash_attn's triton module imports pytest on a production
@@ -851,6 +847,7 @@ vendors:
         megatron_rl0.18.2: []
         # The 0.5.0-dev plugin's FlagGems provider hard-imports flaggems_vllm
         # (activation/rotary/moe/mla); no runtime image ships it.
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -893,9 +890,8 @@ vendors:
         - numpy==1.26.4
         - flagcx==0.15.0+corex4.5.0
       deps_app:
-        megatron_training0.17.1: []
-        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -942,6 +938,7 @@ vendors:
         - flagcx==0.15.0+corex5.0.1
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -1000,9 +997,8 @@ vendors:
         - numpy==1.26.4
         - flagcx==0.15.0+xre5.37.1
       deps_app:
-        megatron_training0.17.1: []
-        megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.24.0: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
@@ -1062,6 +1058,7 @@ vendors:
         - flagcx==0.15.0+maca3.10.1.11
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -1113,9 +1110,7 @@ vendors:
         - numpy==1.26.4
         - flagcx==0.15.0+maca3.8.1.3
       deps_app:
-        megatron_training0.17.1: []
         megatron_training0.18.2: []
-        megatron_rl0.17.1: []  # RL verified per megatron-verification-matrix.md; no vendor extra
         megatron_rl0.18.2: []  # RL verified per megatron-verification-matrix.md; no vendor extra
         vllm0.24.0: []
         sglang0.5.18:
@@ -1158,9 +1153,8 @@ vendors:
         - flagcx==0.15.0+musa5.2.0
 
       deps_app:
-        megatron_training0.17.1: []
-        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -1201,6 +1195,7 @@ vendors:
         - flagcx==0.15.0+musa5.3.0
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
       sdk:
@@ -1255,8 +1250,7 @@ vendors:
         - numpy==1.26.4
         - flagcx==0.15.0+tangrt1.2.0
       deps_app:
-        megatron_training0.17.1: []
-        megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
+        megatron_training0.18.2: []
         vllm0.24.0: []
         sglang0.5.18:
           - compressed-tensors==0.17.0+flagos
@@ -1298,6 +1292,7 @@ vendors:
         - numpy==1.26.4
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - flash_attn_3==2.8.2+v0.1.0.ppu2.1.1
@@ -1330,6 +1325,7 @@ vendors:
         - flagcx==0.15.0+ppu2.2.1
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - flash_attn_3==3.0.0+v0.2.0.ppu2.2.1
@@ -1381,6 +1377,7 @@ vendors:
         - flagcx==0.15.0+tsm5.6.3
       deps_app:
         megatron_rl0.18.2: []
+        megatron_training0.18.2: []
         vllm0.24.0: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
