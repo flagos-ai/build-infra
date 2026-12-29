@@ -82,6 +82,10 @@ cnmon
 
 ### 2.3.0
 
+*2026-12-29 07:55:09*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
 *2026-12-09 10:40:55*
 
 - Adds `python3-config` to `/flagos/bin`.
