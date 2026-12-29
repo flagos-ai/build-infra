@@ -1202,6 +1202,15 @@ wheels:
     python: py3
     os: any
     arch: any
+  - version: 2.17.0+fl.0.4.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: ''
+    desc_en: ''
+    notes: ''
+    notes_en: ''
+    python: py3
+    os: any
+    arch: any
 - name: flaggems_sglang
   short_name: FlagGems-sglang
   versions:
