@@ -98,14 +98,11 @@ tsm_smi
 
 ## 更新日志
 
-### 2.3.0rc1
-
-*2026-12-19 08:47:11*
-
-- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
-  `0.8.0rc1.post20261219+tsingmicro3.7`，从候选索引安装。
-
 ### 2.3.0
+
+*2026-12-29 12:46:51*
+
+- 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree `0.8.0+tsingmicro3.7`、FlagGems 5.5.0、FlagCX 0.15.0。
 
 *2026-12-09 10:56:29*
 
@@ -133,3 +130,10 @@ flagcx 0.14.0 成为该后端的运行时依赖：configs.yaml deps: 现在固�
 *2026-10-17 00:41:35*
 
 该镜像首次携带 FlagTree 版本覆盖（build-infra #1342，2026-10-14 合并）：zz-flagos.sh 现在支持在容器启动时请求 FlagTree 版本（`docker run -e FLAGTREE_VERSION=<ver>`），`compiler flagtree <ver>` 在运行中的容器里做同样的事。所请求的 wheel 会就地安装到 /opt/flagtree —— 从本镜像自带的厂商索引（/etc/flagos/vendor-index，构建时写入）获取，并以共享 lane 作为按顺序的第二次尝试 —— 因此 FlagTree 升级不再强制重建本镜像及其上层的每一个 app 镜像。安装失败会告警并保留已烘焙的编译器生效。补记：本次推送早于其上一条记录，其日期即首次携带该覆盖的那次推送。
+
+### 2.3.0rc1
+
+*2026-12-19 08:47:11*
+
+- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
+  `0.8.0rc1.post20261219+tsingmicro3.7`，从候选索引安装。
