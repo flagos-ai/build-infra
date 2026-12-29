@@ -570,17 +570,23 @@ def load_changelog(path: Path) -> dict | None:
     return _changelog_cache[key]
 
 
-def _entry_date(entry: dict) -> str:
-    """The entry's date in display form, or "" while the entry is pending.
+def _entry_timestamp(entry: dict) -> str:
+    """The entry's ISO date, or "" while the entry is pending.
 
     YAML hands back either a string (quoted or a plain scalar that does not
     parse as a timestamp) or a ``datetime`` — 54 of the recorded entries are
-    the latter — so normalize before formatting.
+    the latter — so normalize before comparing or formatting.
     """
     date = entry.get("date")
     if not date:
         return ""
-    return human_date(date.isoformat() if hasattr(date, "isoformat") else str(date))
+    return date.isoformat() if hasattr(date, "isoformat") else str(date)
+
+
+def _entry_date(entry: dict) -> str:
+    """The entry's date in display form, or "" while the entry is pending."""
+    timestamp = _entry_timestamp(entry)
+    return human_date(timestamp) if timestamp else ""
 
 
 def changelog_section(path: Path | None, s: dict, lang: str) -> list[str]:
@@ -603,23 +609,37 @@ def changelog_section(path: Path | None, s: dict, lang: str) -> list[str]:
     suffix = lang.split("-", 1)[0]
     reason_key = "reason_zh" if suffix == "zh" else "reason"
 
-    blocks: list[list[str]] = []
+    # Do not trust YAML order here: a backfilled historical entry can carry a
+    # newer date than the entries above it, and a re-pushed tag can become
+    # newer than the tag block ahead of it. Sort both levels by date, newest
+    # first, while preserving YAML order for equal dates.
+    blocks: list[tuple[str, list[str]]] = []
     for block in data.get("tags") or []:
-        entries: list[str] = []
+        entries: list[tuple[str, list[str]]] = []
         for entry in block.get("entries") or []:
-            date = _entry_date(entry)
-            if not date:
+            timestamp = _entry_timestamp(entry)
+            if not timestamp:
                 continue
             reason = (entry.get(reason_key) or entry.get("reason") or "").strip()
             if not reason:
                 continue
-            entries += [f"*{date}*", "", reason, ""]
+            entries.append((
+                timestamp,
+                [f"*{_entry_date(entry)}*", "", reason, ""],
+            ))
         if entries:
-            blocks += [f"### {block.get('tag')}", ""] + entries
+            entries.sort(key=lambda item: item[0], reverse=True)
+            entry_lines = [line for _, lines in entries for line in lines]
+            newest = entries[0][0]
+            blocks.append((newest, [f"### {block.get('tag')}", ""] + entry_lines))
 
     if not blocks:
         return []
-    return [f"## {s['changelog']}", ""] + blocks
+    blocks.sort(key=lambda item: item[0], reverse=True)
+    section = [f"## {s['changelog']}", ""]
+    for _, lines in blocks:
+        section += lines
+    return section
 
 
 # The section header is the anchor: the section is replaced, not appended to a
