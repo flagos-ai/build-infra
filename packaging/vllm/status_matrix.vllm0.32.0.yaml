@@ -69,6 +69,10 @@ backends:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.5.0"
+  evas-e200-0.2.6.65:
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.5.0"
   iluvatar-corex5.0.1:
     deps_app: true
     launch_docs: true
