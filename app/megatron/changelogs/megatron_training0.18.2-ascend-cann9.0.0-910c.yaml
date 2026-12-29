@@ -37,7 +37,7 @@ image: megatron_training0.18.2-ascend-cann9.0.0-910c
 tags:
 - tag: 2.3.0-0.4.0
   entries:
-  - date: ''
+  - date: '2026-12-29T16:51:26.744Z'
     reason: |-
       - First build of the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
     reason_zh: |-
