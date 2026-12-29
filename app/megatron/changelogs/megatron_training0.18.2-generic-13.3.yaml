@@ -38,9 +38,9 @@ tags:
   entries:
   - date: ''
     reason: |-
-      - Rebuild the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
+      - First build of the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
     reason_zh: |-
-      - 基于 FlagOS 2.3.0 runtime、使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）重建 megatron_training 0.18.2 app 镜像。
+      - 在 FlagOS 2.3.0 runtime 上使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）首次构建 megatron_training 0.18.2 app 镜像。
     upstream_prs: []
 - tag: 2.2.0-0.3.0
   entries:
