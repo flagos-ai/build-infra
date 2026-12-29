@@ -1204,10 +1204,8 @@ wheels:
     arch: any
   - version: 2.17.0+fl.0.4.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
-    notes: ''
-    notes_en: ''
+    desc_zh: 面向全后端的 TE-FL 分发层安装包，基于 TransformerEngine 2.17.0。
+    desc_en: TE-FL dispatch-layer wheel based on TransformerEngine 2.17.0, covering all backends.
     python: py3
     os: any
     arch: any
