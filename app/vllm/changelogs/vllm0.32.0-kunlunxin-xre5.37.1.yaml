@@ -36,6 +36,14 @@
 
 image: vllm0.32.0-kunlunxin-xre5.37.1
 tags:
+- tag: 2.3.0-0.5.0
+  entries:
+  - date: ''
+    reason: |-
+      - Bump the vllm-plugin-FL wheel to the 0.5.0 formal release: the first non-RC plugin delivery for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
+    reason_zh: |-
+      - vllm-plugin-FL 升级到 0.5.0 正式版：vllm 0.32.0 app 层首个非 RC 插件交付，基于当前 2.3.0 runtime stack 重建 app 镜像。
+    upstream_prs: []
 - tag: 2.3.0-0.5.0.dev0_g00a52d1.d20261129
   entries:
   - date: ''
