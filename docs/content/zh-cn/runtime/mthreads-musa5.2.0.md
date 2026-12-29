@@ -103,6 +103,10 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-29 08:00:10*
+
+- 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
+
 *2026-12-21 11:32:39*
 
 - 基于当前 base 镜像重建：该 base 安装了 `libstdc++-12-dev`，`torchada` 的

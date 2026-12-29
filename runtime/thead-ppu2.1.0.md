@@ -70,6 +70,10 @@ ppu-smi
 
 ### 2.3.0
 
+*2026-12-29 07:45:55*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
 *2026-12-10 06:26:55*
 
 - Bump Triton to `triton==3.6.0+v0.2.0.ppu2.1.1`.

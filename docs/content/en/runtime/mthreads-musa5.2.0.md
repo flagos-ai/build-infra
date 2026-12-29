@@ -103,6 +103,10 @@ mthreads-gmi
 
 ### 2.3.0
 
+*2026-12-29 08:00:10*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
 *2026-12-21 11:32:39*
 
 - Rebuilt on the current base image, which installs `libstdc++-12-dev`
