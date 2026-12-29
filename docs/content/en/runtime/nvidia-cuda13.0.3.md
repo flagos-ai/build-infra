@@ -113,3 +113,7 @@ nvidia-smi
 *2026-11-25 12:47:45*
 
 flagcx moves to this line's own build, 0.14.1+cuda13.0.3: it is compiled in this row's builder against the 2204 NCCL suite this CUDA minor ships, where the 13.3 wheel had been borrowed. Nothing else about the image changes.
+
+*2026-12-29 07:26:13*
+
+First delivery for this backend: the same torch 2.13 closure the cuda13.3 line carries (torch 2.13.0+cu130, torchvision 0.28.0+cu130, torchaudio 2.11.0+cu130, triton 3.7.1 on the T path) on a CUDA 13.0.3 base, so the toolkit minor matches the wheels' compile target. flagcx stays at 0.14.1+cuda13.3 — it is the wheel carrying a libflagcx.so linked against libcudart.so.13.
