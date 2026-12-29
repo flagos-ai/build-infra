@@ -35,6 +35,14 @@
 
 image: vllm0.32.0-metax-maca3.10.1.11
 tags:
+- tag: 2.3.0-0.5.0
+  entries:
+  - date: ''
+    reason: |-
+      - Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
+    reason_zh: |-
+      - vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
+    upstream_prs: []
 - tag: 2.3.0-0.5.0rc1_g843ed1d.d20261214
   entries:
   - date: '2026-12-15T06:45:41.051Z'

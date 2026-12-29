@@ -35,6 +35,14 @@
 
 image: vllm0.32.0-iluvatar-corex5.0.1
 tags:
+- tag: 2.3.0-0.5.0
+  entries:
+  - date: ''
+    reason: |-
+      - Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
+    reason_zh: |-
+      - vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
+    upstream_prs: []
 - tag: 2.3.0-0.5.0.dev0_g814b6d3.d20261117
   entries:
   - date: '2026-11-17T11:28:21.084Z'
