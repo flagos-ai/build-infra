@@ -41,6 +41,10 @@ backends:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.5.0"
+  nvidia-cuda13.0.3:
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.5.0"
   amd-rocm7.2.4:
     deps_app: true
     launch_docs: true
@@ -66,6 +70,10 @@ backends:
     launch_docs: true
     image_tag: "2.3.0-0.5.0"
   iluvatar-corex5.0.1:
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.5.0"
+  iluvatar-corex4.5.0:
     deps_app: true
     launch_docs: true
     image_tag: "2.3.0-0.5.0"
