@@ -42,7 +42,7 @@ title: "vllm0.32.0-hygon-dtk26.04"
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0.dev0+g4856534.d20261125`
+`vllm-plugin-fl==0.5.0`
 
 ## 环境变量
 
@@ -52,12 +52,12 @@ title: "vllm0.32.0-hygon-dtk26.04"
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0
 ```
 
 下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
@@ -142,3 +142,11 @@ docker run --rm -it \
   --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## 更新日志
+
+### 2.3.0-0.5.0
+
+*2026-12-29 10:54:26*
+
+- vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
