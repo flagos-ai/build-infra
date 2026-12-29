@@ -42,7 +42,7 @@ title: "vllm0.32.0-generic-13.3"
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0.dev0+g814b6d3.d20261117`
+`vllm-plugin-fl==0.5.0`
 
 ## 环境变量
 
@@ -54,12 +54,12 @@ title: "vllm0.32.0-generic-13.3"
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-generic-13.3:2.3.0-0.5.0.dev0_g814b6d3.d20261117`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-generic-13.3:2.3.0-0.5.0`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-generic-13.3:2.3.0-0.5.0.dev0_g814b6d3.d20261117
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-generic-13.3:2.3.0-0.5.0
 ```
 
 下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
@@ -152,6 +152,12 @@ docker run --rm -it \
 ```
 
 ## 更新日志
+
+### 2.3.0-0.5.0
+
+*2026-12-29 11:35:50*
+
+- vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
 
 ### 2.3.0-0.5.0.dev0_g814b6d3.d20261117
 
