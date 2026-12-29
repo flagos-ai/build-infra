@@ -9,7 +9,7 @@
 
 ### Built on
 
-`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.0.0-910c:2.2.0`
+`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-ascend-cann9.0.0-910c:2.3.0`
 
 ### Python
 
@@ -21,12 +21,12 @@
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0-910c:2.2.0-0.3.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0-910c:2.3.0-0.4.0`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0-910c:2.2.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-ascend-cann9.0.0-910c:2.3.0-0.4.0
 ```
 
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
@@ -114,6 +114,12 @@ docker run --rm -it \
 ```
 
 ## Changelog
+
+### 2.3.0-0.4.0
+
+*2026-12-29 16:51:26*
+
+- First build of the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
 
 ### 2.2.0-0.3.0
 
