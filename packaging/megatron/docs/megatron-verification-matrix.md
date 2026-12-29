@@ -270,7 +270,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 |---|---|---|---|---|
 | ROCM 7.2.4 | ✅ | ✅ | ✅ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | 0.18.2 成功配方（2026-09-26 on-node）：F/T 双路径设 FLAGCX_BITCODE_PATH=/opt/flagtree/triton/backends/nvidia/lib/libflagcx_device.bc （flagtree 自带 .bc）后 E2E 通过，loss 1.087099E+01 与 cuda12.8 逐位一致。env 已固化 configs.yaml env.runtime，runtime+app 镜像 rebuild 后默认可用；现推 2.2.0-0.3.0 未含 env，F 路径需显式注入，T 路径无此问题 |
-| CUDA 13.0.3 | ✅ | ⬜ | ⬜ | — |
+| CUDA 13.0.3 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1 | ✅ | ⬜ | ⬜ | — |

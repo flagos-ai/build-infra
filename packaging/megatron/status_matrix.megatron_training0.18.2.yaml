@@ -282,7 +282,8 @@ backends:
     image_tag: "2.3.0-0.4.0"
   nvidia-cuda13.0.3:
     deps_app: true
-    launch_docs: false
+    launch_docs: true
+    image_tag: "2.3.0-0.4.0"
   ascend-cann9.2.1:
     deps_app: true
     launch_docs: false
