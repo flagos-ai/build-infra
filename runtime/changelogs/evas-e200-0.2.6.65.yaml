@@ -37,6 +37,15 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Same-version rebuild of FlagTree `0.8.0+evas3.6` from the latest
+        release code (`0.8.0.dev20261229`, Source-Commit `bf5dc045`), carrying
+        the `arith.divsi` fix required by the EVAS backend.
+    reason_zh: |-
+      - 以最新发布代码（`0.8.0.dev20261229`，Source-Commit `bf5dc045`）同版本重建
+        FlagTree `0.8.0+evas3.6`，包含 EVAS 后端所需的 `arith.divsi` 修复。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
     reason_zh: |-
       - 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
