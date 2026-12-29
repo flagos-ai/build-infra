@@ -44,7 +44,7 @@ backends:
   amd-rocm7.2.4:
     deps_app: true
     launch_docs: true
-    image_tag: "2.3.0rc1-0.5.0rc1"
+    image_tag: "2.3.0-0.5.0"
   ascend-cann9.2.1:
     deps_app: true
     launch_docs: false

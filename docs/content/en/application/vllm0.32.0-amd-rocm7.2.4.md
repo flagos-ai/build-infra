@@ -31,7 +31,7 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 
 ### Built on
 
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0rc1</code> <a href="../../runtime/amd-rocm7.2.4/" title="View base image details" aria-label="View base image details"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-amd-rocm7.2.4:2.3.0</code> <a href="../../runtime/amd-rocm7.2.4/" title="View base image details" aria-label="View base image details"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
@@ -42,7 +42,7 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0rc1`
+`vllm-plugin-fl==0.5.0`
 
 ## Environment
 
@@ -50,12 +50,12 @@ title: "vllm0.32.0-amd-rocm7.2.4"
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0rc1-0.5.0rc1
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-amd-rocm7.2.4:2.3.0-0.5.0
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.
@@ -142,6 +142,12 @@ docker run --rm -it \
 ```
 
 ## Changelog
+
+### 2.3.0-0.5.0
+
+*2026-12-29 10:48:42*
+
+- Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
 
 ### 2.3.0rc1-0.5.0rc1
 
