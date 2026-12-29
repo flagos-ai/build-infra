@@ -140,7 +140,7 @@
 # At release: bump both fields → tag vX.Y.ZrcN on main per RC, then vX.Y.Z;
 # release-X.Y is cut from that tag (docs/release-workbook.md §9).
 version: "2.3.0"
-flaggems: "5.4.0"
+flaggems: "5.5.0"
 
 # Versions of build tools needed to compile the cpp operator wheel inside the
 # runtime image.  Pinned so a future pip install won't silently pull an
@@ -207,7 +207,7 @@ vendors:
       # (release_flaggems.py VENDOR_MAP has no HIP/ROCM). Revisit when it lands.
       # cmake_backend: hip
       triton: triton-rocm==3.7.1
-      flagtree: flagtree==0.7.0+amd3.6
+      flagtree: flagtree==0.8.0+amd3.6
       flagtree_daily: flagtree-amd
       env:
         base:
@@ -228,7 +228,7 @@ vendors:
         - torchaudio==2.11.0+rocm7.2
         - torchvision==0.28.0+rocm7.2
         - numpy==1.26.4
-        - flagcx==0.14.1+rocm7.2.4
+        - flagcx==0.15.0+rocm7.2.4
         - amdsmi==7.0.2
       deps_app:
         megatron_rl0.18.2: []
@@ -270,7 +270,7 @@ vendors:
         - torchaudio==2.11.0+cu130
         - torchvision==0.28.0+cu130
         - numpy==1.26.4
-        - flagcx==0.14.1+cuda13.3
+        - flagcx==0.15.0+cuda13.3
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
@@ -318,7 +318,7 @@ vendors:
         - torchaudio==2.11.0+cu130
         - torchvision==0.28.0+cu130
         - numpy==1.26.4
-        - flagcx==0.14.1+cuda13.0.3
+        - flagcx==0.15.0+cuda13.0.3
       deps_app:
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
@@ -337,7 +337,7 @@ vendors:
       python: "3.11"
       cmake_backend: NPU
       triton: triton==3.5.0
-      flagtree: flagtree==0.7.0+ascend3.5
+      flagtree: flagtree==0.8.0+ascend3.5
       flagtree_daily: flagtree-ascend-cann9-0-0
       triton_post_install:
         - triton_ascend==3.2.1
@@ -369,7 +369,7 @@ vendors:
         - opentelemetry-exporter-otlp-proto-grpc==1.45.2
         - opentelemetry-exporter-otlp-proto-http==1.45.2
         - cann-shmem==1.6.0
-        - flagcx==0.14.1+cann9.0.0
+        - flagcx==0.15.0+cann9.0.0
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
@@ -392,7 +392,7 @@ vendors:
       python: "3.11"
       cmake_backend: NPU
       triton: triton==3.5.0
-      flagtree: flagtree==0.7.0+ascend3.5
+      flagtree: flagtree==0.8.0+ascend3.5
       flagtree_daily: flagtree-ascend-cann9-0-0
       triton_post_install:
         - triton_ascend==3.2.1
@@ -419,7 +419,7 @@ vendors:
         - opentelemetry-exporter-otlp-proto-grpc==1.45.2
         - opentelemetry-exporter-otlp-proto-http==1.45.2
         - cann-shmem==1.6.0
-        - flagcx==0.14.1+cann9.0.0
+        - flagcx==0.15.0+cann9.0.0
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
@@ -471,7 +471,7 @@ vendors:
         - opentelemetry-exporter-otlp-proto-grpc==1.45.2
         - opentelemetry-exporter-otlp-proto-http==1.45.2
         - cann-shmem==1.6.0
-        - flagcx==0.14.1+cann9.2.1
+        - flagcx==0.15.0+cann9.2.1
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -520,7 +520,7 @@ vendors:
         - opentelemetry-exporter-otlp-proto-grpc==1.45.2
         - opentelemetry-exporter-otlp-proto-http==1.45.2
         - cann-shmem==1.6.0
-        - flagcx==0.14.1+cann9.2.1
+        - flagcx==0.15.0+cann9.2.1
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -560,7 +560,7 @@ vendors:
         - torchvision==0.26.0+cpu
         - numpy==1.26.4
         - pandas==3.0.5
-        - flagcx==0.14.1+neuware4.7.2
+        - flagcx==0.15.0+neuware4.7.2
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
@@ -600,7 +600,7 @@ vendors:
         - cncv==2.12.1
         - numpy==1.26.4
         - pandas==3.0.5
-        - flagcx==0.14.1+neuware4.7.6
+        - flagcx==0.15.0+neuware4.7.6
       deps_app:
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
@@ -624,7 +624,7 @@ vendors:
       triton: triton==3.6.0
       triton_post_install:
         - triton-gcu==3.6.0+1.0.20261116
-      flagtree: flagtree==0.7.1+enflame3.6
+      flagtree: flagtree==0.8.0+enflame3.6
       flagtree_daily: flagtree-enflame
       env:
         runtime:
@@ -651,7 +651,7 @@ vendors:
         - torchvision==0.28.0+cpu
         - torch-gcu==2.13.0+3.8.20261020
         - flash-attn==2.7.2+torch.2.13.0.gcu.3.8.20261103
-        - flagcx==0.14.1+tops1.9.29
+        - flagcx==0.15.0+tops1.9.29
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -677,7 +677,7 @@ vendors:
       triton: triton==3.6.0
       triton_post_install:
         - triton-gcu==3.6.0+1.0.20261116
-      flagtree: flagtree==0.7.1+enflame3.6
+      flagtree: flagtree==0.8.0+enflame3.6
       flagtree_daily: flagtree-enflame
       env:
         runtime:
@@ -705,7 +705,7 @@ vendors:
         - torchvision==0.28.0+cpu
         - torch-gcu==2.13.0+4.1.20261119
         - topstx==4.1.6
-        - flagcx==0.14.1+tops4.1.6
+        - flagcx==0.15.0+tops4.1.6
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -778,7 +778,7 @@ vendors:
       driver: "6.3.30-V1.4.1a"
       python: "3.10"
       triton: triton==3.6.0+das185.dtk2604.torch2100.2608131719.gb796b1
-      flagtree: flagtree==0.7.1a1+hcu3.6
+      flagtree: flagtree==0.8.0+hcu3.6
       flagtree_daily: flagtree-hcu
       env:
         app:
@@ -795,7 +795,7 @@ vendors:
         - torchaudio==2.10.0+das.opt1.dtk2604.torch2100.2609021532.gdf6f74
         - torchvision==0.25.0+das185.dtk2604.torch2100.2608130858.gdcd044
         - numpy==1.26.4
-        - flagcx==0.14.1+dtk2604
+        - flagcx==0.15.0+dtk2604
         # No amdsmi here. torch imports it only optionally (torch/cuda catches
         # ModuleNotFoundError), and the PyPI bindings resolve symbols this
         # line's driver lib does not export.
@@ -827,7 +827,7 @@ vendors:
       driver: "6.4.2-V2.1.0"
       python: "3.12"
       triton: triton==3.7.0+dtk2610.torch2120.2611032029.g56f888
-      flagtree: flagtree==0.7.1a1+hcu3.6
+      flagtree: flagtree==0.8.0+hcu3.6
       flagtree_daily: flagtree-hcu-dtk2610
       env:
         app:
@@ -844,7 +844,7 @@ vendors:
         - torchaudio==2.11.0+dtk2610.torch2130.2610221109.g1da530
         - torchvision==0.28.0+dtk2610.torch2130.2610212003.gac691b
         - numpy==1.26.4
-        - flagcx==0.14.1+dtk2610
+        - flagcx==0.15.0+dtk2610
         - amdsmi==7.0.2
       deps_app:
         megatron_rl0.18.2: []
@@ -865,7 +865,7 @@ vendors:
       python: "3.12"
       cmake_backend: IX
       triton: triton==3.2.0+corex.4.5.0.20260804
-      flagtree: flagtree==0.7.1a1+iluvatar3.6
+      flagtree: flagtree==0.8.0+iluvatar3.6
       flagtree_daily: flagtree-iluvatar
       env:
         base:
@@ -890,7 +890,7 @@ vendors:
         - torchaudio==2.10.0+corex.4.5.0.20260804
         - torchvision==0.25.0+corex.4.5.0.20260804
         - numpy==1.26.4
-        - flagcx==0.14.1+corex4.5.0
+        - flagcx==0.15.0+corex4.5.0
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
@@ -917,7 +917,7 @@ vendors:
       python: "3.12"
       cmake_backend: IX
       triton: triton==3.6.0+corex.5.0.1
-      flagtree: flagtree==0.7.1a1+iluvatar3.6
+      flagtree: flagtree==0.8.0+iluvatar3.6
       flagtree_daily: flagtree-iluvatar
       env:
         base:
@@ -938,7 +938,7 @@ vendors:
         - torchaudio==2.11.0+corex.5.0.1
         - torchvision==0.28.0+corex.5.0.1
         - numpy==1.26.4
-        - flagcx==0.14.1+corex5.0.1
+        - flagcx==0.15.0+corex5.0.1
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -955,7 +955,7 @@ vendors:
       driver: "5.37.1"
       python: "3.10"
       triton: triton==3.6.0+gitcd2d6c1b
-      flagtree: flagtree==0.7.0+xpu3.6
+      flagtree: flagtree==0.8.0+xpu3.6
       flagtree_daily: flagtree-kunlunxin
       env:
         base:
@@ -997,7 +997,7 @@ vendors:
         - xformers==0.0.29+1e7a8ec.d20260114
         - xmlir==1.0.0.1+20260605
         - numpy==1.26.4
-        - flagcx==0.14.1+xre5.37.1
+        - flagcx==0.15.0+xre5.37.1
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # flash_attn already ships in deps: nothing vendor-conditional to add
@@ -1020,7 +1020,7 @@ vendors:
       driver: "3.100.1"
       python: "3.12"
       triton: triton==3.6.0+metax3.10.1.3torch2.13
-      flagtree: flagtree==0.7.0+metax3.6
+      flagtree: flagtree==0.8.0+metax3.6
       flagtree_daily: flagtree-metax
       env:
         base:
@@ -1058,7 +1058,7 @@ vendors:
         # coexist; revisit only after vllm_fl's csrc moves to
         # TORCH_LIBRARY_FRAGMENT.
         - numpy==1.26.4
-        - flagcx==0.14.1+maca3.10.1.11
+        - flagcx==0.15.0+maca3.10.1.11
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -1073,7 +1073,7 @@ vendors:
       driver: "3.9.6"
       python: "3.12"
       triton: triton==3.6.0+metax3.8.1.0
-      flagtree: flagtree==0.7.0+metax3.6
+      flagtree: flagtree==0.8.0+metax3.6
       flagtree_daily: flagtree-metax
       env:
         base:
@@ -1110,7 +1110,7 @@ vendors:
         - flash_linear_attention==0.5.0+metax3.8.1.0torch2.10
         - flash_mla==1.0.1+metax3.8.1.0torch2.10
         - numpy==1.26.4
-        - flagcx==0.14.1+maca3.8.1.3
+        - flagcx==0.15.0+maca3.8.1.3
       deps_app:
         megatron_training0.17.1: []
         megatron_training0.18.2: []
@@ -1133,7 +1133,7 @@ vendors:
       python: "3.10"
       cmake_backend: MUSA
       triton: triton==3.6.0
-      flagtree: flagtree==0.7.0+mthreads3.6
+      flagtree: flagtree==0.8.0+mthreads3.6
       flagtree_daily: flagtree-mthreads
       env:
         base:
@@ -1154,7 +1154,7 @@ vendors:
         - torchada==0.1.117
         - mkl==2024.0.0
         - numpy==1.26.4
-        - flagcx==0.14.1+musa5.2.0
+        - flagcx==0.15.0+musa5.2.0
 
       deps_app:
         megatron_training0.17.1: []
@@ -1176,7 +1176,7 @@ vendors:
       python: "3.12"
       cmake_backend: MUSA
       triton: triton-musa==3.6.0+musa5.3.0
-      flagtree: flagtree==0.8.0rc1+mthreads3.6
+      flagtree: flagtree==0.8.0+mthreads3.6
       flagtree_daily: flagtree-mthreads-musa5.3.0
       env:
         base:
@@ -1197,7 +1197,7 @@ vendors:
         - torchvision==0.28.0.post1+musa5.3.0
         - mkl==2024.0.0
         - numpy==1.26.4
-        - flagcx==0.14.1+musa5.3.0
+        - flagcx==0.15.0+musa5.3.0
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -1224,7 +1224,7 @@ vendors:
       driver: "0.24.0"
       python: "3.10"
       triton: triton==3.6.0.5+git6e1c8509
-      flagtree: flagtree==0.7.0+sunrise3.6
+      flagtree: flagtree==0.8.0+sunrise3.6
       flagtree_daily: flagtree-sunrise
       env:
         base:
@@ -1252,7 +1252,7 @@ vendors:
         - torchvision==0.26.0+cpu
         - torch-ptpu==0.2.3+torch2.11
         - numpy==1.26.4
-        - flagcx==0.14.1+tangrt1.2.0
+        - flagcx==0.15.0+tangrt1.2.0
       deps_app:
         megatron_training0.17.1: []
         megatron_rl0.17.1: []  # buildable; no vendor flash-attn here, so the RL dynamic-batching path needs --attention-backend unfused
@@ -1278,7 +1278,7 @@ vendors:
       platform: "Aliyun PAI-DSW"
       python: "3.12"
       triton: triton==3.6.0+v0.2.0.ppu2.1.1
-      flagtree: flagtree==0.7.0+ppu3.6
+      flagtree: flagtree==0.8.0+ppu3.6
       flagtree_daily: flagtree-ppu
       env:
         app:
@@ -1308,7 +1308,7 @@ vendors:
       hardware: ["T-Head ZW810E"]
       driver: "1.3.2"
       python: "3.12"
-      flagtree: flagtree==0.7.1+ppu3.6
+      flagtree: flagtree==0.8.0+ppu3.6
       flagtree_daily: flagtree-ppu
       triton: triton==3.7.1+v0.1.0.ppu2.2.0
       env:
@@ -1326,7 +1326,7 @@ vendors:
         - torchvision==0.28.0+v0.1.0.ppu2.2.0
         - torchaudio==2.11.0+v0.1.0.ppu2.2.0
         - numpy==1.26.4
-        - flagcx==0.14.1+ppu2.2.1
+        - flagcx==0.15.0+ppu2.2.1
       deps_app:
         megatron_rl0.18.2: []
         vllm0.32.0:
@@ -1342,7 +1342,7 @@ vendors:
       driver: "5.6.3.1112"
       python: "3.12"
       triton: triton==3.7.1
-      flagtree: flagtree==0.7.0+tsingmicro3.6
+      flagtree: flagtree==0.8.0+tsingmicro3.6
       flagtree_daily: flagtree-tsingmicro
       system_dpkg:
         # libfmt8 is a dependency for torch_txda but Ubuntu 24.04 ships libfmt9
@@ -1377,7 +1377,7 @@ vendors:
         - torch_txda==0.1.0+20261109.4367a021
         - txops==0.1.0+20261109.e94d9509
         - numpy==1.26.4
-        - flagcx==0.14.1+tsm5.6.3
+        - flagcx==0.15.0+tsm5.6.3
       deps_app:
         megatron_rl0.18.2: []
         vllm0.24.0: []
