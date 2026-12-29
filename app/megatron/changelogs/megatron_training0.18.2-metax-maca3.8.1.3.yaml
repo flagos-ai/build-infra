@@ -34,6 +34,14 @@
 
 image: megatron_training0.18.2-metax-maca3.8.1.3
 tags:
+- tag: 2.3.0-0.4.0
+  entries:
+  - date: ''
+    reason: |-
+      - Rebuild the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
+    reason_zh: |-
+      - 基于 FlagOS 2.3.0 runtime、使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）重建 megatron_training 0.18.2 app 镜像。
+    upstream_prs: []
 - tag: 2.2.0-0.3.0
   entries:
   - date: '2026-09-27T12:43:27.738Z'

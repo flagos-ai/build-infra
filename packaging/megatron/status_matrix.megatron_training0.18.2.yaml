@@ -29,6 +29,63 @@ scenarios:
       ascend-cann9.0.0-910c:
         T: ✅
         F: ✅
+      amd-rocm7.2.4:
+        T: ⬜
+        F: ⬜
+      nvidia-cuda13.0.3:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1-910c:
+        T: ⬜
+        F: ⬜
+      cambricon-neuware4.7.6:
+        T: ⬜
+        F: ⬜
+      enflame-tops1.9.29:
+        T: ⬜
+        F: ⬜
+      enflame-tops4.1.6:
+        T: ⬜
+        F: ⬜
+      evas-e200-0.2.6.65:
+        T: ⬜
+        F: ⬜
+      hygon-dtk26.10:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex4.5.0:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex5.0.1:
+        T: ⬜
+        F: ⬜
+      kunlunxin-xre5.37.1:
+        T: ⬜
+        F: ⬜
+      metax-maca3.10.1.11:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.2.0:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.3.0:
+        T: ⬜
+        F: ⬜
+      sunrise-tangrt1.2.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.1.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.2.1:
+        T: ⬜
+        F: ⬜
+      tsingmicro-tsm5.6.3:
+        T: ⬜
+        F: ⬜
   post_training:
     label: 后训练
     verification:
@@ -50,6 +107,63 @@ scenarios:
       ascend-cann9.0.0-910c:
         T: ⬜
         F: ⬜
+      amd-rocm7.2.4:
+        T: ⬜
+        F: ⬜
+      nvidia-cuda13.0.3:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1-910c:
+        T: ⬜
+        F: ⬜
+      cambricon-neuware4.7.6:
+        T: ⬜
+        F: ⬜
+      enflame-tops1.9.29:
+        T: ⬜
+        F: ⬜
+      enflame-tops4.1.6:
+        T: ⬜
+        F: ⬜
+      evas-e200-0.2.6.65:
+        T: ⬜
+        F: ⬜
+      hygon-dtk26.10:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex4.5.0:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex5.0.1:
+        T: ⬜
+        F: ⬜
+      kunlunxin-xre5.37.1:
+        T: ⬜
+        F: ⬜
+      metax-maca3.10.1.11:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.2.0:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.3.0:
+        T: ⬜
+        F: ⬜
+      sunrise-tangrt1.2.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.1.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.2.1:
+        T: ⬜
+        F: ⬜
+      tsingmicro-tsm5.6.3:
+        T: ⬜
+        F: ⬜
   inference:
     label: 推理
     verification:
@@ -69,6 +183,63 @@ scenarios:
         T: ⬜
         F: ⬜
       ascend-cann9.0.0-910c:
+        T: ⬜
+        F: ⬜
+      amd-rocm7.2.4:
+        T: ⬜
+        F: ⬜
+      nvidia-cuda13.0.3:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1:
+        T: ⬜
+        F: ⬜
+      ascend-cann9.2.1-910c:
+        T: ⬜
+        F: ⬜
+      cambricon-neuware4.7.6:
+        T: ⬜
+        F: ⬜
+      enflame-tops1.9.29:
+        T: ⬜
+        F: ⬜
+      enflame-tops4.1.6:
+        T: ⬜
+        F: ⬜
+      evas-e200-0.2.6.65:
+        T: ⬜
+        F: ⬜
+      hygon-dtk26.10:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex4.5.0:
+        T: ⬜
+        F: ⬜
+      iluvatar-corex5.0.1:
+        T: ⬜
+        F: ⬜
+      kunlunxin-xre5.37.1:
+        T: ⬜
+        F: ⬜
+      metax-maca3.10.1.11:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.2.0:
+        T: ⬜
+        F: ⬜
+      mthreads-musa5.3.0:
+        T: ⬜
+        F: ⬜
+      sunrise-tangrt1.2.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.1.0:
+        T: ⬜
+        F: ⬜
+      thead-ppu2.2.1:
+        T: ⬜
+        F: ⬜
+      tsingmicro-tsm5.6.3:
         T: ⬜
         F: ⬜
 backends:
@@ -105,3 +276,60 @@ backends:
     deps_app: true
     launch_docs: true
     image_tag: "2.2.0-0.3.0"
+  amd-rocm7.2.4:
+    deps_app: true
+    launch_docs: false
+  nvidia-cuda13.0.3:
+    deps_app: true
+    launch_docs: false
+  ascend-cann9.2.1:
+    deps_app: true
+    launch_docs: false
+  ascend-cann9.2.1-910c:
+    deps_app: true
+    launch_docs: false
+  cambricon-neuware4.7.6:
+    deps_app: true
+    launch_docs: false
+  enflame-tops1.9.29:
+    deps_app: true
+    launch_docs: false
+  enflame-tops4.1.6:
+    deps_app: true
+    launch_docs: false
+  evas-e200-0.2.6.65:
+    deps_app: true
+    launch_docs: false
+  hygon-dtk26.10:
+    deps_app: true
+    launch_docs: false
+  iluvatar-corex4.5.0:
+    deps_app: true
+    launch_docs: false
+  iluvatar-corex5.0.1:
+    deps_app: true
+    launch_docs: false
+  kunlunxin-xre5.37.1:
+    deps_app: true
+    launch_docs: false
+  metax-maca3.10.1.11:
+    deps_app: true
+    launch_docs: false
+  mthreads-musa5.2.0:
+    deps_app: true
+    launch_docs: false
+  mthreads-musa5.3.0:
+    deps_app: true
+    launch_docs: false
+  sunrise-tangrt1.2.0:
+    deps_app: true
+    launch_docs: false
+  thead-ppu2.1.0:
+    deps_app: true
+    launch_docs: false
+  thead-ppu2.2.1:
+    deps_app: true
+    launch_docs: false
+  tsingmicro-tsm5.6.3:
+    deps_app: true
+    launch_docs: false
