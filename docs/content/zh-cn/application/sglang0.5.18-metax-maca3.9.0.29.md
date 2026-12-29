@@ -119,11 +119,11 @@ python3 -m sglang.launch_server \
 curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/models
 curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "Qwen3.6-27B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048}'
+  -d '{"model": "Qwen3.6-27B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048, "temperature": 0}'
 ```
 
 确认模型列表包含 `Qwen3.6-27B`，且第二个请求的 `choices[0].message.content` 返回正确结果 `42`。
 
 ## 使用限制
 
-示例仅接受本机请求。已验证文本推理，未验证音频和视频解码。
+示例仅接受本机请求。已验证文本推理，未验证音频和视频解码。在本次测试的沐曦 C550 上，默认采样会触发 Triton 的 MACA 32 位指针错误。请在请求中设置 `temperature` 为 `0`。本示例仅验证了贪心解码。

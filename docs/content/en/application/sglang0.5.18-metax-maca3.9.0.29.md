@@ -119,11 +119,11 @@ Once the server is ready, open another terminal on the host and run the followin
 curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/models
 curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "Qwen3.6-27B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048}'
+  -d '{"model": "Qwen3.6-27B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048, "temperature": 0}'
 ```
 
 Check that the model list includes `Qwen3.6-27B` and that `choices[0].message.content` in the second response gives the correct result, `42`.
 
 ## Limitations
 
-The server accepts local requests only. Text inference was tested. Audio and video decoding were not evaluated.
+The server accepts local requests only. Text inference was tested. Audio and video decoding were not evaluated. On the tested MetaX C550 system, default sampling triggered a 32-bit pointer error in the Triton MACA backend. Set `temperature` to `0` in the request. This example was verified only with greedy decoding.
