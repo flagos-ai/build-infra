@@ -20,7 +20,7 @@
 `vllm==0.32.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0.dev0+g4856534.d20261125`
+`vllm-plugin-fl==0.5.0`
 
 ## Environment
 
@@ -30,12 +30,12 @@
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0.dev0_g4856534.d20261125
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-hygon-dtk26.04:2.3.0-0.5.0
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.
@@ -120,3 +120,11 @@ docker run --rm -it \
   --cap-add=SYS_PTRACE \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## Changelog
+
+### 2.3.0-0.5.0
+
+*2026-12-29 10:54:26*
+
+- Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.
