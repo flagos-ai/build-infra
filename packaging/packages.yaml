@@ -193,8 +193,8 @@ wheels:
     arch: any
   - version: 5.5.0
     pypi_index: flagos-pypi-hosted
-    desc_zh: ''
-    desc_en: ''
+    desc_zh: 面向全后端的 FlagGems 高性能算子库安装包。
+    desc_en: FlagGems high-performance operator library wheel covering all backends.
     notes: ''
     notes_en: ''
     python: py3
