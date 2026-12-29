@@ -60,23 +60,22 @@ ev-smi
 
 ## Changelog
 
-### 2.3.0rc1
-
-*2026-12-26 10:16:54*
-
-- Candidate image: FlagGems `5.5.0rc1.post20261226` and FlagTree
-  `0.8.0rc1.post20261226+evas3.6`, installed from the candidate index.
-
-*2026-12-25 08:37:06*
-
-- Candidate image: FlagGems `5.5.0rc1.post20261225` and FlagTree
-  `0.8.0rc1.post20261225+evas3.6`, installed from the candidate index.
-
 ### 2.3.0
+
+*2026-12-29 13:46:26*
+
+- Same-version rebuild of FlagTree `0.8.0+evas3.6` from the latest
+  release code (`0.8.0.dev20261229`, Source-Commit `bf5dc045`), carrying
+  the `arith.divsi` fix required by the EVAS backend.
 
 *2026-12-29 07:50:59*
 
 - Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
+
+*2026-12-12 00:12:52*
+
+- Adds `torchvision==0.26.0+cpu` and `torchaudio==2.11.0+cpu`.
+- Drops the explicit `packaging` dependency.
 
 *2026-12-11 23:38:39*
 
@@ -92,7 +91,14 @@ ev-smi
 - `packaging` is an explicit dependency: `torch_lpu` imports it without
   declaring it.
 
-*2026-12-12 00:12:52*
+### 2.3.0rc1
 
-- Adds `torchvision==0.26.0+cpu` and `torchaudio==2.11.0+cpu`.
-- Drops the explicit `packaging` dependency.
+*2026-12-26 10:16:54*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261226` and FlagTree
+  `0.8.0rc1.post20261226+evas3.6`, installed from the candidate index.
+
+*2026-12-25 08:37:06*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261225` and FlagTree
+  `0.8.0rc1.post20261225+evas3.6`, installed from the candidate index.
