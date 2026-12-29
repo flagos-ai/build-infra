@@ -995,6 +995,14 @@ def render_app(entry: dict, app: str, lang: str = "en", flavor: str = "web") -> 
         # carries no HTML comment (see COPYRIGHT above).
         lines += [GENERATED_MARK, ""]
 
+    # Vendor images can ship without the standard launcher. Keep their
+    # instructions specific to the published tag, for both web and Harbor.
+    if data["published"] and (plain := app_plain_path(f"{app}-{_app_page_name(entry)}")):
+        launch = plain.parent / "launch" / plain.stem / data["image"].rsplit(":", 1)[-1]
+        if launch.is_dir():
+            body = (launch / f"{lang}.md").read_text().rstrip()
+            return "\n".join(lines + [body]) + "\n"
+
     # ── Prerequisites (inherited from the runtime image) ──
     # A vendor-neutral vendor prints a generic model in place of its SKU; the
     # rest of the prerequisite lines (toolkit name, driver) stay verbatim —

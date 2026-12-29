@@ -216,6 +216,13 @@ app 层与其他两层走同一条线，只是描述源与触发路径不同：
 
 无需手动触发 —— 记录镜像的 PR 合入即发布。
 
+SGLang 厂商镜像使用独立启动命令时，按镜像名和完整 tag 维护双语正文。
+修改后同步提交生成的应用页和 Harbor 描述。换用新 tag 时，生成器只查找新 tag 的正文。
+
+- DTK · [中文](../app/sglang/launch/sglang0.5.18-hygon-dtk26.04/2.3.0-0.4.0/zh-cn.md) · [English](../app/sglang/launch/sglang0.5.18-hygon-dtk26.04/2.3.0-0.4.0/en.md)
+- CoreX · [中文](../app/sglang/launch/sglang0.5.18-iluvatar-corex4.5.0/2.3.0-0.4.0/zh-cn.md) · [English](../app/sglang/launch/sglang0.5.18-iluvatar-corex4.5.0/2.3.0-0.4.0/en.md)
+- XRE · [中文](../app/sglang/launch/sglang0.5.18-kunlunxin-xre5.37.1/2.3.0-0.4.0/zh-cn.md) · [English](../app/sglang/launch/sglang0.5.18-kunlunxin-xre5.37.1/2.3.0-0.4.0/en.md)
+
 > **一层一个 tag 只有一个 PR。** base / runtime 的 changelog 记录与描述刷新
 > 落在同一个分支 `auto/<layer>-changelog-<tag>`：两者都要重写同一批页面，
 > 分成两个 PR 必然冲突（#1570）。PR 合入后该分支由 `pubdoc-*.yml` 清理。

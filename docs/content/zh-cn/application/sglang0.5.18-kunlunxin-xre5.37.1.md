@@ -23,104 +23,114 @@ title: "sglang0.5.18-kunlunxin-xre5.37.1"
 ## 前置条件
 
 - **架构:** x86_64
-- **芯片型号:** Kunlunxin P800
-- **宿主机驱动:** 5.37.1
-- **容器工具包** <em>(可选)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装" aria-label="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装">&#9432;</button>: xpu_container >= 1.0.13
+- **芯片型号:** P800
+- **宿主机驱动:** 5.37.1.0
+- **模型:** Qwen3.6-27B，示例使用 4 张卡。
 
 ## 镜像内容
 
-### 基于
-
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-kunlunxin-xre5.37.1:2.1.2</code> <a href="../../runtime/kunlunxin-xre5.37.1/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+在四张 P800 卡上使用 MRoPE 参考实现运行 Qwen3.6-27B。
 
 ### Python
 
-3.10
+3.10.12
 
 ### 应用软件包
 
-`sglang==0.5.18+flagos`
+- `sglang==0.5.18`
+- `sglang-fl==0.4.0`
 
+### 组件版本
 
-`sglang-fl==0.1.dev1+g7fb22a0c2`
+| 组件 | 实装版本 |
+| --- | --- |
+| FlagGems | `5.5.0` |
+| FlagTree | `0.8.0+xpu3.6` |
+| FlagCX | `0.0.0+g9e42db3`（沿用基础镜像版本） |
+| Triton | `3.6.0` |
+| PyTorch | `2.9.0` |
+| sglang-kernel | `0.4.2.post2+d4466f4499` |
 
 ## 环境变量
 
-- `TORCHINDUCTOR_COMPILE_THREADS=1`
-- `SGLANG_IS_FLASHINFER_AVAILABLE=false`
-- `SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1`
+使用 XPU-RT 5.37.1 的测试主机有八张 P800 卡。将 XPU_VISIBLE_DEVICES 和 CUDA_VISIBLE_DEVICES 设为相同的四个卡号。为规避默认 MRoPE 路径下出现的空答，示例使用 mrotary_embedding=reference。SGLANG_FL_PER_OP 会替换整组配置，请保留全部六项。
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.1.2-0.1.dev1_g7fb22a0c2`
+**已发布:** `harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.3.0-0.4.0`
 
-镜像名较长——先将其设为变量：
-
-```bash
-IMG=harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.1.2-0.1.dev1_g7fb22a0c2
-```
-
-以下两种方式任选其一：
-
-### 使用容器工具包
-
-启动交互式 shell：
+在宿主机上拉取镜像。
 
 ```bash
-docker run --rm -it \
-  --runtime xpu \
-  -e CXPU_VISIBLE_DEVICES=0 \
-  $IMG bash
+IMG=harbor.baai.ac.cn/flagos-app/sglang0.5.18-kunlunxin-xre5.37.1:2.3.0-0.4.0
+docker pull "$IMG"
 ```
 
-以默认设置启动应用：
+### 使用 Docker 启动四卡服务
+
+将 `MODEL_DIR` 改为宿主机上存放 Qwen3.6-27B 的绝对路径。在同一终端运行以下命令，模型将挂载到容器内的 `/model`。
 
 ```bash
-docker run --rm -it \
-  --runtime xpu \
-  -e CXPU_VISIBLE_DEVICES=0 \
-  $IMG
+MODEL_DIR=/path/to/model
+docker run --rm -it --init --runtime=runc \
+  --network host --ipc host --shm-size 64g \
+  --privileged --cap-add=SYS_PTRACE \
+  --security-opt=seccomp=unconfined --security-opt=label=disable \
+  --ulimit=memlock=-1 --ulimit=nofile=120000 --ulimit=stack=67108864 \
+  --group-add 44 \
+  --device /dev/xpu0 --device /dev/xpu1 --device /dev/xpu2 --device /dev/xpu3 \
+  --device /dev/xpu4 --device /dev/xpu5 --device /dev/xpu6 --device /dev/xpu7 \
+  --device /dev/xpuctrl --device /dev/fuse \
+  -v "$MODEL_DIR:/model:ro" "$IMG" bash
 ```
 
-向启动器传参：
+在容器内启动服务，使用 `TP=4`。
 
 ```bash
-docker run --rm -it \
-  --runtime xpu \
-  -e CXPU_VISIBLE_DEVICES=0 \
-  $IMG sglang-serve --model-path <path> --port 9000
+export XPU_VISIBLE_DEVICES=4,5,6,7
+export CUDA_VISIBLE_DEVICES=4,5,6,7
+export SGLANG_PLATFORM=sglang_fl
+export SGLANG_PLUGINS=sglang_fl
+export USE_FLAGGEMS=1
+export SGLANG_FL_DIST_BACKEND=flagcx
+export SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1
+export SGLANG_FORCE_COARSE_WAR_BARRIER=1
+export SGLANG_FL_PER_OP='topk=reference;gemma_rms_norm=reference;fused_moe=vendor;chunk_gated_delta_rule=vendor;fused_recurrent_gated_delta_rule_packed_decode=vendor;mrotary_embedding=reference'
+python3 -m sglang.launch_server \
+  --model-path /model --host 127.0.0.1 --trust-remote-code \
+  --context-length 32768 --chunked-prefill-size 4096 \
+  --max-running-requests 64 --disable-radix-cache --tp-size 4 \
+  --mem-fraction-static 0.75 --watchdog-timeout 3600 --page-size 1 \
+  --attention-backend kunlunxin --sampling-backend pytorch \
+  --mm-attention-backend sdpa --reasoning-parser qwen3 \
+  --cuda-graph-backend-prefill disabled --cuda-graph-backend-decode full \
+  --cuda-graph-max-bs-decode 16 --port 30000 --served-model-name Qwen3.6-27B
 ```
 
-### 无需工具包——直接使用 docker / podman
+## 验证
 
-启动交互式 shell：
+服务就绪后，在宿主机另开终端执行以下命令。
 
 ```bash
-docker run --rm -it \
-  --device /dev/xpu0 \
-  --device /dev/xpuctrl \
-  $IMG bash
+curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/models
+curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "Qwen3.6-27B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048}'
 ```
 
-以默认设置启动应用：
+确认模型列表包含 `Qwen3.6-27B`，且第二个请求的 `choices[0].message.content` 返回正确结果 `42`。
 
-```bash
-docker run --rm -it \
-  --device /dev/xpu0 \
-  --device /dev/xpuctrl \
-  $IMG
-```
+## 使用限制
 
-向启动器传参：
-
-```bash
-docker run --rm -it \
-  --device /dev/xpu0 \
-  --device /dev/xpuctrl \
-  $IMG sglang-serve --model-path <path> --port 9000
-```
+此命令以特权模式运行容器并映射八张卡，服务端仅使用 4 至 7 号卡。请在经授权的隔离主机上运行。长推理可能出现重复或没有最终答案。评测同一组 8 道 GPQA 题时，默认思考模式答对 6 题，另有 1 题达到输出上限仍无正文。仅在评测请求中设置 `"chat_template_kwargs": {"enable_thinking": false}` 后，8 题全部正确且正常结束。
 
 ## 更新日志
+
+### 2.3.0-0.4.0
+
+*2026-12-29 05:43:35*
+
+在四张 P800 上运行 Qwen3.6-27B，使用 MRoPE 参考实现规避空答。
 
 ### 2.1.2-0.1.dev1_g7fb22a0c2
 

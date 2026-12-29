@@ -23,104 +23,123 @@ title: "sglang0.5.18-iluvatar-corex4.5.0"
 ## 前置条件
 
 - **架构:** x86_64
-- **芯片型号:** Iluvatar BI-V150
-- **宿主机驱动:** 4.5.0
-- **容器工具包** <em>(可选)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装" aria-label="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装">&#9432;</button>: ix-container-toolkit >= 1.1.0
+- **芯片型号:** BI-V150
+- **宿主机驱动:** 5.0.0
+- **模型:** Qwen3.6-35B-A3B，示例使用 4 张卡。
 
 ## 镜像内容
 
-### 基于
-
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-iluvatar-corex4.5.0:2.2.0</code> <a href="../../runtime/iluvatar-corex4.5.0/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+使用四张 BI-V150 卡和 FlagCX 运行 Qwen3.6-35B-A3B。
 
 ### Python
 
-3.12
+3.12.11
 
 ### 应用软件包
 
-`sglang==0.5.18+flagos`
+- `sglang==0.5.18`
+- `sglang-fl==0.4.0`
 
+### 组件版本
 
-`sglang-fl==0.1.dev1+g201484665`
+| 组件 | 实装版本 |
+| --- | --- |
+| FlagGems | `5.5.0` |
+| FlagTree | `0.8.0+iluvatar3.6` |
+| FlagCX | `0.15.0+corex4.5.0` |
+| Triton | `3.6.0` |
+| PyTorch | `2.10.0+corex.4.5.0.20260629` |
+| sglang-iluvatar-compat | `0.5.18.0` |
+| ixrt | `1.1.0+corex.4.5.0.20260629` |
 
 ## 环境变量
 
-- `TORCHINDUCTOR_COMPILE_THREADS=1`
-- `SGLANG_IS_FLASHINFER_AVAILABLE=false`
-- `SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1`
+容器使用 CoreX 4.5.0.20260629。测试主机的内核态驱动版本为 5.0.0，镜像兼容脚本选择了 5.0.1 用户态驱动。此示例使用 4 至 7 号卡。
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/sglang0.5.18-iluvatar-corex4.5.0:2.2.0-0.1.dev1_g201484665`
+**已发布:** `harbor.baai.ac.cn/flagos-app/sglang0.5.18-iluvatar-corex4.5.0:2.3.0-0.4.0`
 
-镜像名较长——先将其设为变量：
-
-```bash
-IMG=harbor.baai.ac.cn/flagos-app/sglang0.5.18-iluvatar-corex4.5.0:2.2.0-0.1.dev1_g201484665
-```
-
-以下两种方式任选其一：
-
-### 使用容器工具包
-
-启动交互式 shell：
+在宿主机上拉取镜像。
 
 ```bash
-docker run --rm -it \
-  --runtime iluvatar \
-  --env IX_VISIBLE_DEVICES=all \
-  $IMG bash
+IMG=harbor.baai.ac.cn/flagos-app/sglang0.5.18-iluvatar-corex4.5.0:2.3.0-0.4.0
+docker pull "$IMG"
 ```
 
-以默认设置启动应用：
+### 使用 Docker 启动四卡容器
+
+将 `MODEL_DIR` 改为宿主机上存放 Qwen3.6-35B-A3B 的绝对路径。在同一终端运行以下命令，模型将挂载到容器内的 `/model`。
 
 ```bash
-docker run --rm -it \
-  --runtime iluvatar \
-  --env IX_VISIBLE_DEVICES=all \
-  $IMG
+MODEL_DIR=/path/to/model
+docker run --rm -it --init \
+  --network host --ipc host --shm-size 64g \
+  --runtime=runc --privileged \
+  -v /dev:/dev -v /lib/modules:/lib/modules \
+  -v "$MODEL_DIR:/model:ro" "$IMG" bash
 ```
 
-向启动器传参：
+在容器内启动服务，使用 `TP=4`。
 
 ```bash
-docker run --rm -it \
-  --runtime iluvatar \
-  --env IX_VISIBLE_DEVICES=all \
-  $IMG sglang-serve --model-path <path> --port 9000
+source /opt/corex-compat/select.sh
+export SGLANG_PLATFORM=sglang_fl
+export SGLANG_PLUGINS=sglang_fl
+export USE_FLAGGEMS=1
+export SGLANG_SKIP_SGL_KERNEL_VERSION_CHECK=1
+export SGLANG_IS_FLASHINFER_AVAILABLE=0
+export SGLANG_FL_DIST_BACKEND=flagcx
+export NCCL_IB_DISABLE=1
+export TORCH_COMPILE_DISABLE=1
+export CUDA_VISIBLE_DEVICES=4,5,6,7
+python3 -m sglang.launch_server \
+  --model-path /model \
+  --host 127.0.0.1 \
+  --trust-remote-code \
+  --context-length 32768 \
+  --chunked-prefill-size 4096 \
+  --max-running-requests 64 \
+  --disable-radix-cache \
+  --tp-size 4 \
+  --mem-fraction-static 0.8 \
+  --dtype bfloat16 \
+  --attention-backend triton \
+  --sampling-backend pytorch \
+  --mm-attention-backend triton_attn \
+  --disable-fast-image-processor \
+  --disable-custom-all-reduce \
+  --cuda-graph-backend-prefill disabled \
+  --cuda-graph-backend-decode full \
+  --cuda-graph-max-bs-decode 16 \
+  --port 30000 \
+  --served-model-name Qwen3.6-35B-A3B
 ```
 
-### 无需工具包——直接使用 docker / podman
+## 验证
 
-启动交互式 shell：
+服务就绪后，在宿主机另开终端执行以下命令。
 
 ```bash
-docker run --rm -it \
-  --device /dev/iluvatar0 \
-  --device /dev/itrctl \
-  $IMG bash
+curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/models
+curl -fsS --noproxy 127.0.0.1 http://127.0.0.1:30000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "Qwen3.6-35B-A3B", "messages": [{"role": "user", "content": "What is 17 + 25?"}], "max_tokens": 2048}'
 ```
 
-以默认设置启动应用：
+确认模型列表包含 `Qwen3.6-35B-A3B`，且第二个请求的 `choices[0].message.content` 返回正确结果 `42`。
 
-```bash
-docker run --rm -it \
-  --device /dev/iluvatar0 \
-  --device /dev/itrctl \
-  $IMG
-```
+## 使用限制
 
-向启动器传参：
-
-```bash
-docker run --rm -it \
-  --device /dev/iluvatar0 \
-  --device /dev/itrctl \
-  $IMG sglang-serve --model-path <path> --port 9000
-```
+此命令以特权模式挂载宿主机设备和内核模块目录。仅在经授权的隔离主机上运行。
 
 ## 更新日志
+
+### 2.3.0-0.4.0
+
+*2026-12-29 05:15:45*
+
+在四张 BI-V150 上运行 Qwen3.6-35B-A3B，使用 FlagCX 进行多卡通信。
 
 ### 2.2.0-0.1.dev1_g201484665
 

@@ -36,6 +36,14 @@
 
 image: sglang0.5.18-kunlunxin-xre5.37.1
 tags:
+- tag: "2.3.0-0.4.0"
+  entries:
+  - date: "2026-12-29T05:43:35.857Z"
+    reason: |-
+      Serve Qwen3.6-27B on four P800 devices with the reference MRoPE implementation to avoid empty answers.
+    reason_zh: |-
+      在四张 P800 上运行 Qwen3.6-27B，使用 MRoPE 参考实现规避空答。
+    upstream_prs: []
 - tag: 2.1.2-0.1.dev1_g7fb22a0c2
   entries:
   - date: '2026-09-12T05:11:04.035Z'

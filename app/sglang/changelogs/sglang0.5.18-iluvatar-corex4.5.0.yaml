@@ -36,6 +36,14 @@
 
 image: sglang0.5.18-iluvatar-corex4.5.0
 tags:
+- tag: "2.3.0-0.4.0"
+  entries:
+  - date: "2026-12-29T05:15:45.637Z"
+    reason: |-
+      Serve Qwen3.6-35B-A3B on four BI-V150 devices with FlagCX for multi-device communication.
+    reason_zh: |-
+      在四张 BI-V150 上运行 Qwen3.6-35B-A3B，使用 FlagCX 进行多卡通信。
+    upstream_prs: []
 - tag: 2.2.0-0.1.dev1_g201484665
   entries:
   - date: '2026-09-23T11:33:09.374Z'

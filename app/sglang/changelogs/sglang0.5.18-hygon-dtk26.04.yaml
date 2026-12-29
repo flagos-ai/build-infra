@@ -36,6 +36,14 @@
 
 image: sglang0.5.18-hygon-dtk26.04
 tags:
+- tag: "2.3.0-0.4.0"
+  entries:
+  - date: "2026-12-29T05:19:09.799Z"
+    reason: |-
+      Serve Qwen3.6-35B-A3B on two Hygon BW1101 devices using RCCL, eager prefill and graph decoding.
+    reason_zh: |-
+      在两张海光 BW1101 上使用 RCCL 运行 Qwen3.6-35B-A3B，预填充使用 Eager 模式，解码使用图模式。
+    upstream_prs: []
 - tag: 2.1.2-0.1.dev1_g440208beb
   entries:
   - date: 2026-09-08T00:00:00Z
