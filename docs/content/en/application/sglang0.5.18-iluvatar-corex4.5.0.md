@@ -83,6 +83,7 @@ docker run --rm -it --init \
 Start the server in the container with `TP=4`.
 
 ```bash
+source /opt/corex-compat/select.sh
 export SGLANG_PLATFORM=sglang_fl
 export SGLANG_PLUGINS=sglang_fl
 export USE_FLAGGEMS=1
