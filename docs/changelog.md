@@ -100,20 +100,6 @@ the gate look the file up by that name, so missing one place fails the push.
     the record. build-infra PRs are the delivery action itself and are not
     listed.
 
-### 应用镜像的启动说明 / App launch instructions
-
-外部构建的应用镜像若使用独立的启动命令，可在对应 tag 下与 `entries` 同级添加
-`release_notes`。分别在 `en` 和 `zh-cn` 中提供从二级标题开始的 Markdown 正文。
-两种语言的 Bash 代码块必须一致，且只含一处指向完整镜像名和该 tag 的 `IMG=` 赋值。
-生成器负责页面元数据和变更日志。矩阵切换到没有自定义说明的 tag 时，恢复默认模板。
-
-For an externally built app with a different launcher, add an optional
-`release_notes` mapping beside `entries` on the published tag. Supply both
-`en` and `zh-cn` Markdown bodies starting with a level-two heading. Keep
-Bash blocks identical and include exactly one `IMG=` assignment for the
-full tagged image. The generator adds page metadata and the changelog.
-A matrix tag without its own notes uses the default template.
-
 ## 流程 / Flow
 
 1. 人写一条待定条目（reason + reason_zh，`date` 留空）并提交。

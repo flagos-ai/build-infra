@@ -950,44 +950,6 @@ def _app_runtime_image(entry: dict, data: dict) -> str:
     return f"{image.rsplit(':', 1)[0]}:{stack}"
 
 
-def _app_release_notes(stem: str, image: str, lang: str) -> str | None:
-    """An externally built app can have a different launcher and package set.
-    Use its bilingual body only for the exact published tag, never a later one.
-    """
-    path = find_changelog(stem, "app")
-    log = load_changelog(path) if path else None
-    if not log:
-        return None
-    tag = image.rsplit(":", 1)[-1]
-    matches = [block for block in log.get("tags") or [] if str(block.get("tag")) == tag]
-    if not any("release_notes" in block for block in matches):
-        return None
-    if len(matches) != 1 or log.get("image") != stem or image.rsplit("/", 1)[-1] != f"{stem}:{tag}":
-        sys.exit(f"Error: ambiguous app release notes for {image} in {path}")
-    block = matches[0]
-    if not any(entry.get("date") for entry in block.get("entries") or []):
-        sys.exit(f"Error: app release notes for {image} have no dated entry in {path}")
-
-    bodies = block["release_notes"]
-    if not isinstance(bodies, dict) or set(bodies) != set(LANGS):
-        sys.exit(f"Error: expected both release note languages for {image} in {path}")
-    commands = []
-    for locale in LANGS:
-        body = bodies[locale]
-        # Web metadata and the Changelog are generated separately. Harbor
-        # consumes the same English body without front matter or HTML comments.
-        if (not isinstance(body, str) or not body.startswith("## ")
-                or "<!--" in body or _changelog_anchor(body + "\n") != -1):
-            sys.exit(f"Error: invalid {locale} app release note body for {image} in {path}")
-        blocks = re.findall(r"^```bash\n(.*?)\n```$", body, re.M | re.S)
-        if not blocks or re.findall(r"^IMG=(.*)$", "\n".join(blocks), re.M) != [image]:
-            sys.exit(f"Error: expected IMG={image} in {locale} app release notes in {path}")
-        commands.append(blocks)
-    if commands[0] != commands[1]:
-        sys.exit(f"Error: different launch commands across languages for {image} in {path}")
-    return bodies[lang].rstrip()
-
-
 def render_app(entry: dict, app: str, lang: str = "en", flavor: str = "web") -> str:
     """Compose the app-image description markdown for one backend and one app.
 
@@ -1013,9 +975,12 @@ def render_app(entry: dict, app: str, lang: str = "en", flavor: str = "web") -> 
         # carries no HTML comment (see COPYRIGHT above).
         lines += [GENERATED_MARK, ""]
 
-    if data["published"]:
-        body = _app_release_notes(f"{app}-{_app_page_name(entry)}", data["image"], lang)
-        if body is not None:
+    # Vendor images can ship without the standard launcher. Keep their
+    # instructions specific to the published tag, for both web and Harbor.
+    if data["published"] and (plain := app_plain_path(f"{app}-{_app_page_name(entry)}")):
+        launch = plain.parent / "launch" / plain.stem / data["image"].rsplit(":", 1)[-1]
+        if launch.is_dir():
+            body = (launch / f"{lang}.md").read_text().rstrip()
             return "\n".join(lines + [body]) + "\n"
 
     # ── Prerequisites (inherited from the runtime image) ──
