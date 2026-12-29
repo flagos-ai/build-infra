@@ -76,14 +76,11 @@ tsm_smi
 
 ## Changelog
 
-### 2.3.0rc1
-
-*2026-12-19 08:47:11*
-
-- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
-  `0.8.0rc1.post20261219+tsingmicro3.7`, installed from the candidate index.
-
 ### 2.3.0
+
+*2026-12-29 12:46:51*
+
+- Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree `0.8.0+tsingmicro3.7`, FlagGems 5.5.0, FlagCX 0.15.0.
 
 *2026-12-09 10:56:29*
 
@@ -110,3 +107,10 @@ flagcx 0.14.0 becomes a runtime dependency on this backend: configs.yaml deps: n
 *2026-10-17 00:41:35*
 
 This image first carried the FlagTree version override (build-infra #1342, merged 2026-10-14): zz-flagos.sh now honours a FlagTree version requested at container start (`docker run -e FLAGTREE_VERSION=<ver>`), and `compiler flagtree <ver>` does the same in a running container. The requested wheel is installed into /opt/flagtree in place -- fetched from this image's own vendor index (/etc/flagos/vendor-index, written at build time), with the shared lane as a sequential second attempt -- so a FlagTree bump no longer forces a rebuild of this image and of every app image above it. A failed install warns and leaves the baked compiler active. Recorded late: this push is older than the entry above it, and its date is the push that first carried the override.
+
+### 2.3.0rc1
+
+*2026-12-19 08:47:11*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+  `0.8.0rc1.post20261219+tsingmicro3.7`, installed from the candidate index.
