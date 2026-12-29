@@ -135,4 +135,4 @@ Check that the model list includes `Qwen3.6-27B` and that `choices[0].message.co
 
 ## Limitations
 
-At TP2 with thinking off and `temperature=0`, 4 of 6 text tests passed. The introduction and fruit-list replies repeated until truncated at 96 tokens. In separate checks with the same setup, the model misidentified four colors. Both load-test requests succeeded (256 input tokens, 16 output limit, concurrency 2), with a mean time to first token of 68 s and throughput of 0.19 tokens/s. Some of the five Math500 responses hit the 512-token limit. This is a workflow check only.
+At TP2 with thinking off and `temperature=0`, 4 of 6 text tests passed. The introduction and fruit-list replies repeated until truncated at 96 tokens. In separate checks with the same setup, the model misidentified four colors. Both load-test requests succeeded (256 input tokens, 16 output limit, concurrency 2), with a mean time to first token of 68 s and throughput of 0.19 tokens/s. The Math500 workflow check scored 0/5. All five replies were truncated at 512 tokens.
