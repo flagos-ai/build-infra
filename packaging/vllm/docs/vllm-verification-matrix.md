@@ -30,24 +30,31 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 0.24.0(T) | 0.24.0(F) |
 |---|---|---|---|
+| AMD | ROCM 7.2.4 | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ |
+| 英伟达 | CUDA 13.0.3 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ |
 | 昇腾 | CANN 9.0.0-910c | ✅ | ✅ |
 | 昇腾 | CANN 9.2.1 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.2.1-910c | ⬜ | ⬜ |
 | 寒武纪 | NEUWARE 4.7.2 | ✅ | — |
-| 燧原 | TOPS 1.9.10 | ✅ | ✅ |
-| 燧原 | TOPS 1.10.6 | ✅ | ✅ |
+| 寒武纪 | NEUWARE 4.7.6 | ⬜ | ⬜ |
+| 燧原 | TOPS 1.9.29 | ✅ | ✅ |
+| 燧原 | TOPS 4.1.6 | ⬜ | ⬜ |
+| EVAS | E 200-0.2.6.65 | ⬜ | ⬜ |
 | 海光 | DTK 26.04 | ✅ | ✅ |
+| 海光 | DTK 26.10 | ⬜ | ⬜ |
 | 天数智芯 | COREX 4.5.0 | ✅ | ✅ |
+| 天数智芯 | COREX 5.0.1 | ⬜ | ⬜ |
 | 昆仑芯 | XRE 5.37.1 | ✅ | ✅ |
-| 沐曦 | MACA 3.7.2.1 | ✅ | ✅ |
 | 沐曦 | MACA 3.8.1.3 | ✅ | ✅ |
+| 沐曦 | MACA 3.10.1.11 | ✅ | ✅ |
 | 摩尔线程 | MUSA 5.2.0 | ✅ | ✅ |
+| 摩尔线程 | MUSA 5.3.0 | ✅ | ✅ |
 | 进迭时空 | SPACEMIT | ⬜ | — |
 | 曦望 | TANGRT 1.2.0 | ✅ | ✅ |
 | 平头哥 | PPU 2.1.0 | ⬜ | — |
-| 清微智能 | TSM 260610 | ✅ | ✅ |
+| 平头哥 | PPU 2.2.1 | ⛔ | ✅ |
 | 清微智能 | TSM 5.6.3 | ⬜ | ⬜ |
 
 #### vllm0.32.0
@@ -56,12 +63,20 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 |---|---|---|---|
 | AMD | ROCM 7.2.4 | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ⬜ | ⬜ |
+| 英伟达 | CUDA 13.0.3 | — | — |
+| 昇腾 | CANN 9.0.0 | — | — |
+| 昇腾 | CANN 9.0.0-910c | — | — |
 | 昇腾 | CANN 9.2.1 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.2.1-910c | ⬜ | ⬜ |
+| 燧原 | TOPS 1.9.29 | — | — |
 | 海光 | DTK 26.04 | ⬜ | ⬜ |
+| 海光 | DTK 26.10 | — | — |
+| 天数智芯 | COREX 4.5.0 | — | — |
 | 天数智芯 | COREX 5.0.1 | ⬜ | ⬜ |
 | 昆仑芯 | XRE 5.37.1 | ⬜ | ⬜ |
+| 沐曦 | MACA 3.8.1.3 | — | — |
 | 沐曦 | MACA 3.10.1.11 | ✅ | ✅ |
+| 摩尔线程 | MUSA 5.2.0 | — | — |
 | 摩尔线程 | MUSA 5.3.0 | ✅ | ✅ |
 | 平头哥 | PPU 2.1.0 | ⬜ | — |
 | 平头哥 | PPU 2.2.1 | ⛔ | ✅ |
@@ -72,8 +87,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 |---|---|---|---|---|
 | 昇腾 | CANN 9.0.0 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/387 | 已合并 |
 | 寒武纪 | NEUWARE 4.7.2 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/431 | 已合并 |
-| 燧原 | TOPS 1.9.10 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
-| 燧原 | TOPS 1.10.6 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
 | 昆仑芯 | XRE 5.37.1 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/401 | 已合并 |
 | 沐曦 | MACA 3.7.2.1 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/377 | 已合并 |
 | 沐曦 | MACA 3.8.1.3 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/377 | 已合并 |
@@ -81,6 +94,8 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 摩尔线程 | MUSA 5.2.0 | vllm0.24.0 | https://github.com/flagos-ai/FlagGems/pull/5130 | 已合并 |
 | 曦望 | TANGRT 1.2.0 | vllm0.24.0 | https://github.com/flagos-ai/FlagTree/pull/978 | 已合并 |
 | 清微智能 | TSM 260610 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/460 | 已合并 |
+| 燧原 | TOPS 1.9.10 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
+| 燧原 | TOPS 1.10.6 | vllm0.24.0 | https://github.com/flagos-ai/vllm-plugin-FL/pull/432 | 已合并 |
 
 <!-- /status-matrix:verification -->
 
@@ -107,24 +122,31 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
+| ROCM 7.2.4 | ✅ | ✅ | ✅ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
+| CUDA 13.0.3 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1 | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ✅ | ✅ | — |
-| TOPS 1.9.10 | ✅ | ✅ | ✅ | — |
-| TOPS 1.10.6 | ✅ | ✅ | ✅ | — |
+| NEUWARE 4.7.6 | ✅ | ✅ | ✅ | — |
+| TOPS 1.9.29 | ✅ | ✅ | ✅ | — |
+| TOPS 4.1.6 | ✅ | ✅ | ✅ | — |
+| E 200-0.2.6.65 | ✅ | ✅ | ✅ | — |
 | DTK 26.04 | ✅ | ✅ | ✅ | — |
+| DTK 26.10 | ✅ | ✅ | ✅ | — |
 | COREX 4.5.0 | ✅ | ✅ | ✅ | — |
+| COREX 5.0.1 | ✅ | ✅ | ✅ | — |
 | XRE 5.37.1 | ✅ | ✅ | ✅ | — |
-| MACA 3.7.2.1 | ✅ | ✅ | ✅ | — |
 | MACA 3.8.1.3 | ✅ | ✅ | ✅ | — |
+| MACA 3.10.1.11 | ✅ | ✅ | ✅ | — |
 | MUSA 5.2.0 | ✅ | ✅ | ✅ | — |
+| MUSA 5.3.0 | ✅ | ✅ | ✅ | — |
 | SPACEMIT | ⬜ | ⬜ | ⬜ | — |
 | TANGRT 1.2.0 | ✅ | ✅ | ✅ | — |
-| PPU 2.1.0 | ⬜ | ⬜ | ⬜ | — |
-| TSM 260610 | ✅ | ✅ | ✅ | — |
+| PPU 2.1.0 | ✅ | ✅ | ✅ | — |
+| PPU 2.2.1 | ✅ | ✅ | ✅ | — |
 | TSM 5.6.3 | ✅ | ✅ | ✅ | — |
 
 
@@ -149,12 +171,20 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 |---|---|---|---|---|
 | ROCM 7.2.4 | ✅ | ✅ | ✅ | — |
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
+| CUDA 13.0.3 | ✅ | ✅ | ✅ | — |
+| CANN 9.0.0 | ✅ | ✅ | ✅ | — |
+| CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1 | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1-910c | ✅ | ✅ | ✅ | — |
+| TOPS 1.9.29 | ✅ | ✅ | ✅ | — |
 | DTK 26.04 | ✅ | ✅ | ✅ | — |
+| DTK 26.10 | ✅ | ✅ | ✅ | — |
+| COREX 4.5.0 | ✅ | ✅ | ✅ | — |
 | COREX 5.0.1 | ✅ | ✅ | ✅ | — |
 | XRE 5.37.1 | ✅ | ✅ | ✅ | — |
+| MACA 3.8.1.3 | ✅ | ✅ | ✅ | — |
 | MACA 3.10.1.11 | ✅ | ✅ | ✅ | — |
+| MUSA 5.2.0 | ✅ | ✅ | ✅ | — |
 | MUSA 5.3.0 | ✅ | ✅ | ✅ | — |
 | PPU 2.1.0 | ✅ | ✅ | ✅ | — |
 | PPU 2.2.1 | ✅ | ✅ | ✅ | Triton 路径需 flag_gems ≥ 5.5.0。runtime 钉的 5.4.0 在 libentry 里调厂商 triton 的 ppu driver 时少传一个参数（driver.py:678 TypeError: 16 arguments, 15 given）；裸 kernel 与 FlagTree 路径均正常。 换 flag_gems 5.5.0.dev20261128 后同一镜像 serve 通过、补全命中 Paris， 故待 pin 上抬并重建 runtime 后重验。 |
