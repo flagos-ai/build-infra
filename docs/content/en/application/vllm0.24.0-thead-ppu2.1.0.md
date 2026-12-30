@@ -42,16 +42,16 @@ title: "vllm0.24.0-thead-ppu2.1.0"
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.3.0`
+`vllm-plugin-fl==0.3.1`
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-thead-ppu2.1.0:2.3.0-0.3.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-thead-ppu2.1.0:2.3.0-0.3.1`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-thead-ppu2.1.0:2.3.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-thead-ppu2.1.0:2.3.0-0.3.1
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.
@@ -102,3 +102,11 @@ docker run --rm -it \
   --init \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## Changelog
+
+### 2.3.0-0.3.1
+
+*2026-12-30 11:08:18*
+
+- First vllm 0.24.0 app image on this backend with the vllm-plugin-FL 0.3.1 wheel (FlagOS 2.3.0 runtime stack).
