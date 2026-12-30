@@ -74,7 +74,7 @@ runs:
         # backfill's round-trip, and PyYAML by gen_descriptions.py, which the
         # record runs to refresh the layer's Changelog section. Genuinely
         # distinct modules, so either can be the one that is missing.
-        probe='import sys, ruamel.yaml, yaml; sys.exit(sys.version_info < (3, 8))'
+        probe='import sys, ruamel.yaml, yaml; sys.exit(sys.version_info < (3, 7))'
 
         py=""
         # 1. An interpreter that already imports both needs nothing installed.
