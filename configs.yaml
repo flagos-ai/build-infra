@@ -445,6 +445,8 @@ vendors:
             FLAGGEMS_ASCEND_TENSORVIEW: "0"
           megatron_rl:
             TORCH_NPU_DEVICE_CAPABILITY: "9.0"
+          megatron_training:
+            TORCH_NPU_DEVICE_CAPABILITY: "9.0"
           vllm0.32.0:
             VLLM_USE_V2_MODEL_RUNNER: "1"
             VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS: "1800"
@@ -494,6 +496,8 @@ vendors:
           vllm:
             FLAGGEMS_ASCEND_TENSORVIEW: "0"
           megatron_rl:
+            TORCH_NPU_DEVICE_CAPABILITY: "9.0"
+          megatron_training:
             TORCH_NPU_DEVICE_CAPABILITY: "9.0"
           vllm0.32.0:
             VLLM_USE_V2_MODEL_RUNNER: "1"
