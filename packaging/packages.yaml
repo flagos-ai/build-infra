@@ -763,7 +763,7 @@ wheels:
 - name: flagos_compressor
   short_name: FlagOS-Compressor
   versions:
-  - version: 0.1.0
+  - version: 0.2.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagOS-Compressor 检查点转换与量化压缩工具。
     desc_en: FlagOS-Compressor checkpoint-conversion and quantization tool.
@@ -1072,7 +1072,7 @@ sources:
     tool.
   url: https://github.com/flagos-ai/FlagOS-Compressor/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.1.0
+  - 0.2.0
 - name: transformer_engine
   short_name: TransformerEngine-FL
   desc_zh: TransformerEngine-FL 分发层源代码；wheel 从 main 分支构建，以 wheel 的 +fl.<版本> 标签为准。
