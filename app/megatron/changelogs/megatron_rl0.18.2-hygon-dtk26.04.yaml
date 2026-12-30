@@ -34,6 +34,14 @@
 
 image: megatron_rl0.18.2-hygon-dtk26.04
 tags:
+- tag: 2.3.0-0.4.0
+  entries:
+  - date: ''
+    reason: |-
+      - First build of the megatron_rl 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
+    reason_zh: |-
+      - 在 FlagOS 2.3.0 runtime 上使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）首次构建 megatron_rl 0.18.2 app 镜像。
+    upstream_prs: []
 - tag: 2.2.0-0.3.0
   entries:
   - date: '2026-09-27T13:44:09.545Z'
