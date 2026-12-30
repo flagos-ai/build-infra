@@ -42,16 +42,16 @@ title: "vllm0.24.0-iluvatar-corex4.5.0"
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.3.0`
+`vllm-plugin-fl==0.3.1`
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-iluvatar-corex4.5.0:2.3.0-0.3.0`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-iluvatar-corex4.5.0:2.3.0-0.3.1`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-iluvatar-corex4.5.0:2.3.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-iluvatar-corex4.5.0:2.3.0-0.3.1
 ```
 
 下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
@@ -135,6 +135,12 @@ docker run --rm -it \
 ```
 
 ## 更新日志
+
+### 2.3.0-0.3.1
+
+*2026-12-30 10:46:30*
+
+- vllm 0.24.0 app 层的 vllm-plugin-FL wheel 从 0.3.0 升级到 0.3.1，基于 2.3.0 runtime stack 重建并重新验证。
 
 ### 2.3.0-0.3.0
 
