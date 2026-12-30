@@ -997,7 +997,8 @@ def render_app(entry: dict, app: str, lang: str = "en", flavor: str = "web") -> 
 
     # Vendor images can ship without the standard launcher. Keep their
     # instructions specific to the published tag, for both web and Harbor.
-    if data["published"] and (plain := app_plain_path(f"{app}-{_app_page_name(entry)}")):
+    plain = app_plain_path(f"{app}-{_app_page_name(entry)}") if data["published"] else None
+    if plain:
         launch = plain.parent / "launch" / plain.stem / data["image"].rsplit(":", 1)[-1]
         if launch.is_dir():
             body = (launch / f"{lang}.md").read_text().rstrip()
