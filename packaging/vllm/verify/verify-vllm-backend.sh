@@ -671,9 +671,18 @@ else
     # anchor for the matrix model; custom-model runs (mthreads-4.3.6 serves a
     # DeepSeek model, no Qwen3-4B) opt out so they do not false-fail.
     EXPECT_ANCHOR=""
+    MAX_TOKENS=16
     PROMPT_TEXT="The capital of France is"
     case "$MODEL_PATH" in
-        *Qwen3-4B*) EXPECT_ANCHOR="Paris" ;;
+        *Qwen3-4B*)
+            EXPECT_ANCHOR="Paris"
+            # Qwen3-4B can spend its opening completion tokens on a natural-
+            # language analysis preamble before emitting the answer (observed
+            # on tsingmicro as "<|start_of_sentence|>Okay, so I need to figure
+            # out how"). At 16 tokens that cut off before "Paris"; leave room
+            # for the preamble while still stopping at EOS.
+            MAX_TOKENS=512
+            ;;
     esac
 
     # Empty TP_SIZE must leave the serve command line untouched rather than
@@ -741,14 +750,14 @@ else
 
         echo ''
         echo 'Sending test request: POST /v1/completions'
-        echo \"  prompt: '${PROMPT_TEXT}'  max_tokens: 16  temperature: 0\"
+        echo \"  prompt: '${PROMPT_TEXT}'  max_tokens: ${MAX_TOKENS}  temperature: 0\"
         echo \"  expected anchor: ${EXPECT_ANCHOR:-<none>}\"
         python3 - <<PY
 import json, urllib.request, sys
 prompt = '''${PROMPT_TEXT}'''
 req = urllib.request.Request(
     'http://127.0.0.1:8031/v1/completions',
-    data=json.dumps({'prompt': prompt, 'max_tokens': 16, 'temperature': 0}).encode(),
+    data=json.dumps({'prompt': prompt, 'max_tokens': ${MAX_TOKENS}, 'temperature': 0}).encode(),
     headers={'Content-Type': 'application/json'},
 )
 try:
