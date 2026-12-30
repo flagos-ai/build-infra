@@ -464,6 +464,33 @@ wheels:
 - name: vllm
   short_name: vLLM (repacked)
   versions:
+  - version: 0.24.0+flagos
+    pypi_index: flagos-pypi-hosted
+    desc_zh: vLLM 0.24.0 的 FlagOS repack 版推理部署框架安装包。
+    desc_en: FlagOS repack of the vLLM 0.24.0 inference/serving framework.
+    notes: 纯 Python 软件包。
+    notes_en: Pure-Python package.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.24.0+flagos
+    pypi_index: flagos-pypi-hosted
+    desc_zh: vLLM 0.24.0 的 FlagOS repack 版推理部署框架安装包。
+    desc_en: FlagOS repack of the vLLM 0.24.0 inference/serving framework.
+    notes: 纯 Python 软件包。
+    notes_en: Pure-Python package.
+    python: cp311
+    os: linux
+    arch: linux_aarch64
+  - version: 0.24.0+flagos
+    pypi_index: flagos-pypi-hosted
+    desc_zh: vLLM 0.24.0 的 FlagOS repack 版推理部署框架安装包。
+    desc_en: FlagOS repack of the vLLM 0.24.0 inference/serving framework.
+    notes: 纯 Python 软件包。
+    notes_en: Pure-Python package.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
   - version: 0.32.0+flagos
     pypi_index: flagos-pypi-hosted
     desc_zh: vLLM 0.32.0 的 FlagOS repack 版推理部署框架安装包。
