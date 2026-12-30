@@ -15,6 +15,14 @@
 # Per-image changelog. Schema:
 #   image: vllm0.24.0-generic-13.0.3
 tags:
+- tag: 2.3.0
+  entries:
+  - date: ''
+    reason: |-
+      - Rebuild the vllm 0.24.0 app image with the repacked wheel that drops the top-level nvidia-cutlass-dsl pin, resolving the dependency conflict with quack-kernels.
+    reason_zh: |-
+      - 使用重新打包的 vllm 0.24.0 wheel 重建 app 镜像，去掉顶层 nvidia-cutlass-dsl 版本固定，解决与 quack-kernels 的依赖冲突。
+    upstream_prs: []
 - tag: 2.3.0-0.3.1
   entries:
   - date: ''
