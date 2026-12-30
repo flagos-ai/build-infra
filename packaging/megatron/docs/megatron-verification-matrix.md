@@ -340,7 +340,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | CUDA 13.0.3 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
-| CANN 9.2.1 | ✅ | ⬜ | ⬜ | — |
+| CANN 9.2.1 | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ⬜ | ⬜ | wheel(v0.3.0) platform_register 无 MLU 登记，device_count=0 致 pp group 未初始化；training 侧已 CI+on-node 复现，RL 无从起跑。MLU 平台（#125/#188/#190）只进了 release/0.2；按 release/0.2 重建 0.18.2 wheel 后重启本线 |
 | NEUWARE 4.7.6 | ✅ | ⬜ | ⬜ | — |

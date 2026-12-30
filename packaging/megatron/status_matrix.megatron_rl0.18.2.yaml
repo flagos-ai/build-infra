@@ -117,8 +117,9 @@ backends:
     launch_docs: true
     image_tag: "2.3.0-0.4.0"
   ascend-cann9.2.1:
-    deps_app: True
-    launch_docs: False
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.4.0"
   ascend-cann9.2.1-910c:
     deps_app: true
     launch_docs: true
