@@ -17,7 +17,7 @@
 | 镜像 changelog 规则与发布线 | [`changelog.md`](changelog.md) |
 | 已下线后端的 changelog 归档 | [`attic/README.md`](../attic/README.md) |
 | 发版流程 | [`release-workbook.md`](release-workbook.md) |
-| wheel 目录与源码包信息的记录机制 | [`wheel-info.md`](wheel-info.md) |
+| 软件包目录（wheel / deb / rpm / 源码）与记录机制 | [`wheel-info.md`](wheel-info.md) |
 | runner 的 Docker/containerd 数据目录迁移 | [`runner-disk-migration.md`](runner-disk-migration.md) |
 | 某应用某版本的验证历史 | `packaging/<app>/docs/<app>-<ver>/`（入口是该目录的 README） |
 | 某打包线的设计（为什么这样做） | `packaging/<comp>/DESIGN.md`（跑法看同目录 README） |
