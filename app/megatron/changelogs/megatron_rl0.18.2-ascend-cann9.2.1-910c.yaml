@@ -19,7 +19,7 @@
 tags:
 - tag: 2.3.0-0.4.0
   entries:
-  - date: ''
+  - date: '2026-12-30T03:13:13.218Z'
     reason: |-
       - First build of the megatron_rl 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
     reason_zh: |-
