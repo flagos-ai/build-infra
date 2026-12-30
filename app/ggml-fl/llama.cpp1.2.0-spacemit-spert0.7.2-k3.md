@@ -25,15 +25,22 @@
 
 **Manifest digest:** `sha256:b94fcb9b8a08bd4caa3a0e642f4812f88a41d8e285b83c1421fc769d0f8eeed2`
 
-Run one SPERT workload at a time. Use the same Bash session for the Docker commands. Adjust the model path and the library paths to match your host.
+Set the image reference in Bash.
 
 ```bash
-IMG='harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0'
+IMG=harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0
+```
+
+### Without a toolkit — plain docker / podman
+
+Only Docker has been tested on K3. Set `IMG` and `MODEL` in the same Bash session. Adjust the model and library paths to match your host. Run one SPERT workload at a time.
+
+```bash
 MODEL="$HOME/models/Qwen3-4B-Q4_0.gguf"
 docker pull --platform linux/riscv64 "$IMG"
 ```
 
-### Prepare the K3 device and mounts
+#### Prepare the K3 device and mounts
 
 SPERT needs permission to place workers on K3 AI cores. On the tested host, Docker's default AppArmor profile allowed device discovery but generation failed during warmup with SIGILL. The successful test used `apparmor=unconfined`, which disables AppArmor confinement for that container. Use this setting only with operator approval on a dedicated host. No custom profile has been verified.
 
@@ -52,7 +59,7 @@ fi
 args=(-m /models/model.gguf -dev FlagOS:SpacemiT:0 -ngl 99 -t 8 -c 2048 -lv 4)
 ```
 
-### Check device discovery
+#### Check device discovery
 
 The default command lists devices. Look for `FlagOS:SpacemiT:0`.
 
@@ -60,7 +67,7 @@ The default command lists devices. Look for `FlagOS:SpacemiT:0`.
 docker run "${opts[@]}" "$IMG"
 ```
 
-### Generate text
+#### Generate text
 
 ```bash
 docker run "${opts[@]}" "$IMG" /bin/llama-completion "${args[@]}" \
@@ -69,7 +76,7 @@ docker run "${opts[@]}" "$IMG" /bin/llama-completion "${args[@]}" \
 
 For Qwen3-4B Q4_0, check that the log reports 37/37 layers offloaded to the device and that the command generates text. Stop here if warmup fails.
 
-### Start a single-slot HTTP server
+#### Start a single-slot HTTP server
 
 ```bash
 docker run "${opts[@]}" -p 127.0.0.1:18080:8080 "$IMG" \
