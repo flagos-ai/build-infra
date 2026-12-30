@@ -708,6 +708,9 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
     # scoped to one dep (opencv → numpy), not a global "never retain".
     for item in config.get("strip_from_indirect", []):
         exclude.add(_normalize(item))
+    for names in (config.get("strip_extra_from_top_level") or {}).values():
+        for item in names or []:
+            exclude.add(_normalize(item))
 
     resolved: dict[str, str] = {}
     for rd in all_rd:
@@ -974,6 +977,13 @@ def repack_recursive(repacked_meta_text: str, extra_indexes: list[str],
 def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = True,
                      python_tag: str | None = None):
     config = load_config()
+    return repack_top_level_with_config(
+        whl_path, extra_indexes, config, recurse=recurse, python_tag=python_tag)
+
+
+def repack_top_level_with_config(whl_path: Path, extra_indexes: list[str], config: dict,
+                                 recurse: bool = True,
+                                 python_tag: str | None = None):
     ensure_dirs()
 
     print(f"Repacking: {whl_path.name}")
