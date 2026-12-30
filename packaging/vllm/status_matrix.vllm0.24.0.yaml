@@ -82,7 +82,7 @@ backends:
   enflame-tops1.9.29:
     deps_app: true
     launch_docs: true
-    image_tag: "2.3.0-0.3.0"
+    image_tag: "2.3.0-0.3.1"
   hygon-dtk26.04:
     deps_app: true
     launch_docs: true
