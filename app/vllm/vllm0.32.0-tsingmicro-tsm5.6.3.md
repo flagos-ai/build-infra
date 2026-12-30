@@ -9,7 +9,7 @@
 
 ### Built on
 
-`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0`
+`harbor.baai.ac.cn/plugin/tsingmicro001-gems5.5.0-treenone-triton3.7.0-cx0.1.0-plugin0.5.0-vllm0.32.0-cp312-pt211-x64-v260610164501.01:202609171640`
 
 ### Python
 
