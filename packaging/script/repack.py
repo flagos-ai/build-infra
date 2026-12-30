@@ -32,7 +32,8 @@ Pass --no-recurse to skip this and only repack the top-level wheel.
 
 Design:
     - The top-level strip rules come from config.yaml (torch_chain,
-      cuda_only, orphaned); a name not declared by this wheel cannot fire.
+      cuda_only, orphaned, and per-package top-level strips); a name not
+      declared by this wheel cannot fire.
     - Indirect deps that declare torch/triton are discovered automatically
       by pip-resolving the repacked wheel's retained deps, downloading each,
       and inspecting its METADATA.  No manual "also_repack" list.
@@ -749,6 +750,15 @@ def resolve_dep_versions(meta_text: str, extra_indexes: list[str],
     return resolved
 
 
+def _top_level_strip_set(name: str, config: dict) -> set[str]:
+    """Names to strip from a top-level package's Requires-Dist."""
+    extra_map = config.get("strip_extra_from_top_level", {}) or {}
+    for key, names in extra_map.items():
+        if _normalize(key) == _normalize(name):
+            return {_normalize(x) for x in (names or [])}
+    return set()
+
+
 def _strip_set_for(name: str, config: dict) -> set[str]:
     """Names to strip from a dep's Requires-Dist.
 
@@ -1031,6 +1041,7 @@ def repack_top_level(whl_path: Path, extra_indexes: list[str], recurse: bool = T
             if nm:
                 names_to_remove.add(_normalize(nm.group(1)))
 
+    names_to_remove |= _top_level_strip_set(pkg_name or "", config)
     new_meta = _strip_requires_dist_lines(meta_text, names_to_remove)
     new_meta = _downgrade_metadata_version(new_meta)
     new_meta = _drop_requires_python(new_meta)

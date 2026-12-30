@@ -16,7 +16,7 @@
 # Each key is a set of *package names* (no version, case-insensitive).
 #
 # Top-level rules (applied to vllm's own METADATA):
-#   remove_torch_chain, remove_cuda_only, remove_orphaned
+#   remove_torch_chain, remove_cuda_only, remove_orphaned, strip_extra_from_top_level
 #
 # Indirect-dep rules (applied to retained deps that declare torch/triton
 # in their own METADATA — discovered automatically by repack_recursive):
@@ -47,6 +47,13 @@ remove_cuda_only: []
 
 # Packages whose only consumer was stripped above (no other consumers left).
 remove_orphaned: []
+
+# Package-specific strips applied to the top-level vllm METADATA only.
+# Keys are normalized top-level package names; values are dependency names to
+# strip from that package's Requires-Dist.
+strip_extra_from_top_level:
+  vllm:
+    - nvidia-cutlass-dsl
 
 # ── Indirect dependency stripping rules ───────────────────────────────
 # When repack_recursive() finds a retained dep whose own METADATA
