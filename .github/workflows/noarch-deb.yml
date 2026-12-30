@@ -232,7 +232,6 @@ jobs:
           docker run --rm -v "$PWD/pkg:/pkg:ro" ${{ matrix.image }} bash -c '
             set -e
             apt-get update -qq
-            # apt must satisfy the package Depends from the distro alone.
             apt-get install -y -qq /pkg/*.deb
             pkg=$(dpkg-deb -f /pkg/*.deb Package)
             # Package name does not always match the module name; ask dpkg.
