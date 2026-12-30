@@ -141,21 +141,21 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | App | PR | 状态 |
 |---|---|---|---|---|
-| 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
+| 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | — |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/120 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/34 | 已合并 |
-| 英伟达 | CUDA 13.3 | megatron_training0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
+| 英伟达 | CUDA 13.3 | megatron_training0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | — |
+| 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | — |
 | 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
 | 英伟达 | CUDA 13.3 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/119 | 已合并 |
-| 英伟达 | CUDA 13.3 | megatron_rl0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | 已关闭 |
-| 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
+| 英伟达 | CUDA 13.3 | megatron_rl0.18.2 | https://github.com/NVIDIA/Megatron-LM/pull/6709 | — |
+| 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | — |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/107 | 已合并 |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/124 | 已合并 |
 | 昇腾 | CANN 9.0.0 | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1025 | 已合并 |
-| 昇腾 | CANN 9.0.0-910c | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
-| 昇腾 | CANN 9.0.0-910c | megatron_rl0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | OPEN |
+| 昇腾 | CANN 9.0.0-910c | megatron_training0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | — |
+| 昇腾 | CANN 9.0.0-910c | megatron_rl0.17.1 | https://github.com/flagos-ai/FlagTree/pull/1023 | — |
 | 寒武纪 | NEUWARE 4.7.2 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/125 | 已合并 |
 | 海光 | DTK 26.04 | megatron_training0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/122 | 已合并 |
 | 海光 | DTK 26.04 | megatron_rl0.17.1 | https://github.com/flagos-ai/Megatron-LM-FL/pull/114 | 已合并 |
