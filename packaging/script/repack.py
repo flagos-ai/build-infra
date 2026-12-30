@@ -552,7 +552,7 @@ def _resolve_pip_version(name: str, version_spec: str, extra_indexes: list[str])
     This replaces the JSON API and per-version `pip index versions`.
     """
     indexes = ([ei.rstrip("/") + "/" for ei in extra_indexes]
-               + ["https://mirrors.aliyun.com/pypi/simple/"])
+               + ["https://mirrors.cloud.tencent.com/pypi/simple/"])
 
     try:
         spec_set = SpecifierSet(version_spec) if version_spec else None
@@ -598,7 +598,7 @@ def _download_dep_wheel(name: str, version: str, extra_indexes: list[str]) -> Pa
     Fetches the PEP 503 simple page and picks the wheel file, then downloads it.
     """
     indexes = ([ei.rstrip("/") + "/" for ei in extra_indexes]
-               + ["https://mirrors.aliyun.com/pypi/simple/"])
+               + ["https://mirrors.cloud.tencent.com/pypi/simple/"])
 
     pypi_name = _normalize(name)
     want = Version(version)
