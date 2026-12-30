@@ -100,14 +100,14 @@ efsmi
 
 ## Changelog
 
-### 2.3.0rc1
-
-*2026-12-19 08:50:07*
-
-- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
-  `0.8.0rc1.post20261219+enflame3.6`, installed from the candidate index.
-
 ### 2.3.0
+
+*2026-12-30 14:21:16*
+
+- Same-version rebuild of the enflame-tops4.1.6 2.3.0 runtime with
+  `flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102` included so the
+  vllm-plugin-FL GCU attention backend can import
+  `flash_attn.vllm_flash_attn`.
 
 *2026-12-29 08:10:09*
 
@@ -124,3 +124,10 @@ efsmi
   flagos-base-enflame-tops4.1.6:2.3.0 base. Deps pin
   torch-gcu==2.13.0+4.1.20261110, pyefml==4.1.6, flagcx==0.14.1+tops4.1.6
   and FlagTree 0.7.1 with the Triton fallback.
+
+### 2.3.0rc1
+
+*2026-12-19 08:50:07*
+
+- Candidate image: FlagGems `5.5.0rc1.post20261219` and FlagTree
+  `0.8.0rc1.post20261219+enflame3.6`, installed from the candidate index.

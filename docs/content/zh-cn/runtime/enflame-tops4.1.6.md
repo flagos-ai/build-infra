@@ -100,14 +100,13 @@ efsmi
 
 ## 更新日志
 
-### 2.3.0rc1
-
-*2026-12-19 08:50:07*
-
-- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
-  `0.8.0rc1.post20261219+enflame3.6`，从候选索引安装。
-
 ### 2.3.0
+
+*2026-12-30 14:21:16*
+
+- 同版本重建 enflame-tops4.1.6 2.3.0 runtime，包含
+  `flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102`，以便
+  vllm-plugin-FL GCU attention 后端可以导入 `flash_attn.vllm_flash_attn`。
 
 *2026-12-29 08:10:09*
 
@@ -121,3 +120,10 @@ efsmi
 *2026-11-18 06:41:31*
 
 - 首次交付：Enflame tops4.1.6（L600）的 runtime，基于 flagos-base-enflame-tops4.1.6:2.3.0 base 构建。deps 固定 torch-gcu==2.13.0+4.1.20261110、pyefml==4.1.6、flagcx==0.14.1+tops4.1.6，以及 FlagTree 0.7.1 与 Triton 后备编译器。
+
+### 2.3.0rc1
+
+*2026-12-19 08:50:07*
+
+- 候选版本镜像：FlagGems `5.5.0rc1.post20261219`、FlagTree
+  `0.8.0rc1.post20261219+enflame3.6`，从候选索引安装。

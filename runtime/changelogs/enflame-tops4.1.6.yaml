@@ -41,7 +41,7 @@ tags:
         `flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102`，以便
         vllm-plugin-FL GCU attention 后端可以导入 `flash_attn.vllm_flash_attn`。
     upstream_prs: []
-    date: ''
+    date: '2026-12-30T14:21:16.394Z'
   - reason: |-
       - Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
     reason_zh: |-
