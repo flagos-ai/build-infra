@@ -202,7 +202,8 @@ jobs:
           echo "APT_URL=https://resource.flagos.net/repository/${repo}" >> "$GITHUB_ENV"
           for deb in packaging/flagcx/dist/*.deb; do
             echo ">>> ${repo}: $(basename "$deb")"
-            curl -f -u "${NEXUS_TOKEN}" \
+            curl -f --connect-timeout 30 --retry 5 --retry-delay 15 --retry-connrefused \
+              -u "${NEXUS_TOKEN}" \
               -H 'Content-Type: multipart/form-data' \
               --data-binary "@${deb}" \
               "https://resource.flagos.net/repository/${repo}/"

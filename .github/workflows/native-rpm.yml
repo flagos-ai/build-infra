@@ -716,7 +716,8 @@ jobs:
             for r in "${rpms[@]}"; do
               attempted=$((attempted + 1))
               echo ">>> ${suite}: $(basename "$r")"
-              if curl -f -u "${NEXUS_TOKEN}" --upload-file "$r" \
+              if curl -f --connect-timeout 30 --retry 5 --retry-delay 15 --retry-connrefused \
+                   -u "${NEXUS_TOKEN}" --upload-file "$r" \
                    "${repo}$(basename "$r")"; then
                 echo "  -> OK"
                 uploaded=$((uploaded + 1))
