@@ -32,6 +32,17 @@ tags:
 - tag: 2.3.0
   entries:
   - reason: |-
+      - Same-version rebuild of the enflame-tops4.1.6 2.3.0 runtime with
+        `flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102` included so the
+        vllm-plugin-FL GCU attention backend can import
+        `flash_attn.vllm_flash_attn`.
+    reason_zh: |-
+      - 同版本重建 enflame-tops4.1.6 2.3.0 runtime，包含
+        `flash-attn==2.7.2+torch.2.13.0.gcu.4.0.20261102`，以便
+        vllm-plugin-FL GCU attention 后端可以导入 `flash_attn.vllm_flash_attn`。
+    upstream_prs: []
+    date: ''
+  - reason: |-
       - Rebuilds the runtime image for the FlagOS 2.3.0 stack bump: FlagTree 0.8.0, FlagGems 5.5.0, FlagCX 0.15.0.
     reason_zh: |-
       - 随 FlagOS 2.3.0 栈升级重建运行时镜像：FlagTree 0.8.0、FlagGems 5.5.0、FlagCX 0.15.0。
