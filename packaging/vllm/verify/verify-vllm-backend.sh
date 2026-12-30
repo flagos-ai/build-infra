@@ -199,7 +199,7 @@ with open('${REPO_ROOT}/.github/build-config.yml') as f:
 ")
 RUNTIME_IMAGE="${REGISTRY_HOST}/${RUNTIME_PREFIX}/flagos-runtime-${VENDOR_BACKEND}:${STACK_VERSION}"
 VENDOR_PYPI="https://resource.flagos.net/repository/flagos-pypi-${VENDOR}/simple"
-ALIYUN_PYPI="https://mirrors.aliyun.com/pypi/simple"
+ALIYUN_PYPI="https://mirrors.cloud.tencent.com/pypi/simple"
 CONTAINER="vllm-verify-${VENDOR}-${BACKEND}"
 APP_CONTAINER="vllm-app-verify-${VENDOR}-${BACKEND}"
 # Which container the serve test (Step 6) runs against: the app image container
@@ -241,7 +241,15 @@ if [[ ${#PROXY_ENV_ARGS[@]} -gt 0 ]]; then
     # Substituting loopback sent that index through the tunnel, whose CONNECT
     # got answered 500.
     _np="${no_proxy:-${NO_PROXY:-}}"
-    if [[ -n "$_np" ]]; then PROXY_ENV_ARGS+=(-e "no_proxy=${_np}" -e "NO_PROXY=${_np}"); fi
+    if [[ -n "$_np" ]]; then
+        _np_sanitized=""
+        IFS=, read -ra _np_entries <<< "$_np"
+        for _np_entry in "${_np_entries[@]}"; do
+            [[ "$_np_entry" == ".tencent.com" ]] && continue
+            _np_sanitized+="${_np_sanitized:+,}${_np_entry}"
+        done
+        PROXY_ENV_ARGS+=(-e "no_proxy=${_np_sanitized}" -e "NO_PROXY=${_np_sanitized}")
+    fi
     PROXY_RELAY_DESC="relayed into install steps (no_proxy=${_np:-unset})"
 else
     PROXY_RELAY_DESC="none in the runner env"

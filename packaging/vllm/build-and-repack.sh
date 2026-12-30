@@ -166,11 +166,21 @@ fi
 # script relays the same set. no_proxy is passed as-is rather than extended:
 # only the runner knows which endpoints are internal.
 PROXY_ENV_ARGS=()
-for _proxy_var in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY; do
+for _proxy_var in http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; do
     if [[ -n "${!_proxy_var:-}" ]]; then
         PROXY_ENV_ARGS+=(-e "${_proxy_var}")
     fi
 done
+_np="${no_proxy:-${NO_PROXY:-}}"
+if [[ -n "$_np" ]]; then
+    _np_sanitized=""
+    IFS=, read -ra _np_entries <<< "$_np"
+    for _np_entry in "${_np_entries[@]}"; do
+        [[ "$_np_entry" == ".tencent.com" ]] && continue
+        _np_sanitized+="${_np_sanitized:+,}${_np_entry}"
+    done
+    PROXY_ENV_ARGS+=(-e "no_proxy=${_np_sanitized}" -e "NO_PROXY=${_np_sanitized}")
+fi
 
 CONTAINER="vllm-build-${VENDOR}-${BACKEND}"
 
@@ -288,7 +298,7 @@ docker run -d --name "$CONTAINER" \
 if [[ "$MODE" == "empty" ]]; then
     # Build deps the runtime image lacks.
     docker exec "$CONTAINER" bash -c "
-        pip install -i https://mirrors.aliyun.com/pypi/simple \
+        pip install -i https://mirrors.cloud.tencent.com/pypi/simple \
             'setuptools-scm>=8,<10' 'setuptools-rust>=1.9.0' wheel \
             > /dev/null 2>&1
     "
@@ -306,7 +316,7 @@ else
         mkdir -p ${WORK_DIR}/empty
         pip download --no-deps --dest ${WORK_DIR}/empty \
             'vllm==${VLLM_VERSION}' \
-            -i https://mirrors.aliyun.com/pypi/simple/
+            -i https://mirrors.cloud.tencent.com/pypi/simple/
     "
 fi
 
