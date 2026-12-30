@@ -163,9 +163,9 @@ backends:
     launch_docs: True
     image_tag: 2.3.0-0.4.0
   metax-maca3.8.1.3:
-    deps_app: True
-    launch_docs: True
-    image_tag: 2.3.0-0.4.0
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.4.0"
     note: RL E2E 复验 2026-09-27 双编译器通过（mock-data GRPO，无垫片，v0.3.0 含 #194；见 workbook §RL E2E）
   mthreads-musa5.2.0:
     deps_app: True
