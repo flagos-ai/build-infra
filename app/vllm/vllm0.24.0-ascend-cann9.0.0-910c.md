@@ -20,16 +20,16 @@
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.3.0`
+`vllm-plugin-fl==0.3.1`
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.1`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-ascend-cann9.0.0-910c:2.3.0-0.3.1
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.
@@ -125,6 +125,12 @@ docker run --rm -it \
 ```
 
 ## Changelog
+
+### 2.3.0-0.3.1
+
+*2026-12-30 10:47:50*
+
+- Bump the vllm-plugin-FL wheel from 0.3.0 to the 0.3.1 release for the vllm 0.24.0 app layer; rebuild and re-verify on the 2.3.0 runtime stack.
 
 ### 2.3.0-0.3.0
 
