@@ -25,13 +25,13 @@ title: "vllm0.32.0-tsingmicro-tsm5.6.3"
 - **Architecture:** x86_64
 - **Chip models:** Tsingmicro TX8110
 - **Host driver:** 5.6.3.1112
-- **Container toolkit** *(optional)*: tx-container-toolkit >= 2.5.0
+- **Container toolkit** <em>(optional)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="only for the toolkit launch below; the plain docker/podman command needs none" aria-label="only for the toolkit launch below; the plain docker/podman command needs none">&#9432;</button>: tx-container-toolkit >= 2.5.0
 
 ## Image contents
 
 ### Built on
 
-`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0`
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0</code> <a href="../../runtime/tsingmicro-tsm5.6.3/" title="View base image details" aria-label="View base image details"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
@@ -46,12 +46,9 @@ title: "vllm0.32.0-tsingmicro-tsm5.6.3"
 
 ## Environment
 
-- `TORCH_DEVICE_BACKEND_AUTOLOAD=0`
-- `PRECISION_MODE=2`
-- `FL_BACKEND=tsingmicro`
-- `GEMS_VENDOR=tsingmicro`
-- `VLLM_PLUGINS=fl`
 - `VLLM_USE_V2_MODEL_RUNNER=0`
+- `VLLM_WORKER_SHUTDOWN_TIMEOUT_SECONDS=30`
+- `VLLM_FL_USE_FLAGGEMS_ATTN=1`
 
 ## Launch
 
@@ -108,10 +105,8 @@ Start an interactive shell:
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG bash
@@ -121,10 +116,8 @@ Start the app with its default settings:
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG
@@ -134,10 +127,8 @@ Pass arguments to the launcher:
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
@@ -147,8 +138,6 @@ docker run --rm -it \
 
 ### 2.3.0-0.5.0
 
-*2026-12-30*
+*2026-12-30 00:00:00*
 
-- First vllm 0.32.0 app image on tsingmicro-tsm5.6.3: python 3.12, torch 2.13.0,
-  FlagTree `0.8.0+tsingmicro3.7`, FlagGems 5.5.0, FlagCX 0.15.0, flaggems-vllm 0.3.0
-  (FlagOS 2.3.0 stack). vllm-plugin-FL 0.5.0 formal release.
+- Bump the vllm-plugin-FL wheel to the 0.5.0 formal release for the vllm 0.32.0 app layer. App image rebuilds on the current 2.3.0 runtime stack.

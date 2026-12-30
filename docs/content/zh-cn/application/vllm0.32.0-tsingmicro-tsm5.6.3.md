@@ -25,19 +25,19 @@ title: "vllm0.32.0-tsingmicro-tsm5.6.3"
 - **架构:** x86_64
 - **芯片型号:** Tsingmicro TX8110
 - **宿主机驱动:** 5.6.3.1112
-- **容器工具包** *(可选)*: tx-container-toolkit >= 2.5.0
+- **容器工具包** <em>(可选)</em> <button type="button" class="toolkit-optional-info" data-bs-toggle="tooltip" data-bs-title="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装" aria-label="仅用于下方的工具包启动方式；直接使用 docker/podman 的命令无需安装">&#9432;</button>: tx-container-toolkit >= 2.5.0
 
 ## 镜像内容
 
 ### 基于
 
-`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0`
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0</code> <a href="../../runtime/tsingmicro-tsm5.6.3/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
 3.12
 
-### 应用包
+### 应用软件包
 
 `vllm==0.32.0+flagos`
 
@@ -46,26 +46,23 @@ title: "vllm0.32.0-tsingmicro-tsm5.6.3"
 
 ## 环境变量
 
-- `TORCH_DEVICE_BACKEND_AUTOLOAD=0`
-- `PRECISION_MODE=2`
-- `FL_BACKEND=tsingmicro`
-- `GEMS_VENDOR=tsingmicro`
-- `VLLM_PLUGINS=fl`
 - `VLLM_USE_V2_MODEL_RUNNER=0`
+- `VLLM_WORKER_SHUTDOWN_TIMEOUT_SECONDS=30`
+- `VLLM_FL_USE_FLAGGEMS_ATTN=1`
 
 ## 启动
 
 **已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0`
 
-镜像名较长，建议先赋值给变量：
+镜像名较长——先将其设为变量：
 
 ```bash
 IMG=harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0
 ```
 
-以下命令包含该后端在此镜像上推荐的额外 `docker run` 选项。
+下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
 
-下面两种方式二选一，根据宿主机容器运行环境选择：
+以下两种方式任选其一：
 
 ### 使用容器工具包
 
@@ -80,7 +77,7 @@ docker run --rm -it \
   $IMG bash
 ```
 
-以默认配置启动应用：
+以默认设置启动应用：
 
 ```bash
 docker run --rm -it \
@@ -91,7 +88,7 @@ docker run --rm -it \
   $IMG
 ```
 
-向启动器传递参数：
+向启动器传参：
 
 ```bash
 docker run --rm -it \
@@ -102,42 +99,36 @@ docker run --rm -it \
   $IMG vllm-serve --model <path> --port 9000
 ```
 
-### 不使用工具包 — 原生 docker / podman
+### 无需工具包——直接使用 docker / podman
 
 启动交互式 shell：
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG bash
 ```
 
-以默认配置启动应用：
+以默认设置启动应用：
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG
 ```
 
-向启动器传递参数：
+向启动器传参：
 
 ```bash
 docker run --rm -it \
-  --privileged \
   --device /dev/accel \
   --device /dev/accel_drv_mgr \
-  -v /usr/local/kuiper:/usr/local/kuiper \
   --init \
   --ipc=host \
   $IMG vllm-serve --model <path> --port 9000
@@ -147,8 +138,6 @@ docker run --rm -it \
 
 ### 2.3.0-0.5.0
 
-*2026-12-30*
+*2026-12-30 00:00:00*
 
-- tsingmicro-tsm5.6.3 上首个 vllm 0.32.0 app 镜像：python 3.12、torch 2.13.0、
-  FlagTree `0.8.0+tsingmicro3.7`、FlagGems 5.5.0、FlagCX 0.15.0、flaggems-vllm 0.3.0
-  （FlagOS 2.3.0 stack）。vllm-plugin-FL 升至 0.5.0 正式版。
+- vllm-plugin-FL 升级到 0.5.0 正式版（vllm 0.32.0 app 层），基于当前 2.3.0 runtime stack 重建 app 镜像。
