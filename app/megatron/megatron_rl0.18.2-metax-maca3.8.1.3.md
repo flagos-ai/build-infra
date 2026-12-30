@@ -9,7 +9,7 @@
 
 ### Built on
 
-`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.8.1.3:2.2.0`
+`harbor.baai.ac.cn/flagos-runtime/flagos-runtime-metax-maca3.8.1.3:2.3.0`
 
 ### Python
 
@@ -25,12 +25,12 @@
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/megatron_rl0.18.2-metax-maca3.8.1.3:2.2.0-0.3.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/megatron_rl0.18.2-metax-maca3.8.1.3:2.3.0-0.4.0`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/megatron_rl0.18.2-metax-maca3.8.1.3:2.2.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/megatron_rl0.18.2-metax-maca3.8.1.3:2.3.0-0.4.0
 ```
 
 The two approaches below are alternatives — pick the one that matches how your host runs containers:
