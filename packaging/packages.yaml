@@ -1075,12 +1075,12 @@ sources:
   - 0.2.0
 - name: transformer_engine
   short_name: TransformerEngine-FL
-  desc_zh: TransformerEngine-FL 分发层源代码；wheel 从 main 分支构建，以 wheel 的 +fl.<版本> 标签为准。
-  desc_en: Source for the TransformerEngine-FL dispatch layer; wheels are built from
-    the main branch, with the wheel +fl.<version> label marking the build.
-  url: https://github.com/flagos-ai/TransformerEngine-FL/archive/refs/heads/main.tar.gz
+  desc_zh: TransformerEngine-FL 分发层源代码；wheel 以 +fl.<版本> 标签为准。
+  desc_en: Source for the TransformerEngine-FL dispatch layer; wheel versions carry
+    the +fl.<version> label.
+  url: https://github.com/flagos-ai/TransformerEngine-FL/archive/refs/tags/v{version}.tar.gz
   versions:
-  - main
+  - 0.4.0
 - name: flash-attn
   short_name: FlashAttention
   desc_zh: FlashAttention 快速注意力算子库源代码，用于模型训练与推理。
