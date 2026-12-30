@@ -295,7 +295,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0-910c | ✅ | ✅ | ✅ | — |
 | CANN 9.2.1 | ✅ | ✅ | ✅ | — |
-| CANN 9.2.1-910c | ✅ | ⬜ | ⬜ | — |
+| CANN 9.2.1-910c | ✅ | ✅ | ✅ | — |
 | NEUWARE 4.7.2 | ✅ | ⬜ | ⬜ | wheel(v0.3.0) platform_register 无 MLU 登记，device_count=0 致 pp group 未初始化；CI+on-node 均失败。MLU 平台（#125/#188/#190）只进了 release/0.2，v0.3.0 / 0.3.0-rc2 / main 均无此文件， MLF 也无在途移植 PR；按 release/0.2 重建 0.18.2 wheel 后重启本线 |
 | NEUWARE 4.7.6 | ✅ | ⬜ | ⬜ | — |
 | TOPS 1.9.29 | ✅ | ⬜ | ⬜ | — |
