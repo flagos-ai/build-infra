@@ -23,21 +23,12 @@ wheels:
 - name: flag_gems
   short_name: FlagGems
   versions:
-  - version: 5.4.0
+  - version: 5.5.0
     pypi_index: flagos-pypi-hosted
     desc_zh: 面向全后端的 FlagGems 高性能算子库安装包。
     desc_en: FlagGems high-performance operator library wheel covering all backends.
     notes: 纯 Python 算子库，跨后端通用。
     notes_en: Pure-Python operator library, shared across backends.
-    python: py3
-    os: any
-    arch: any
-  - version: 5.5.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: 面向全后端的 FlagGems 高性能算子库安装包。
-    desc_en: FlagGems high-performance operator library wheel covering all backends.
-    notes: ''
-    notes_en: ''
     python: py3
     os: any
     arch: any
@@ -833,16 +824,6 @@ wheels:
 - name: flag_attn
   short_name: FlagAttention
   versions:
-  - version: 0.4.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagAttention 高性能注意力算子库安装包，用于模型训练与推理。
-    desc_en: FlagAttention high-performance attention-operator library wheel for model
-      training and inference.
-    notes: 纯 Python 安装包。
-    notes_en: Pure-Python package.
-    python: py3
-    os: any
-    arch: any
   - version: 0.5.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagAttention 高性能注意力算子库安装包，用于模型训练与推理。
@@ -866,53 +847,23 @@ wheels:
     python: py3
     os: any
     arch: any
-  - version: 0.3.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagSparse GPU 稀疏算子包安装包，用于稀疏计算与跨平台移植。
-    desc_en: FlagSparse GPU sparse-operations wheel for sparse computation and cross-platform
-      porting.
-    notes: 纯 Python 安装包。
-    notes_en: Pure-Python package.
-    python: py3
-    os: any
-    arch: any
 - name: flag_blas
   short_name: FlagBLAS
   versions:
-  - version: 0.1.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
-    desc_en: FlagBLAS high-performance numerical operator library wheel providing
-      BLAS-standard vector and matrix computation.
-    notes: 纯 Python 安装包。
-    notes_en: Pure-Python package.
-    python: py3
-    os: any
-    arch: any
-  - version: 0.3.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
-    desc_en: FlagBLAS high-performance numerical operator library wheel providing
-      BLAS-standard vector and matrix computation.
-    notes: 纯 Python 安装包。
-    notes_en: Pure-Python package.
-    python: py3
-    os: any
-    arch: any
   - version: 0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagBLAS 高性能数值算子库安装包，提供标准 BLAS 接口的向量与矩阵计算。
     desc_en: FlagBLAS high-performance numerical operator library wheel providing
       BLAS-standard vector and matrix computation.
-    notes: ''
-    notes_en: ''
+    notes: 纯 Python 安装包。
+    notes_en: Pure-Python package.
     python: py3
     os: any
     arch: any
 - name: flag_audio
   short_name: FlagAudio
   versions:
-  - version: 0.3.0
+  - version: 0.4.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagAudio 多后端音频计算库安装包，用于音频信号处理与语音 AI。
     desc_en: FlagAudio multi-backend audio-computing library wheel for audio signal
@@ -922,39 +873,9 @@ wheels:
     python: py3
     os: any
     arch: any
-  - version: 0.4.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagAudio 多后端音频计算库安装包，用于音频信号处理与语音 AI。
-    desc_en: FlagAudio multi-backend audio-computing library wheel for audio signal
-      processing and speech AI.
-    notes: ''
-    notes_en: ''
-    python: py3
-    os: any
-    arch: any
 - name: flagfft_codegen
   short_name: FlagFFT
   versions:
-  - version: 0.2.3
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
-    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
-      FFT kernels at runtime.
-    notes: ''
-    notes_en: ''
-    python: py3
-    os: any
-    arch: any
-  - version: 0.2.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
-    desc_en: FlagFFT JIT-compiled GPU FFT library wheel generating backend-targeted
-      FFT kernels at runtime.
-    notes: ''
-    notes_en: ''
-    python: py3
-    os: any
-    arch: any
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagFFT JIT 编译 GPU FFT 库安装包，运行时按后端生成 FFT 内核。
@@ -968,33 +889,13 @@ wheels:
 - name: flaggems_vllm
   short_name: FlagGems-vllm
   versions:
-  - version: 0.1.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
-    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
-      implementations of vLLM-scenario operators.
-    notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
-    notes_en: Pure-Python package, used together with vllm-plugin-fl.
-    python: py3
-    os: any
-    arch: any
-  - version: 0.2.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
-    desc_en: FlagGems-vllm high-performance operator library wheel with optimized
-      implementations of vLLM-scenario operators.
-    notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
-    notes_en: Pure-Python package, used together with vllm-plugin-fl.
-    python: py3
-    os: any
-    arch: any
   - version: 0.3.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-vllm 高性能算子库安装包，提供 vLLM 场景算子的优化实现。
     desc_en: FlagGems-vllm high-performance operator library wheel with optimized
       implementations of vLLM-scenario operators.
-    notes: ''
-    notes_en: ''
+    notes: 纯 Python 安装包，配合 vllm-plugin-fl 使用。
+    notes_en: Pure-Python package, used together with vllm-plugin-fl.
     python: py3
     os: any
     arch: any
@@ -1053,23 +954,13 @@ wheels:
 - name: flaggems_sglang
   short_name: FlagGems-sglang
   versions:
-  - version: 0.1.0
+  - version: 0.2.0
     pypi_index: flagos-pypi-hosted
     desc_zh: FlagGems-sglang 高性能算子库安装包，提供 SGLang 场景算子的优化实现。
     desc_en: FlagGems-sglang high-performance operator library wheel with optimized
       implementations of SGLang-scenario operators.
     notes: 纯 Python 安装包，配合 sglang-plugin-fl 使用。
     notes_en: Pure-Python package, used together with sglang-plugin-fl.
-    python: py3
-    os: any
-    arch: any
-  - version: 0.2.0
-    pypi_index: flagos-pypi-hosted
-    desc_zh: FlagGems-sglang 高性能算子库安装包，提供 SGLang 场景算子的优化实现。
-    desc_en: FlagGems-sglang high-performance operator library wheel with optimized
-      implementations of SGLang-scenario operators.
-    notes: ''
-    notes_en: ''
     python: py3
     os: any
     arch: any
