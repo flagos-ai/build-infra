@@ -944,6 +944,17 @@ debs:
     notes_en: For Ubuntu 24.04 system Python 3.12 environments.
     os: ubuntu24.04
     arch: amd64
+  - version: 0.8.0+triton3.6
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.8.0-1+ubuntu24.04
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 DEB 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler DEB package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 Ubuntu 24.04 系统 Python 3.12 环境。
+    notes_en: For Ubuntu 24.04 system Python 3.12 environments.
+    os: ubuntu24.04
+    arch: amd64
 - name: flag_gems
   short_name: FlagGems
   versions:
@@ -967,6 +978,16 @@ debs:
     notes_en: Pure-Python DEB package; pair with backend-matched FlagTree and PyTorch.
     os: ubuntu22.04
     arch: all
+  - version: 5.5.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.5.0-1
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 DEB 安装包。
+    desc_en: FlagGems high-performance operator library DEB package covering all backends.
+    notes: 纯 Python 系统包，需配合对应后端的 FlagTree 与 PyTorch 使用。
+    notes_en: Pure-Python DEB package; pair with backend-matched FlagTree and PyTorch.
+    os: ubuntu24.04
+    arch: all
 - name: flag_attn
   short_name: FlagAttention
   versions:
@@ -980,6 +1001,103 @@ debs:
     notes_en: Pure-Python DEB package.
     os: ubuntu24.04
     arch: all
+  - version: 0.5.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-attention
+    pkg_version: 0.5.0-1
+    desc_zh: FlagAttention 高性能注意力算子库 DEB 安装包。
+    desc_en: FlagAttention high-performance attention-operator library DEB package.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python DEB package; PyTorch is not included.
+    os: ubuntu24.04
+    arch: all
+- name: flag_audio
+  short_name: FlagAudio
+  versions:
+  - version: 0.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-audio
+    pkg_version: 0.4.0-1
+    desc_zh: FlagAudio 多后端音频计算库 DEB 安装包，用于音频信号处理与语音 AI。
+    desc_en: FlagAudio multi-backend audio-computing library DEB package for audio
+      signal processing and speech AI.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python DEB package; PyTorch is not included.
+    os: ubuntu24.04
+    arch: all
+- name: flag_blas
+  short_name: FlagBLAS
+  versions:
+  - version: 0.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flag-blas
+    pkg_version: 0.4.0-1
+    desc_zh: FlagBLAS 高性能数值算子库 DEB 安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library DEB package providing
+      BLAS-standard vector and matrix computation.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python DEB package; PyTorch is not included.
+    os: ubuntu24.04
+    arch: all
+- name: flagsparse
+  short_name: FlagSparse
+  versions:
+  - version: 0.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flagsparse
+    pkg_version: 0.4.0-1
+    desc_zh: FlagSparse GPU 稀疏算子包 DEB 安装包，用于稀疏计算与跨平台移植。
+    desc_en: FlagSparse GPU sparse-operations DEB package for sparse computation and
+      cross-platform porting.
+    notes: 纯 Python 系统包。
+    notes_en: Pure-Python DEB package.
+    os: ubuntu24.04
+    arch: all
+- name: flaggems_sglang
+  short_name: FlagGems-sglang
+  versions:
+  - version: 0.2.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flaggems-sglang
+    pkg_version: 0.2.0-1
+    desc_zh: FlagGems-sglang 高性能算子库 DEB 安装包，提供 SGLang 场景算子的优化实现。
+    desc_en: FlagGems-sglang high-performance operator library DEB package with optimized
+      implementations of SGLang-scenario operators.
+    notes: 纯 Python 系统包，配合 sglang-plugin-fl 使用，PyTorch 需自备。
+    notes_en: Pure-Python DEB package for use with sglang-plugin-fl; PyTorch is not
+      included.
+    os: ubuntu24.04
+    arch: all
+- name: flagtensor
+  short_name: flagtensor
+  versions:
+  - version: 0.4.0
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: python3-flagtensor-nvidia
+    pkg_version: 0.4.0-1+ubuntu24.04
+    desc_zh: 面向通用 GPU 的 FlagTensor 张量计算库 DEB 安装包，提供多后端统一的张量运算接口。
+    desc_en: FlagTensor tensor-computing library DEB package for generic GPUs, providing
+      unified multi-backend tensor operations.
+    notes: 通过软件源安装时会自动安装依赖 libtriton-jit-nvidia。基于 PyTorch 2.10.0 构建，PyTorch 与驱动需自备。
+    notes_en: Installing from the repository also installs libtriton-jit-nvidia. Built
+      against PyTorch 2.10.0; PyTorch and the driver are not included.
+    os: ubuntu24.04
+    arch: amd64
+- name: flagcx
+  short_name: FlagCX
+  versions:
+  - version: 0.15.0+cuda13.3
+    apt_repo: flagos-apt-ubuntu24.04
+    binary_pkg: libflagcx-nvidia-cuda13.3
+    pkg_version: 0.15.0-1
+    desc_zh: 面向通用 GPU CUDA 13.3 平台的 FlagCX 集合通信共享库 DEB 安装包。
+    desc_en: FlagCX collective-communication shared library DEB package for Generic
+      GPU CUDA 13.3.
+    notes: CUDA 运行库、NCCL 与驱动需自备。开发头文件可额外安装伴生包 libflagcx-nvidia-cuda13.3-dev。
+    notes_en: The CUDA runtime, NCCL and driver are not included. Install companion
+      package libflagcx-nvidia-cuda13.3-dev for C/C++ headers.
+    os: ubuntu24.04
+    arch: amd64
 rpms:
 - name: flagtree
   short_name: FlagTree
@@ -1006,6 +1124,28 @@ rpms:
     notes_en: For Fedora 43 system Python 3.14 environments.
     os: fedora43
     arch: x86_64
+  - version: 0.8.0+triton3.6
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.8.0-1.fc43
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 Fedora 43 系统 Python 3.14 环境。
+    notes_en: For Fedora 43 system Python 3.14 environments.
+    os: fedora43
+    arch: x86_64
+  - version: 0.8.0+triton3.6
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flagtree-nvidia
+    pkg_version: 0.8.0-1.oe2403
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器 RPM 安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler RPM package for generic GPUs, built against Triton
+      3.6.
+    notes: 适用于 openEuler 24.03 LTS 系统 Python 3.11 环境。
+    notes_en: For openEuler 24.03 LTS system Python 3.11 environments.
+    os: openeuler24.03
+    arch: x86_64
 - name: flag_gems
   short_name: FlagGems
   versions:
@@ -1018,6 +1158,26 @@ rpms:
     notes: 架构无关 RPM 包（noarch）。
     notes_en: Architecture-independent RPM package (noarch).
     os: fedora43
+    arch: noarch
+  - version: 5.5.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.5.0-1.fc43
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 RPM 安装包。
+    desc_en: FlagGems high-performance operator library RPM package covering all backends.
+    notes: 纯 Python 系统包，需配合对应后端的 FlagTree 与 PyTorch 使用。
+    notes_en: Pure-Python RPM package; pair with backend-matched FlagTree and PyTorch.
+    os: fedora43
+    arch: noarch
+  - version: 5.5.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flag-gems
+    pkg_version: 5.5.0-1.oe2403
+    desc_zh: 面向全后端的 FlagGems 高性能算子库 RPM 安装包。
+    desc_en: FlagGems high-performance operator library RPM package covering all backends.
+    notes: 纯 Python 系统包，需配合对应后端的 FlagTree 与 PyTorch 使用。
+    notes_en: Pure-Python RPM package; pair with backend-matched FlagTree and PyTorch.
+    os: openeuler24.03
     arch: noarch
 - name: flagcx
   short_name: FlagCX
@@ -1044,6 +1204,30 @@ rpms:
     notes_en: Install companion package libflagcx-ascend-devel for C/C++ headers.
     os: openeuler24.03
     arch: aarch64
+  - version: 0.15.0+cuda13.2
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: libflagcx-nvidia
+    pkg_version: 0.15.0-1.fc43
+    desc_zh: 面向通用 GPU CUDA 13.2 平台的 FlagCX 集合通信共享库 RPM 安装包。
+    desc_en: FlagCX collective-communication shared library RPM package for Generic
+      GPU CUDA 13.2.
+    notes: 安装前需先添加 NVIDIA 官方 Fedora 43 CUDA 软件源，NCCL 需自备。开发头文件可额外安装伴生包 libflagcx-nvidia-devel。
+    notes_en: Add NVIDIA's CUDA repository for Fedora 43 before installing; NCCL is
+      not included. Install companion package libflagcx-nvidia-devel for C/C++ headers.
+    os: fedora43
+    arch: x86_64
+  - version: 0.15.0+cuda12.9
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: libflagcx-nvidia
+    pkg_version: 0.15.0-1.oe2403
+    desc_zh: 面向通用 GPU CUDA 12.9 平台的 FlagCX 集合通信共享库 RPM 安装包。
+    desc_en: FlagCX collective-communication shared library RPM package for Generic
+      GPU CUDA 12.9.
+    notes: CUDA 运行库、NCCL 与驱动需自备。开发头文件可额外安装伴生包 libflagcx-nvidia-devel。
+    notes_en: The CUDA runtime, NCCL and driver are not included. Install companion
+      package libflagcx-nvidia-devel for C/C++ headers.
+    os: openeuler24.03
+    arch: x86_64
 - name: flag_attn
   short_name: FlagAttention
   versions:
@@ -1057,3 +1241,152 @@ rpms:
     notes_en: Architecture-independent RPM package (noarch).
     os: openeuler24.03
     arch: noarch
+  - version: 0.5.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flag-attention
+    pkg_version: 0.5.0-1.fc43
+    desc_zh: FlagAttention 高性能注意力算子库 RPM 安装包。
+    desc_en: FlagAttention high-performance attention-operator library RPM package.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: fedora43
+    arch: noarch
+  - version: 0.5.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flag-attention
+    pkg_version: 0.5.0-1.oe2403
+    desc_zh: FlagAttention 高性能注意力算子库 RPM 安装包。
+    desc_en: FlagAttention high-performance attention-operator library RPM package.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: openeuler24.03
+    arch: noarch
+- name: flag_audio
+  short_name: FlagAudio
+  versions:
+  - version: 0.4.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flag-audio
+    pkg_version: 0.4.0-1.fc43
+    desc_zh: FlagAudio 多后端音频计算库 RPM 安装包，用于音频信号处理与语音 AI。
+    desc_en: FlagAudio multi-backend audio-computing library RPM package for audio
+      signal processing and speech AI.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: fedora43
+    arch: noarch
+  - version: 0.4.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flag-audio
+    pkg_version: 0.4.0-1.oe2403
+    desc_zh: FlagAudio 多后端音频计算库 RPM 安装包，用于音频信号处理与语音 AI。
+    desc_en: FlagAudio multi-backend audio-computing library RPM package for audio
+      signal processing and speech AI.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: openeuler24.03
+    arch: noarch
+- name: flag_blas
+  short_name: FlagBLAS
+  versions:
+  - version: 0.4.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flag-blas
+    pkg_version: 0.4.0-1.fc43
+    desc_zh: FlagBLAS 高性能数值算子库 RPM 安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library RPM package providing
+      BLAS-standard vector and matrix computation.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: fedora43
+    arch: noarch
+  - version: 0.4.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flag-blas
+    pkg_version: 0.4.0-1.oe2403
+    desc_zh: FlagBLAS 高性能数值算子库 RPM 安装包，提供标准 BLAS 接口的向量与矩阵计算。
+    desc_en: FlagBLAS high-performance numerical operator library RPM package providing
+      BLAS-standard vector and matrix computation.
+    notes: 纯 Python 系统包，PyTorch 需自备。
+    notes_en: Pure-Python RPM package; PyTorch is not included.
+    os: openeuler24.03
+    arch: noarch
+- name: flagsparse
+  short_name: FlagSparse
+  versions:
+  - version: 0.4.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flagsparse
+    pkg_version: 0.4.0-1.fc43
+    desc_zh: FlagSparse GPU 稀疏算子包 RPM 安装包，用于稀疏计算与跨平台移植。
+    desc_en: FlagSparse GPU sparse-operations RPM package for sparse computation and
+      cross-platform porting.
+    notes: 纯 Python 系统包。
+    notes_en: Pure-Python RPM package.
+    os: fedora43
+    arch: noarch
+  - version: 0.4.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flagsparse
+    pkg_version: 0.4.0-1.oe2403
+    desc_zh: FlagSparse GPU 稀疏算子包 RPM 安装包，用于稀疏计算与跨平台移植。
+    desc_en: FlagSparse GPU sparse-operations RPM package for sparse computation and
+      cross-platform porting.
+    notes: 纯 Python 系统包。
+    notes_en: Pure-Python RPM package.
+    os: openeuler24.03
+    arch: noarch
+- name: flaggems_sglang
+  short_name: FlagGems-sglang
+  versions:
+  - version: 0.2.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flaggems-sglang
+    pkg_version: 0.2.0-1.fc43
+    desc_zh: FlagGems-sglang 高性能算子库 RPM 安装包，提供 SGLang 场景算子的优化实现。
+    desc_en: FlagGems-sglang high-performance operator library RPM package with optimized
+      implementations of SGLang-scenario operators.
+    notes: 纯 Python 系统包，配合 sglang-plugin-fl 使用，PyTorch 需自备。
+    notes_en: Pure-Python RPM package for use with sglang-plugin-fl; PyTorch is not
+      included.
+    os: fedora43
+    arch: noarch
+  - version: 0.2.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flaggems-sglang
+    pkg_version: 0.2.0-1.oe2403
+    desc_zh: FlagGems-sglang 高性能算子库 RPM 安装包，提供 SGLang 场景算子的优化实现。
+    desc_en: FlagGems-sglang high-performance operator library RPM package with optimized
+      implementations of SGLang-scenario operators.
+    notes: 纯 Python 系统包，配合 sglang-plugin-fl 使用，PyTorch 需自备。
+    notes_en: Pure-Python RPM package for use with sglang-plugin-fl; PyTorch is not
+      included.
+    os: openeuler24.03
+    arch: noarch
+- name: flagtensor
+  short_name: flagtensor
+  versions:
+  - version: 0.4.0
+    yum_repo: flagos-yum-fedora43
+    binary_pkg: python3-flagtensor-nvidia
+    pkg_version: 0.4.0-1.fc43
+    desc_zh: 面向通用 GPU 的 FlagTensor 张量计算库 RPM 安装包，提供多后端统一的张量运算接口。
+    desc_en: FlagTensor tensor-computing library RPM package for generic GPUs, providing
+      unified multi-backend tensor operations.
+    notes: 通过软件源安装时会自动安装依赖 libtriton-jit-nvidia。基于 PyTorch 2.9.0 构建，PyTorch 与驱动需自备。
+    notes_en: Installing from the repository also installs libtriton-jit-nvidia. Built
+      against PyTorch 2.9.0; PyTorch and the driver are not included.
+    os: fedora43
+    arch: x86_64
+  - version: 0.4.0
+    yum_repo: flagos-yum-openeuler24.03
+    binary_pkg: python3-flagtensor-nvidia
+    pkg_version: 0.4.0-1.oe2403
+    desc_zh: 面向通用 GPU 的 FlagTensor 张量计算库 RPM 安装包，提供多后端统一的张量运算接口。
+    desc_en: FlagTensor tensor-computing library RPM package for generic GPUs, providing
+      unified multi-backend tensor operations.
+    notes: 通过软件源安装时会自动安装依赖 libtriton-jit-nvidia。基于 PyTorch 2.8.0 构建，PyTorch 与驱动需自备。
+    notes_en: Installing from the repository also installs libtriton-jit-nvidia. Built
+      against PyTorch 2.8.0; PyTorch and the driver are not included.
+    os: openeuler24.03
+    arch: x86_64
