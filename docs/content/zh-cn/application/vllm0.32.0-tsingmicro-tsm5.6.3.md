@@ -31,7 +31,7 @@ title: "vllm0.32.0-tsingmicro-tsm5.6.3"
 
 ### 基于
 
-<div class="ms-3"><code class="plain">harbor.baai.ac.cn/plugin/tsingmicro001-gems5.5.0-treenone-triton3.7.0-cx0.1.0-plugin0.5.0-vllm0.32.0-cp312-pt211-x64-v260610164501.01:202609171640</code> <a href="../../runtime/tsingmicro-tsm5.6.3/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
+<div class="ms-3"><code class="plain">harbor.baai.ac.cn/flagos-runtime/flagos-runtime-tsingmicro-tsm5.6.3:2.3.0</code> <a href="../../runtime/tsingmicro-tsm5.6.3/" title="查看基础镜像详情" aria-label="查看基础镜像详情"><i class="material-icons align-middle size-20">open_in_new</i></a></div>
 
 ### Python
 
