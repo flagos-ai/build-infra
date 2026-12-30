@@ -46,15 +46,22 @@ description: "在进迭时空 K3 上使用 Docker 和 SPERT 0.7.2，通过 ggml-
 
 **镜像清单摘要：** `sha256:b94fcb9b8a08bd4caa3a0e642f4812f88a41d8e285b83c1421fc769d0f8eeed2`
 
-一次只运行一个 SPERT 任务。请在同一 Bash 会话中执行以下 Docker 命令，并根据宿主机实际情况调整模型和运行库路径。
+在 Bash 中设置镜像地址。
 
 ```bash
-IMG='harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0'
+IMG=harbor.baai.ac.cn/flagos-app/llama.cpp1.2.0-spacemit-spert0.7.2-k3:2.3.0-0.1.0
+```
+
+### 无需工具包——直接使用 docker / podman
+
+以下步骤仅在 Docker 上验证过。请在同一 Bash 会话中设置 `IMG` 和 `MODEL`，并根据宿主机实际情况调整模型和运行库路径。一次只运行一个 SPERT 任务。
+
+```bash
 MODEL="$HOME/models/Qwen3-4B-Q4_0.gguf"
 docker pull --platform linux/riscv64 "$IMG"
 ```
 
-### 配置 K3 设备和挂载选项
+#### 配置 K3 设备和挂载选项
 
 SPERT 需要将工作线程调度到 K3 的 AI 核心。在测试主机上，使用 Docker 默认 AppArmor 配置时可以发现设备，但推理预热时会触发 SIGILL。测试通过时使用了 `apparmor=unconfined`，该设置会关闭此容器的 AppArmor 防护。仅在专用主机上经管理员批准后使用。自定义配置尚未验证。
 
@@ -73,7 +80,7 @@ fi
 args=(-m /models/model.gguf -dev FlagOS:SpacemiT:0 -ngl 99 -t 8 -c 2048 -lv 4)
 ```
 
-### 检查设备发现
+#### 检查设备发现
 
 默认命令列出可用设备。请确认列表中包含 `FlagOS:SpacemiT:0`。
 
@@ -81,7 +88,7 @@ args=(-m /models/model.gguf -dev FlagOS:SpacemiT:0 -ngl 99 -t 8 -c 2048 -lv 4)
 docker run "${opts[@]}" "$IMG"
 ```
 
-### 生成文本
+#### 生成文本
 
 ```bash
 docker run "${opts[@]}" "$IMG" /bin/llama-completion "${args[@]}" \
@@ -90,7 +97,7 @@ docker run "${opts[@]}" "$IMG" /bin/llama-completion "${args[@]}" \
 
 使用 Qwen3-4B Q4_0 时，请确认日志显示已将 37/37 层卸载到设备，且命令成功生成文本。若预热失败，请先排查问题，再启动服务。
 
-### 启动单槽位 HTTP 服务
+#### 启动单槽位 HTTP 服务
 
 ```bash
 docker run "${opts[@]}" -p 127.0.0.1:18080:8080 "$IMG" \
