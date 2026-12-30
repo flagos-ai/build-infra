@@ -36,6 +36,14 @@
 
 image: vllm0.24.0-hygon-dtk26.04
 tags:
+- tag: 2.3.0-0.3.1
+  entries:
+  - date: ''
+    reason: |-
+      - Bump the vllm-plugin-FL wheel from 0.3.0 to the 0.3.1 release for the vllm 0.24.0 app layer; rebuild and re-verify on the 2.3.0 runtime stack.
+    reason_zh: |-
+      - vllm 0.24.0 app 层的 vllm-plugin-FL wheel 从 0.3.0 升级到 0.3.1，基于 2.3.0 runtime stack 重建并重新验证。
+    upstream_prs: []
 - tag: 2.3.0-0.3.0
   entries:
   - date: '2026-11-25T06:07:21.656Z'
