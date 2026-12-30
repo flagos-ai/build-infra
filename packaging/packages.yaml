@@ -788,7 +788,7 @@ wheels:
     os: linux
     arch: linux_x86_64
 - name: transformer_engine
-  short_name: transformer_engine
+  short_name: TE-FL
   versions:
   - version: 2.17.0+fl.0.3.0
     pypi_index: flagos-pypi-hosted
@@ -827,7 +827,7 @@ wheels:
     os: any
     arch: any
 - name: transformer_engine_torch
-  short_name: TransformerEngine-torch
+  short_name: TE-FL-torch
   versions:
   - version: 2.12.0
     pypi_index: flagos-pypi-nvidia

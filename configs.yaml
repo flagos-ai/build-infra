@@ -235,6 +235,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - ROCm 7.2.4 (x86_64)
 
@@ -325,6 +326,7 @@ vendors:
           - flaggems_vllm==0.3.0.dev20261219
           - ml-dtypes==0.5.4
           - numpy==1.26.4
+        vllm0.24.0: []
       sdk:
         - CUDA 13.0.3 (x86_64)
 
@@ -605,6 +607,7 @@ vendors:
         megatron_rl0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - cnmon 6.5.52           # cnmon-6.5.52-x86_64.zip
         - cntoolkit 4.7.6        # cntoolkit_4.7.6-1.ubuntu24.04_amd64.deb
@@ -658,6 +661,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - Enflame driver 1.9.29   # enflame-x86_64-gcc-1.9.29-20260709155614.run
         - TOPS Runtime 1.9.29     # topsruntime_1.9.29-1_amd64.deb
@@ -714,6 +718,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - Enflame driver 4.1.6    # enflame-x86_64-gcc-4.1.6-20261105184847.run
         - TOPS Runtime 4.1.6      # topsruntime_4.1.6-1_amd64.deb
@@ -856,6 +861,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - Hygon DTK 26.10      # DTK-26.10-Ubuntu24.04-x86_64.tar.gz
         - Hygon DTK LLVM       # dtk_llvm-1.0.0+dtk2604.2609221416.g5f9d5e-x86_64.run (clang-18)
@@ -947,6 +953,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - Corex Runtime 5.0.1      # corex-installer-linux64-5.0.1_x86_64_10.2.run
         - CUDA Header files 260604 # cuda-header-260604.zip
@@ -1067,6 +1074,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - MetaX Driver 3.100.1    # metax-driver-3.100.1-deb-x86_64.run
         - MACA SDK 3.10.1.11      # maca-sdk-3.10.1.11-deb-x86_64.tar.xz
@@ -1204,6 +1212,7 @@ vendors:
         megatron_training0.18.2: []
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
+        vllm0.24.0: []
       sdk:
         - MUSA Toolkits 5.3.0     # musa_toolkits_5.3.0.tar.gz
         - MCCL 2.5.0              # mccl.2.5.0.PH1.tar.gz
@@ -1303,6 +1312,7 @@ vendors:
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - flash_attn_3==2.8.2+v0.1.0.ppu2.1.1
+        vllm0.24.0: []
       sdk:
         - PPU SDK 2.1.0 (x86_64)
 
@@ -1336,6 +1346,7 @@ vendors:
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - flash_attn_3==3.0.0+v0.2.0.ppu2.2.1
+        vllm0.24.0: []
       sdk:
         - PPU SDK 2.2.1 (x86_64)
 
