@@ -921,29 +921,28 @@ sources:
     backend has its own source.
   url: https://github.com/flagos-ai/FlagTree/archive/refs/tags/{version}.tar.gz
   versions:
-  - 0.7.0+triton3.6
-  - 0.7.0+triton3.5
-  - 0.6.0+ascend3.2
-  - 0.7.0+ascend3.5
-  - 0.7.1a1+ascend3.5
-  - 0.7.0+enflame3.6
-  - 0.7.0+hcu3.6
-  - 0.7.1a1+hcu3.6
-  - 0.6.1+iluvatar3.6
-  - 0.7.0+iluvatar3.6
-  - 0.7.0+metax3.6
-  - 0.7.0+mthreads3.6
-  - 0.7.0+ppu3.6
-  - 0.7.0+sunrise3.6
-  - 0.7.0+tsingmicro3.6
-  - 0.7.0+xpu3.6
+  - 0.8.0
+  - 0.8.0+amd3.6
+  - 0.8.0+ascend3.5
+  - 0.8.0+enflame3.6
+  - 0.8.0+evas3.6
+  - 0.8.0+hcu3.6
+  - 0.8.0+iluvatar3.6
+  - 0.8.0+metax3.6
+  - 0.8.0+mthreads3.6
+  - 0.8.0+ppu3.6
+  - 0.8.0+sunrise3.6
+  - 0.8.0+tileir3.6
+  - 0.8.0+tsingmicro3.6
+  - 0.8.0+tsingmicro3.7
+  - 0.8.0+xpu3.6
 - name: flag_gems
   short_name: FlagGems
   desc_zh: FlagGems 高性能算子库源代码，纯 Python、跨后端通用。
   desc_en: Source for the FlagGems operator library; pure Python, shared across backends.
   url: https://github.com/flagos-ai/FlagGems/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 5.4.0
+  - 5.5.0
 - name: flagcx
   short_name: FlagCX
   desc_zh: FlagCX 集合通信库源代码。
@@ -963,6 +962,7 @@ sources:
   versions:
   - 0.2.2
   - 0.3.0
+  - 0.3.1
   - 0.5.0
 - name: megatron-core
   short_name: Megatron-LM-FL
@@ -970,7 +970,6 @@ sources:
   desc_en: Source for the megatron-core training framework.
   url: https://github.com/flagos-ai/Megatron-LM-FL/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.2.3
   - 0.3.0
   - 0.4.0
   notes: 取自 FlagOS 维护的 Megatron-LM fork；这里的版本号是 fork 分支号，与 wheel 版本号不同。
@@ -993,14 +992,14 @@ sources:
     inference.
   url: https://github.com/flagos-ai/FlagAttention/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.4.0
+  - 0.5.0
 - name: flagsparse
   short_name: FlagSparse
   desc_zh: FlagSparse GPU 稀疏算子库源代码，用于稀疏计算与跨平台移植。
   desc_en: Source for the FlagSparse GPU sparse-operator library.
   url: https://github.com/flagos-ai/FlagSparse/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.3.0
+  - 0.4.0
 - name: flag_blas
   short_name: FlagBLAS
   desc_zh: FlagBLAS 高性能数值算子库源代码，提供标准 BLAS 接口的向量与矩阵计算。
@@ -1008,14 +1007,14 @@ sources:
     routines behind the standard BLAS interface.
   url: https://github.com/flagos-ai/FlagBLAS/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.3.0
+  - 0.4.0
 - name: flag_audio
   short_name: FlagAudio
   desc_zh: FlagAudio 多后端音频计算库源代码，用于音频信号处理与语音 AI。
   desc_en: Source for the FlagAudio multi-backend audio library.
   url: https://github.com/flagos-ai/FlagAudio/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.3.0
+  - 0.4.0
 - name: flagfft_codegen
   short_name: FlagFFT
   desc_zh: FlagFFT JIT 编译 GPU FFT 库源代码，运行时按后端生成 FFT 内核。
@@ -1023,14 +1022,49 @@ sources:
     per backend at runtime.
   url: https://github.com/flagos-ai/FlagFFT/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.2.0
+  - 0.3.0
 - name: flaggems_vllm
   short_name: FlagGems-vllm
   desc_zh: FlagGems-vllm 高性能算子库源代码，提供 vLLM 场景算子的优化实现。
   desc_en: Source for FlagGems-vllm, optimized operators for vLLM workloads.
   url: https://github.com/flagos-ai/FlagGems-vllm/archive/refs/tags/v{version}.tar.gz
   versions:
+  - 0.3.0
+- name: flaggems_sglang
+  short_name: FlagGems-sglang
+  desc_zh: FlagGems-sglang 算子库源代码，提供 SGLang 场景算子的优化实现。
+  desc_en: Source for FlagGems-sglang, optimized operators for SGLang workloads.
+  url: https://github.com/flagos-ai/FlagGems-sglang/archive/refs/tags/v{version}.tar.gz
+  versions:
   - 0.2.0
+- name: flag_train
+  short_name: flag_train
+  desc_zh: flag_train 分布式训练算子库源代码。
+  desc_en: Source for the flag_train distributed-training operator library.
+  url: https://github.com/flagos-ai/FlagTrain/archive/refs/tags/v{version}.tar.gz
+  versions:
+  - 0.1.0
+- name: flagcv
+  short_name: flagcv
+  desc_zh: flagcv 视觉算子库源代码。
+  desc_en: Source for the flagcv vision-operator library.
+  url: https://github.com/flagos-ai/FlagCV/archive/refs/tags/v{version}.tar.gz
+  versions:
+  - 0.2.0
+- name: flagrand
+  short_name: flagrand
+  desc_zh: flagrand 随机数算子库源代码。
+  desc_en: Source for the flagrand random-number operator library.
+  url: https://github.com/flagos-ai/FlagRAND/archive/refs/tags/v{version}.tar.gz
+  versions:
+  - 0.1.0
+- name: flagtensor
+  short_name: flagtensor
+  desc_zh: flagtensor 张量算子库源代码。
+  desc_en: Source for the flagtensor tensor-operator library.
+  url: https://github.com/flagos-ai/FlagTensor/archive/refs/tags/v{version}.tar.gz
+  versions:
+  - 0.4.0
 - name: flagos_compressor
   short_name: FlagOS-Compressor
   desc_zh: FlagOS-Compressor 检查点转换与量化压缩工具源代码。
@@ -1039,6 +1073,14 @@ sources:
   url: https://github.com/flagos-ai/FlagOS-Compressor/archive/refs/tags/v{version}.tar.gz
   versions:
   - 0.1.0
+- name: transformer_engine
+  short_name: TransformerEngine-FL
+  desc_zh: TransformerEngine-FL 分发层源代码；wheel 从 main 分支构建，以 wheel 的 +fl.<版本> 标签为准。
+  desc_en: Source for the TransformerEngine-FL dispatch layer; wheels are built from
+    the main branch, with the wheel +fl.<version> label marking the build.
+  url: https://github.com/flagos-ai/TransformerEngine-FL/archive/refs/heads/main.tar.gz
+  versions:
+  - main
 - name: flash-attn
   short_name: FlashAttention
   desc_zh: FlashAttention 快速注意力算子库源代码，用于模型训练与推理。
