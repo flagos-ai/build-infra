@@ -2,12 +2,130 @@ wheels:
 - name: flagtree
   short_name: FlagTree
   versions:
-  - version: 0.8.0+tsingmicro3.6
-    pypi_index: flagos-pypi-tsingmicro
-    desc_zh: 面向清微智能（TsingMicro）的 FlagTree 编译器安装包，基于 Triton 3.6。
-    desc_en: FlagTree compiler wheel for TsingMicro, built against Triton 3.6.
-    notes: 适用于 TSM260610 环境（python 3.10）。
-    notes_en: For TSM260610 environments (python 3.10).
+  - version: 0.8.0
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向通用 GPU 的 FlagTree 编译器安装包，基于 Triton 3.6，一个安装包覆盖全部后端版本。
+    desc_en: FlagTree compiler wheel for generic GPUs, built against Triton 3.6, with
+      one wheel covering all backends.
+    notes: 适用于多种通用 GPU 型号。
+    notes_en: For a range of generic GPU models.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+amd3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向 AMD 的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for AMD, built against Triton 3.6.
+    notes: 适用于 ROCm 3.6 兼容环境。
+    notes_en: For ROCm 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+ascend3.5
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向昇腾（Ascend）的 FlagTree 编译器安装包，基于 Triton 3.5。
+    desc_en: FlagTree compiler wheel for Ascend, built against Triton 3.5.
+    notes: 适用于 CANN 9.0.0 环境。
+    notes_en: For CANN 9.0.0 environments.
+    python: cp311
+    os: linux
+    arch: linux_aarch64
+  - version: 0.8.0+ascend3.5
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向昇腾（Ascend）的 FlagTree 编译器安装包，基于 Triton 3.5。
+    desc_en: FlagTree compiler wheel for Ascend, built against Triton 3.5.
+    notes: 适用于 CANN 9.0.0 环境（python 3.12）。
+    notes_en: For CANN 9.0.0 environments (python 3.12).
+    python: cp312
+    os: linux
+    arch: linux_aarch64
+  - version: 0.8.0+enflame3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向燧原（Enflame）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for Enflame, built against Triton 3.6.
+    notes: 适用于 TOPS 3.6 兼容环境。
+    notes_en: For TOPS 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+hcu3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向海光（Hygon）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for Hygon, built against Triton 3.6.
+    notes: 适用于 DTK 3.6 兼容环境。
+    notes_en: For DTK 3.6-compatible environments.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+iluvatar3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向天数智芯（Iluvatar）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for Iluvatar, built against Triton 3.6.
+    notes: 适用于 CoreX 3.6 兼容环境。
+    notes_en: For CoreX 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+metax3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向沐曦（MetaX）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for MetaX, built against Triton 3.6.
+    notes: 适用于 MACA 3.6 兼容环境。
+    notes_en: For MACA 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+mthreads3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向摩尔线程（Moore Threads）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for MThreads, built against Triton 3.6.
+    notes: 适用于 MUSA 3.6 兼容环境。
+    notes_en: For MUSA 3.6-compatible environments.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+ppu3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向阿里平头哥（T-Head）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for T-Head, built against Triton 3.6.
+    notes: 适用于 PPU 3.6 兼容环境。
+    notes_en: For PPU 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+sunrise3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向曦望（Sunrise）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for Sunrise, built against Triton 3.6.
+    notes: 适用于 TangRT 3.6 兼容环境。
+    notes_en: For TangRT 3.6-compatible environments.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+tileir3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向 TileIR 的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for TileIR, built against Triton 3.6.
+    notes: 适用于 TileIR 3.6 兼容环境。
+    notes_en: For TileIR 3.6-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+tsingmicro3.7
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向清微智能（TsingMicro）的 FlagTree 编译器安装包，基于 Triton 3.7。
+    desc_en: FlagTree compiler wheel for TsingMicro, built against Triton 3.7.
+    notes: 适用于 TSM 3.7 兼容环境。
+    notes_en: For TSM 3.7-compatible environments.
+    python: cp312
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+xpu3.6
+    pypi_index: flagos-pypi-hosted
+    desc_zh: 面向昆仑芯（Kunlunxin）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for Kunlunxin, built against Triton 3.6.
+    notes: 适用于 XRE 3.6 兼容环境。
+    notes_en: For XRE 3.6-compatible environments.
     python: cp310
     os: linux
     arch: linux_x86_64
@@ -17,6 +135,15 @@ wheels:
     desc_en: FlagTree compiler wheel for EVAS, built against Triton 3.6.
     notes: 适用于 E200 SDK 0.2.6.65 和 torch_lpu 2.11 环境。
     notes_en: For E200 SDK 0.2.6.65 and torch_lpu 2.11 environments.
+    python: cp310
+    os: linux
+    arch: linux_x86_64
+  - version: 0.8.0+tsingmicro3.6
+    pypi_index: flagos-pypi-tsingmicro
+    desc_zh: 面向清微智能（TsingMicro）的 FlagTree 编译器安装包，基于 Triton 3.6。
+    desc_en: FlagTree compiler wheel for TsingMicro, built against Triton 3.6.
+    notes: 适用于 TSM260610 环境（python 3.10）。
+    notes_en: For TSM260610 environments (python 3.10).
     python: cp310
     os: linux
     arch: linux_x86_64
