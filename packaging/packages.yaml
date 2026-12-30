@@ -461,6 +461,22 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
+- name: vllm
+  short_name: vLLM (repacked)
+  versions:
+  - version: 0.32.0+flagos
+    pypi_index: flagos-pypi-hosted
+    desc_zh: vLLM 0.32.0 的 FlagOS repack 版推理部署框架安装包。
+    desc_en: FlagOS repack of the vLLM 0.32.0 inference/serving framework.
+    notes: 顶层 wheel 为 py3-none-any（纯 Python，跨解释器通用）。同一 index 上配套发布的 xgrammar / compressed-tensors
+      / opencv-python-headless 由 vllm 自身的依赖直接安装，不单列条目。
+    notes_en: The top-level wheel is py3-none-any (pure Python, interpreter-agnostic).
+      The matching xgrammar / compressed-tensors / opencv-python-headless published
+      on the same index are installed by vllm's own dependency pins and get no separate
+      entry.
+    python: py3
+    os: any
+    arch: any
 - name: vllm-plugin-fl
   short_name: vllm-plugin-FL
   versions:
@@ -1101,6 +1117,7 @@ sources:
   versions:
   - 0.2.2
   - 0.3.0
+  - 0.5.0
 - name: megatron-core
   short_name: Megatron-LM-FL
   desc_zh: megatron-core 训练框架源代码。
@@ -1109,6 +1126,7 @@ sources:
   versions:
   - 0.2.3
   - 0.3.0
+  - 0.4.0
   notes: 取自 FlagOS 维护的 Megatron-LM fork；这里的版本号是 fork 分支号，与 wheel 版本号不同。
   notes_en: Taken from the Megatron-LM fork maintained by FlagOS; the version here
     is the fork branch number and differs from the wheel version.
