@@ -149,9 +149,9 @@ backends:
     image_tag: "2.3.0-0.5.0"
 
   iluvatar-corex5.0.1:
-    deps_app: True
-    launch_docs: True
-    image_tag: "2.3.0-0.5.0"
+    deps_app: true
+    launch_docs: true
+    image_tag: "2.3.0-0.3.1"
 
   metax-maca3.10.1.11:
     deps_app: True
