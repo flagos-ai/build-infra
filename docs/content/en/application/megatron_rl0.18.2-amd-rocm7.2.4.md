@@ -82,3 +82,11 @@ docker run --rm -it \
 ```
 
 **No launcher yet.** This image doesn't ship a launcher or a default command yet — start an interactive shell to inspect it. The launcher will be added together with the app's entry point.
+
+## Changelog
+
+### 2.3.0-0.4.0
+
+*2026-12-30 03:12:20*
+
+- First build of the megatron_rl 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
