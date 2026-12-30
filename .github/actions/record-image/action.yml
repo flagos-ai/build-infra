@@ -68,13 +68,13 @@ runs:
 
         # Candidates in preference order: whatever `python3` is, then the
         # versioned names a distro may expose separately.
-        candidates="python3 python3.13 python3.12 python3.11 python3.10"
+        candidates="python3 python3.13 python3.12 python3.11 python3.10 python3.9 python3.8"
 
         # Both are imported by the record path: ruamel.yaml by the changelog
         # backfill's round-trip, and PyYAML by gen_descriptions.py, which the
         # record runs to refresh the layer's Changelog section. Genuinely
         # distinct modules, so either can be the one that is missing.
-        probe='import ruamel.yaml, yaml'
+        probe='import sys, ruamel.yaml, yaml; sys.exit(sys.version_info < (3, 8))'
 
         py=""
         # 1. An interpreter that already imports both needs nothing installed.

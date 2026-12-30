@@ -67,6 +67,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -407,7 +408,7 @@ def _rest_pr_state(url: str) -> str | None:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read())
-    except OSError:
+    except (OSError, ValueError, http.client.HTTPException):
         return None
     # REST reports state lowercase ("open"/"closed"), and a merged PR comes
     # back "closed" with merged_at set. Normalize to the gh CLI scheme
