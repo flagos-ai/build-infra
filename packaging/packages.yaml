@@ -327,7 +327,7 @@ wheels:
 - name: flagcx
   short_name: FlagCX
   versions:
-  - version: 0.14.1+cann9.0.0.910c
+  - version: 0.15.0+cann9.0.0.910c
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）910C CANN 9.0.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Ascend 910C CANN 9.0.0.
@@ -336,7 +336,7 @@ wheels:
     python: cp311
     os: linux
     arch: linux_aarch64
-  - version: 0.14.1+neuware4.7.2
+  - version: 0.15.0+neuware4.7.2
     pypi_index: flagos-pypi-cambricon
     desc_zh: 面向寒武纪（Cambricon）Neuware 4.7.2 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Cambricon Neuware 4.7.2.
@@ -345,7 +345,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+dtk2604
+  - version: 0.15.0+dtk2604
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向海光（Hygon）DTK 26.04 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Hygon DTK 26.04.
@@ -354,7 +354,7 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+maca3.8.1.3
+  - version: 0.15.0+maca3.8.1.3
     pypi_index: flagos-pypi-metax
     desc_zh: 面向沐曦（MetaX）MACA 3.8.1.3 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for MetaX MACA 3.8.1.3.
@@ -363,7 +363,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+musa5.2.0
+  - version: 0.15.0+musa5.2.0
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）MUSA 5.2.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for MThreads MUSA 5.2.0.
@@ -372,7 +372,7 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+tangrt1.2.0
+  - version: 0.15.0+tangrt1.2.0
     pypi_index: flagos-pypi-sunrise
     desc_zh: 面向曦望（Sunrise）Tangrt 1.2.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Sunrise Tangrt 1.2.0.
@@ -381,7 +381,7 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+tsm260610
+  - version: 0.15.0+tsm260610
     pypi_index: flagos-pypi-tsingmicro
     desc_zh: 面向清微智能（TsingMicro）TSM 260610 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for TsingMicro TSM 260610.
@@ -390,7 +390,7 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+corex4.5.0
+  - version: 0.15.0+corex4.5.0
     pypi_index: flagos-pypi-iluvatar
     desc_zh: 面向天数智芯（Iluvatar）Corex 4.5.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Iluvatar Corex 4.5.0.
@@ -399,7 +399,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+xre5.37.1
+  - version: 0.15.0+xre5.37.1
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向昆仑芯（Kunlunxin）XRE 5.37.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Kunlunxin XRE 5.37.1.
@@ -408,7 +408,7 @@ wheels:
     python: cp310
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+cuda13.3
+  - version: 0.15.0+cuda13.3
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向通用 GPU 环境 13.3 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Generic GPU 13.3.
@@ -417,7 +417,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+rocm7.2.4
+  - version: 0.15.0+rocm7.2.4
     pypi_index: flagos-pypi-amd
     desc_zh: 面向 AMD ROCm 7.2.4 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for AMD ROCm 7.2.4.
@@ -426,7 +426,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+cann9.2.1
+  - version: 0.15.0+cann9.2.1
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）CANN 9.2.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Ascend CANN 9.2.1.
@@ -435,7 +435,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_aarch64
-  - version: 0.14.1+cann9.0.0
+  - version: 0.15.0+cann9.0.0
     pypi_index: flagos-pypi-ascend
     desc_zh: 面向昇腾（Ascend）CANN 9.0.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Ascend CANN 9.0.0.
@@ -444,7 +444,7 @@ wheels:
     python: cp311
     os: linux
     arch: linux_aarch64
-  - version: 0.14.1+dtk2610
+  - version: 0.15.0+dtk2610
     pypi_index: flagos-pypi-hygon
     desc_zh: 面向海光（Hygon）DTK 26.10 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Hygon DTK 26.10.
@@ -453,7 +453,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+ppu2.1.0
+  - version: 0.15.0+ppu2.1.0
     pypi_index: flagos-pypi-thead
     desc_zh: 面向平头哥（T-Head）PPU 2.1.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for T-Head PPU 2.1.0.
@@ -463,7 +463,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+corex5.0.1
+  - version: 0.15.0+corex5.0.1
     pypi_index: flagos-pypi-iluvatar
     desc_zh: 面向天数智芯（Iluvatar）Corex 5.0.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Iluvatar Corex 5.0.1.
@@ -472,7 +472,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+musa5.3.0
+  - version: 0.15.0+musa5.3.0
     pypi_index: flagos-pypi-mthreads
     desc_zh: 面向摩尔线程（Moore Threads）MUSA 5.3.0 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for MThreads MUSA 5.3.0.
@@ -481,7 +481,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+tops1.9.29
+  - version: 0.15.0+tops1.9.29
     pypi_index: flagos-pypi-enflame
     desc_zh: 面向燧原（Enflame）TopsRider 1.9.29 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Enflame TopsRider 1.9.29.
@@ -490,7 +490,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+tops4.1.6
+  - version: 0.15.0+tops4.1.6
     pypi_index: flagos-pypi-enflame
     desc_zh: 面向燧原（Enflame）TopsRider 4.1.6 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Enflame TopsRider 4.1.6.
@@ -499,7 +499,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+maca3.10.1.11
+  - version: 0.15.0+maca3.10.1.11
     pypi_index: flagos-pypi-metax
     desc_zh: 面向沐曦（MetaX）MACA 3.10.1.11 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for MetaX MACA 3.10.1.11.
@@ -508,7 +508,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+neuware4.7.6
+  - version: 0.15.0+neuware4.7.6
     pypi_index: flagos-pypi-cambricon
     desc_zh: 面向寒武纪（Cambricon）Neuware 4.7.6 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Cambricon Neuware 4.7.6.
@@ -517,7 +517,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+cuda13.0.3
+  - version: 0.15.0+cuda13.0.3
     pypi_index: flagos-pypi-nvidia
     desc_zh: 面向通用 GPU 环境 13.0.3 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Generic GPU 13.0.3.
@@ -526,7 +526,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+tsm5.6.3
+  - version: 0.15.0+tsm5.6.3
     pypi_index: flagos-pypi-tsingmicro
     desc_zh: 面向清微智能（TsingMicro）TSM 5.6.3 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for TsingMicro TSM 5.6.3.
@@ -535,7 +535,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: 0.14.1+xre5.37.1
+  - version: 0.15.0+xre5.37.1
     pypi_index: flagos-pypi-kunlunxin
     desc_zh: 面向昆仑芯（Kunlunxin）XRE 5.37.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for Kunlunxin XRE 5.37.1.
@@ -544,7 +544,7 @@ wheels:
     python: cp312
     os: linux
     arch: linux_x86_64
-  - version: flagcx==0.14.1+ppu2.2.1
+  - version: flagcx==0.15.0+ppu2.2.1
     pypi_index: flagos-pypi-thead
     desc_zh: 面向平头哥（T-Head）PPU 2.2.1 的 FlagCX 集合通信安装包。
     desc_en: FlagCX collective-communication wheel for T-Head PPU 2.2.1.
@@ -1480,7 +1480,7 @@ sources:
   desc_en: Source for the FlagCX collective-communication library.
   url: https://github.com/flagos-ai/FlagCX/archive/refs/tags/v{version}.tar.gz
   versions:
-  - 0.14.0
+  - 0.15.0
   notes: 各平台的 wheel 由同一份源码构建，因此只有一个源码版本。
   notes_en: Wheels for all platforms are built from this single source, so there is
     one source version.
