@@ -102,7 +102,7 @@ RUN _index="${FLAGOS_PYPI}"; _extra="--extra-index-url ${EXTRA_PYPI}"; \
       _index="${RC_PYPI}"; \
       _extra="--extra-index-url ${FLAGOS_PYPI} --extra-index-url ${EXTRA_PYPI}"; \
     fi; \
-    pip install \
+    PYTHONPATH=/opt/triton pip install \
       --index-url "${_index}" \
       ${_extra} \
       "vllm==${VLLM_VERSION}+flagos"
