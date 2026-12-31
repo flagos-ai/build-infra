@@ -42,16 +42,20 @@ title: "vllm0.24.0-amd-rocm7.2.4"
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0`
+`vllm-plugin-fl==0.3.1`
+
+## Environment
+
+- `VLLM_ROCM_USE_SKINNY_GEMM=0`
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-amd-rocm7.2.4:2.3.0-0.5.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-amd-rocm7.2.4:2.3.0-0.3.1`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-amd-rocm7.2.4:2.3.0-0.5.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-amd-rocm7.2.4:2.3.0-0.3.1
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.

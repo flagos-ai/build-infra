@@ -20,6 +20,8 @@ tags:
   - date: ''
     reason: |-
       - First vllm 0.24.0 app image on this backend with the vllm-plugin-FL 0.3.1 wheel (FlagOS 2.3.0 runtime stack).
+      - Bake VLLM_ROCM_USE_SKINNY_GEMM=0 into the app layer: vllm 0.24.0 routes every decode / short-prefill GEMM on gfx1x to _rocm_C.wvSplitK, which the repacked +flagos wheel does not ship, so every request failed with HTTP 500 (AttributeError: '_rocm_C' object has no attribute 'wvSplitK'). With the knob off the GEMM falls back to F.linear and serve returns a real completion.
     reason_zh: |-
       - 该后端上 vllm 0.24.0 app 镜像首次交付，使用 vllm-plugin-FL 0.3.1 wheel（FlagOS 2.3.0 runtime stack）。
+      - app 层固化 VLLM_ROCM_USE_SKINNY_GEMM=0：vllm 0.24.0 在 gfx1x 上把所有 decode / 短 prefill GEMM 路由到 _rocm_C.wvSplitK，而 repack 的 +flagos wheel 不带该扩展，导致每个请求都以 HTTP 500 失败（AttributeError: '_rocm_C' object has no attribute 'wvSplitK'）。关闭该开关后 GEMM 回退到 F.linear，serve 可正常返回真实补全。
     upstream_prs: []
