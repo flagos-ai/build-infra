@@ -140,3 +140,12 @@ docker run --rm -it \
   --shm-size=16g \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## Changelog
+
+### 2.3.0-0.3.1
+
+*2026-12-31 03:48:21*
+
+- First vllm 0.24.0 app image on this backend with the vllm-plugin-FL 0.3.1 wheel (FlagOS 2.3.0 runtime stack).
+- Bake VLLM_ROCM_USE_SKINNY_GEMM=0 into the app layer: vllm 0.24.0 routes every decode / short-prefill GEMM on gfx1x to _rocm_C.wvSplitK, which the repacked +flagos wheel does not ship, so every request failed with HTTP 500 (AttributeError: '_rocm_C' object has no attribute 'wvSplitK'). With the knob off the GEMM falls back to F.linear and serve returns a real completion.

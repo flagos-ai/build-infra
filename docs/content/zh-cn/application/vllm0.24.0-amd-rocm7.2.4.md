@@ -140,3 +140,12 @@ docker run --rm -it \
   --shm-size=16g \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## 更新日志
+
+### 2.3.0-0.3.1
+
+*2026-12-31 03:48:21*
+
+- 该后端上 vllm 0.24.0 app 镜像首次交付，使用 vllm-plugin-FL 0.3.1 wheel（FlagOS 2.3.0 runtime stack）。
+- app 层固化 VLLM_ROCM_USE_SKINNY_GEMM=0：vllm 0.24.0 在 gfx1x 上把所有 decode / 短 prefill GEMM 路由到 _rocm_C.wvSplitK，而 repack 的 +flagos wheel 不带该扩展，导致每个请求都以 HTTP 500 失败（AttributeError: '_rocm_C' object has no attribute 'wvSplitK'）。关闭该开关后 GEMM 回退到 F.linear，serve 可正常返回真实补全。
