@@ -277,7 +277,11 @@ vendors:
         megatron_training0.18.2: []
         megatron_rl0.18.2:
           - flash_attn==2.8.3.post1+fl.cu130.torch213
-        vllm0.24.0: []
+        vllm0.24.0:
+          # tilelang (repacked dep) declares a bare ml-dtypes; ml-dtypes>=0.6
+          # requires numpy>=2 and would overwrite the runtime's numpy 1.26.4.
+          - ml-dtypes==0.5.4
+          - numpy==1.26.4
         vllm0.32.0:
           - flaggems_vllm==0.3.0.dev20261219
           - ml-dtypes==0.5.4
@@ -326,7 +330,9 @@ vendors:
           - flaggems_vllm==0.3.0.dev20261219
           - ml-dtypes==0.5.4
           - numpy==1.26.4
-        vllm0.24.0: []
+        vllm0.24.0:
+          - ml-dtypes==0.5.4
+          - numpy==1.26.4
       sdk:
         - CUDA 13.0.3 (x86_64)
 
