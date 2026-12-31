@@ -30,7 +30,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 厂商 | 后端 | 0.24.0(T) | 0.24.0(F) |
 |---|---|---|---|
-| AMD | ROCM 7.2.4 | ⬜ | ⬜ |
+| AMD | ROCM 7.2.4 | ✅ | ✅ |
 | 英伟达 | CUDA 13.3 | ✅ | ✅ |
 | 英伟达 | CUDA 13.0.3 | ⬜ | ⬜ |
 | 昇腾 | CANN 9.0.0 | ✅ | ✅ |
@@ -124,7 +124,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 
 | 后端 | deps_app 落库 | 启动文档 | 镜像发布 | 备注 |
 |---|---|---|---|---|
-| ROCM 7.2.4 | ✅ | ✅ | ✅ | 首次 build 的 2.3.0-0.3.1 镜像每个请求都 500 失败：vllm 0.24.0 在 gfx1x 上把 decode/短 prefill GEMM 路由到 _rocm_C.wvSplitK，而 repack wheel 不带该扩展。 configs.yaml env.app.vllm0.24.0 固化 VLLM_ROCM_USE_SKINNY_GEMM=0 后需重建并按 F/T 双编译器重验，通过后再记 ✅。 |
+| ROCM 7.2.4 | ✅ | ✅ | ✅ | 首次 build 的 2.3.0-0.3.1 镜像每个请求都 500 失败：vllm 0.24.0 在 gfx1x 上把 decode/短 prefill GEMM 路由到 _rocm_C.wvSplitK，而 repack wheel 不带该扩展。 configs.yaml env.app.vllm0.24.0 固化 VLLM_ROCM_USE_SKINNY_GEMM=0 后重建的 2.3.0-0.3.1 镜像（digest sha256:dbabe2994985）已在 W7900/gfx1100 上按 F/T 双编译器通过完整 serve 验证（真实 completion HTTP 200）。 |
 | CUDA 13.3 | ✅ | ✅ | ✅ | — |
 | CUDA 13.0.3 | ✅ | ✅ | ✅ | — |
 | CANN 9.0.0 | ✅ | ✅ | ✅ | — |
