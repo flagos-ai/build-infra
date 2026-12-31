@@ -25,7 +25,7 @@ tags:
     upstream_prs: []
 - tag: 2.3.0-0.3.1
   entries:
-  - date: ''
+  - date: '2026-12-31T02:10:35.743Z'
     reason: |-
       - First vllm 0.24.0 app image on this backend with the vllm-plugin-FL 0.3.1 wheel (FlagOS 2.3.0 runtime stack).
     reason_zh: |-
