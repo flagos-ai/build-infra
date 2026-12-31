@@ -42,7 +42,7 @@ title: "vllm0.24.0-generic-13.0.3"
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.5.0`
+`vllm-plugin-fl==0.3.1`
 
 ## Environment
 
@@ -50,12 +50,12 @@ title: "vllm0.24.0-generic-13.0.3"
 
 ## Launch
 
-**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.0.3:2.3.0-0.5.0`
+**Published:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.0.3:2.3.0-0.3.1`
 
 The image name is long — assign it to a variable first:
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.0.3:2.3.0-0.5.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-generic-13.0.3:2.3.0-0.3.1
 ```
 
 The commands below include the extra `docker run` options this backend recommends for this image.
@@ -146,3 +146,11 @@ docker run --rm -it \
   --ulimit nofile=65535:65535 \
   $IMG vllm-serve --model <path> --port 9000
 ```
+
+## Changelog
+
+### 2.3.0-0.3.1
+
+*2026-12-31 02:10:35*
+
+- First vllm 0.24.0 app image on this backend with the vllm-plugin-FL 0.3.1 wheel (FlagOS 2.3.0 runtime stack).
