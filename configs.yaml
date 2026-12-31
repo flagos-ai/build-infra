@@ -219,6 +219,17 @@ vendors:
         runtime:
           NVTE_GEMM_BACKEND: TRITON
         app:
+          vllm0.24.0:
+            # vllm 0.24.0's rocm_unquantized_gemm_impl routes every decode /
+            # short-prefill GEMM (tokens <= 5) on gfx1x to
+            # torch.ops._rocm_C.wvSplitK, but the repacked +flagos wheel ships
+            # no _rocm_C extension -> AttributeError, EngineCore dies on the
+            # first request (serve reports 500). vllm 0.32.0 is unaffected: its
+            # plugin runs the V2 model runner which never hits this path. The
+            # knob is vllm's own off switch for the skinny-gemm dispatch; with
+            # it off the same GEMM falls through to F.linear and serve
+            # returns a real completion on gfx1100.
+            VLLM_ROCM_USE_SKINNY_GEMM: "0"
           vllm0.32.0:
             USE_FLAGGEMS: "1"
       app_launch:
