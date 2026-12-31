@@ -306,19 +306,19 @@ fi
 # toolkit default in build-config.yml. The app container gets the same pin
 # because it is the one that serves in --app-image mode.
 DEVICE_ENV=()
-_device_env=""
-case "${VENDOR}" in
-    kunlunxin) _device_env="CXPU_VISIBLE_DEVICES" ;;
-    nvidia)    _device_env="CUDA_VISIBLE_DEVICES" ;;
-    amd)       _device_env="HIP_VISIBLE_DEVICES" ;;
-esac
-if [[ -n "${_device_env}" ]]; then
-    _device_index=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}") || {
-        log_error "No idle ${VENDOR} device available; refusing to start the verify container"
-        exit 1
-    }
-    DEVICE_ENV=(-e "${_device_env}=${_device_index}")
-    log_info "Selected ${VENDOR} device ${_device_index} (${_device_env}=${_device_index})"
+_device_env_output=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}" --docker-env) || {
+    log_error "No idle ${VENDOR} device available; refusing to start the verify container"
+    exit 1
+}
+while IFS= read -r _device_entry; do
+    [[ -n "${_device_entry}" ]] || continue
+    DEVICE_ENV+=(-e "${_device_entry}")
+done <<< "${_device_env_output}"
+
+if [[ ${#DEVICE_ENV[@]} -eq 0 ]]; then
+    log_warn "${VENDOR} has no usable visibility environment variable; the selected device is not pinned in the container"
+else
+    log_info "Selected ${VENDOR} device: ${_device_env_output//$'\n'/ }"
 fi
 
 # The model mount is only needed for the serve test. Mount it read-only when
