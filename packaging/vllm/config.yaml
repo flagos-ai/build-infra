@@ -54,6 +54,11 @@ remove_orphaned: []
 strip_extra_from_top_level:
   vllm:
     - nvidia-cutlass-dsl
+    # vllm 0.24.0 pins apache-tvm-ffi==0.1.9, but the retained dep
+    # nvidia-cudnn-frontend 1.35.1+flagos requires apache-tvm-ffi>=0.1.11.
+    # The pin is unsatisfiable at pip resolution time and aborts the NVIDIA
+    # app image build; strip it from vllm so cudnn-frontend's own floor decides.
+    - apache-tvm-ffi
 
 # ── Indirect dependency stripping rules ───────────────────────────────
 # When repack_recursive() finds a retained dep whose own METADATA
