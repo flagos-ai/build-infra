@@ -301,6 +301,26 @@ if [[ " ${RUN_FLAGS} " != *" --network "* ]]; then
     RUN_FLAGS="${RUN_FLAGS} --network host"
 fi
 
+# Pick an idle accelerator before starting either container. The visibility
+# env is spliced after RUN_FLAGS so Docker's last-wins -e override replaces the
+# toolkit default in build-config.yml. The app container gets the same pin
+# because it is the one that serves in --app-image mode.
+DEVICE_ENV=()
+_device_env=""
+case "${VENDOR}" in
+    kunlunxin) _device_env="CXPU_VISIBLE_DEVICES" ;;
+    nvidia)    _device_env="CUDA_VISIBLE_DEVICES" ;;
+    amd)       _device_env="HIP_VISIBLE_DEVICES" ;;
+esac
+if [[ -n "${_device_env}" ]]; then
+    _device_index=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}") || {
+        log_error "No idle ${VENDOR} device available; refusing to start the verify container"
+        exit 1
+    }
+    DEVICE_ENV=(-e "${_device_env}=${_device_index}")
+    log_info "Selected ${VENDOR} device ${_device_index} (${_device_env}=${_device_index})"
+fi
+
 # The model mount is only needed for the serve test. Mount it read-only when
 # the node has the model dir; the serve test (Step 6) exits 1 when it is absent
 # rather than silently skipping.
@@ -309,6 +329,7 @@ MODEL_MOUNT=""
 
 docker run -d --name "${CONTAINER}" \
     ${RUN_FLAGS} \
+    "${DEVICE_ENV[@]}" \
     -v "${WORK_DIR}:${WORK_DIR}" \
     ${MODEL_MOUNT} \
     "${RUNTIME_IMAGE}" \
@@ -378,6 +399,7 @@ if [[ -n "${APP_IMAGE}" ]]; then
 
     docker run -d --name "${APP_CONTAINER}" \
         ${RUN_FLAGS} \
+        "${DEVICE_ENV[@]}" \
         ${MODEL_MOUNT} \
         "${APP_IMAGE}" \
         sleep infinity
