@@ -40,7 +40,7 @@ scenarios:
       sunrise-tangrt1.2.0:   {T: "✅", F: "✅"}
       thead-ppu2.1.0:        {T: "⬜", F: "—"}
       tsingmicro-tsm5.6.3:   {T: "⬜", F: "⬜"}
-      amd-rocm7.2.4:         {T: "⬜", F: "⬜"}
+      amd-rocm7.2.4:         {T: "✅", F: "✅"}
 
 # Per-backend facility booleans + the upstream PRs whose branch heads the
 # verification / images were based on (tracked at backend level, aggregated
@@ -129,8 +129,9 @@ backends:
     image_tag: "2.3.0-0.3.1"
     note: "首次 build 的 2.3.0-0.3.1 镜像每个请求都 500 失败：vllm 0.24.0 在 gfx1x 上把
       decode/短 prefill GEMM 路由到 _rocm_C.wvSplitK，而 repack wheel 不带该扩展。
-      configs.yaml env.app.vllm0.24.0 固化 VLLM_ROCM_USE_SKINNY_GEMM=0 后需重建并按 F/T
-      双编译器重验，通过后再记 ✅。"
+      configs.yaml env.app.vllm0.24.0 固化 VLLM_ROCM_USE_SKINNY_GEMM=0 后重建的 2.3.0-0.3.1
+      镜像（digest sha256:dbabe2994985）已在 W7900/gfx1100 上按 F/T 双编译器通过完整
+      serve 验证（真实 completion HTTP 200）。"
 
   cambricon-neuware4.7.6:
     deps_app: True
