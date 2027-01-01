@@ -93,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "$PACKAGE" "$TARGET" <<'PY'
-          import sys, yaml
+          import json, sys, yaml
           name, target = sys.argv[1], sys.argv[2]
           packages = yaml.safe_load(open("packaging/packages.yaml")).get("wheels") or []
           names = [w.get("name") for w in packages]
@@ -105,27 +105,30 @@ jobs:
               sys.exit(f"::error::package '{name}' is not marked publish.pypi: true — public PyPI is not available")
           print(f"package={name}")
           print(f"target={target}")
-          PY
           # Package traits (env var, wheel glob, cpp/pin support) come from the
           # release script's PACKAGES registry — the single source of truth.
-          eval "$(python3 - <<'PY'
-          import sys
-          sys.path.insert(0, "scripts")
-          from release_wheel import PACKAGES
-          name = sys.argv[1] if len(sys.argv) > 1 else ""
-          spec = PACKAGES.get(name) or {}
-          print(f"build_env_var={spec.get('build_env_var', '')}")
-          print(f"wheel_glob={spec.get('wheel_glob', '')}")
-          print(f"has_cpp={'true' if spec.get('has_cpp') else 'false'}")
-          print(f"update_config={'true' if spec.get('update_config') else 'false'}")
+          # JSON keeps glob patterns intact: the earlier eval form interpreted
+          # `*` as a filename glob and emitted an empty WHEEL_GLOB.
+          import sys as _sys
+          _sys.path.insert(0, "scripts")
+          from release_wheel import PACKAGES as _PACKAGES
+          traits = _PACKAGES.get(name) or {}
+          print(json.dumps({
+              "build_env_var": traits.get("build_env_var", ""),
+              "wheel_glob": traits.get("wheel_glob", ""),
+              "has_cpp": "true" if traits.get("has_cpp") else "false",
+              "update_config": "true" if traits.get("update_config") else "false",
+          }))
           PY
-          "$PACKAGE")"
+          ) | {
+          read -r traits
           echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
-          echo "build_env_var=$build_env_var" >> "$GITHUB_OUTPUT"
-          echo "wheel_glob=$wheel_glob" >> "$GITHUB_OUTPUT"
-          echo "has_cpp=$has_cpp" >> "$GITHUB_OUTPUT"
-          echo "update_config=$update_config" >> "$GITHUB_OUTPUT"
+          echo "build_env_var=$(jq -r .build_env_var <<<"$traits")" >> "$GITHUB_OUTPUT"
+          echo "wheel_glob=$(jq -r .wheel_glob <<<"$traits")" >> "$GITHUB_OUTPUT"
+          echo "has_cpp=$(jq -r .has_cpp <<<"$traits")" >> "$GITHUB_OUTPUT"
+          echo "update_config=$(jq -r .update_config <<<"$traits")" >> "$GITHUB_OUTPUT"
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          }
           # Self-hosted runner labels for the nexus lane (fast intranet upload);
           # a pypi target ignores this and uses a GitHub-hosted runner.
           echo "nexus_runson=$(python3 -c "import json,yaml;print(json.dumps(yaml.safe_load(open('.github/build-config.yml'))['runners']['default']['labels']))")" >> "$GITHUB_OUTPUT"
