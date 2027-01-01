@@ -462,7 +462,8 @@ class VendorProbeTest(unittest.TestCase):
 
 class SelectionTest(unittest.TestCase):
     def test_used_memory_without_process_is_idle_and_no_memory_env_remains(self) -> None:
-        env_prefix = "VLLM_VERIFY_DEVICE_"
+        env_prefix = "VERIFY_IDLE_DEVICE_"
+        legacy_prefix = "VLLM_VERIFY_DEVICE_"
         names = [name for name in dir(probe) if name.isupper() or name.startswith("DEFAULT_")]
         self.assertEqual([name for name in names if "MIN_FREE" in name or "THRESHOLD" in name or "MEM_MIB" in name], [])
         env_names = sorted(v for v in vars(probe).values() if isinstance(v, str) and v.startswith(env_prefix))
@@ -470,6 +471,12 @@ class SelectionTest(unittest.TestCase):
         source = (SCRIPT_DIR / "select_idle_device.py").read_text()
         self.assertNotIn(env_prefix + "MIN_FREE_MIB", source)
         self.assertNotIn("DEFAULT_MIN_FREE_MIB", source)
+        with mock.patch.dict(os.environ, {env_prefix + "MIN_FREE_MIB": "999999999"}):
+            self.assertEqual(probe.load_settings(), (120.0, 600.0))
+        with mock.patch.dict(os.environ, {legacy_prefix + "POLL_SECONDS": "3", legacy_prefix + "MAX_WAIT_SECONDS": "4"}):
+            self.assertEqual(probe.load_settings(), (3.0, 4.0))
+        with mock.patch.dict(os.environ, {legacy_prefix + "POLL_SECONDS": "3", probe.POLL_ENV: "5"}):
+            self.assertEqual(probe.load_settings(), (5.0, 600.0))
         with mock.patch.dict(os.environ, {env_prefix + "MIN_FREE_MIB": "999999999"}):
             self.assertEqual(probe.load_settings(), (120.0, 600.0))
             huge = probe.Card(0, 0.0, 100000.0, 0.0, (), (0,), "GPU")
@@ -488,6 +495,37 @@ class SelectionTest(unittest.TestCase):
         self.assertFalse(card(0, 0.0, 0.0, (probe.Proc("1", "python3"),)).idle())
         chosen = probe.select_idle([card(0, 99999.0, 0.0, (probe.Proc("1", "python3"),)), card(1, 90000.0, 99.0), card(2, 0.0, 0.0)])
         self.assertEqual(chosen.index, 1)
+
+
+    def test_multi_device_pick_order_and_none_free_failure(self) -> None:
+        def card(index, busy=False):
+            procs = (probe.Proc("42", "python3"),) if busy else ()
+            return probe.Card(index, 0.0, 100000.0, 0.0, procs, (index,), "GPU")
+        cards = [card(0), card(1, busy=True), card(2), card(3), card(4, busy=True)]
+        picked = probe.select_idle(cards, 2)
+        self.assertEqual([c.index for c in picked], [0, 2])
+        self.assertEqual(probe.select_idle(cards), cards[0])
+        with self.assertRaises(probe.NoIdleDevice) as ctx:
+            probe.select_idle(cards, 4)
+        self.assertIn("need 4 process-free devices, found 3", str(ctx.exception))
+        self.assertIn("python3 (pid 42)", str(ctx.exception))
+        cards = [card(0, busy=True), card(1, busy=True)]
+        with self.assertRaises(probe.NoIdleDevice) as ctx:
+            probe.select_idle(cards, 2)
+        self.assertIn("every device has a compute process", str(ctx.exception))
+        idle_cards = [card(0), card(1, busy=True), card(2), card(3)]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(probe, "probe_vendor", side_effect=[idle_cards, idle_cards, idle_cards]), mock.patch.dict(os.environ, {probe.MAX_WAIT_ENV: "0"}), redirect_stdout(stdout), redirect_stderr(stderr):
+            rc = probe.main(["nvidia", "--count", "2", "--docker-env"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(stdout.getvalue().strip(), "CUDA_VISIBLE_DEVICES=0,2")
+        busy_cards = [card(0, busy=True), card(1, busy=True)]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(probe, "probe_vendor", side_effect=[busy_cards, busy_cards, busy_cards]), mock.patch.dict(os.environ, {probe.MAX_WAIT_ENV: "0"}), redirect_stdout(stdout), redirect_stderr(stderr):
+            rc = probe.main(["nvidia", "--count", "2", "--docker-env"])
+        self.assertEqual(rc, 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("no idle GPU", stderr.getvalue())
 
     def test_no_idle_failure_message_names_all_cards(self) -> None:
         cards = [probe.Card(0, 45000.0, 81920.0, 0.0, (probe.Proc("1", "python3", 500.0),), (0,), "GPU")]
@@ -549,6 +587,84 @@ class WaitTest(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class MegatronCallerTest(unittest.TestCase):
+    def test_megatron_launcher_pins_fake_smi_selection_before_docker_run(self) -> None:
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "packaging/megatron/verify").mkdir(parents=True)
+            (root / "scripts").mkdir()
+            for rel in ("packaging/megatron/verify/verify-megatron-backend.sh", "scripts/run_flags.py", "scripts/select_idle_device.py"):
+                dst = root / rel
+                dst.write_text((REPO_ROOT / rel).read_text())
+                dst.chmod(0o755)
+            (root / "configs.yaml").write_text("version: test\n")
+            (root / ".github").mkdir()
+            (root / ".github/build-config.yml").write_text(
+                "run:\n  default: ''\n  vendors:\n    nvidia:\n      toolkit: '--gpus all'\n"
+            )
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            log = root / "docker.log"
+            (fake_bin / "nvidia-smi").write_text("""#!/bin/sh
+case "$1" in
+  -L) printf 'GPU 0: fake\\nGPU 1: fake\\nGPU 2: fake\\n' ;;
+  -i)
+    if [ "$2" = 0 ]; then
+      printf '|   0  Fake 0 | 0000:00:00.0 Off | 0 |\\n| N/A 0C P0 1W / 1W | 999MiB / 1000MiB | 0%% Default |\\n'
+      printf '| Processes:\\n|  GPU GI CI PID Type Process name GPU Memory |\\n|  0 N/A N/A 123 C python3 500MiB |\\n'
+    else
+      printf '|   %s  Fake %s | 0000:00:00.0 Off | 0 |\\n| N/A 0C P0 1W / 1W | 0MiB / 1000MiB | 0%% Default |\\n' "$2" "$2"
+    fi ;;
+esac
+""")
+            (fake_bin / "docker").write_text("""#!/bin/sh
+if [ "$1" = run ]; then printf '%s\\n' "$*" >>"$DOCKER_LOG"; fi
+exit 0
+""")
+            for path in fake_bin.iterdir():
+                path.chmod(0o755)
+            env = {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"], "DOCKER_LOG": str(log),
+                   "VERIFY_IDLE_DEVICE_MAX_WAIT_SECONDS": "0", "VERIFY_IDLE_DEVICE_POLL_SECONDS": "0"}
+            # A missing app image is only a snapshot mismatch; the docker run lines are what matter.
+            done = subprocess.run(["bash", "packaging/megatron/verify/verify-megatron-backend.sh", "nvidia-cuda13.3",
+                                   "--stack-version", "test", "--app-image", "fake-app", "--device-count", "2"],
+                                  cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertIn("-e CUDA_VISIBLE_DEVICES=1,2", log.read_text())
+            self.assertGreaterEqual(log.read_text().count("CUDA_VISIBLE_DEVICES=1,2"), 2)
+            self.assertIn("Selected GPU 1", done.stderr)
+
+    def test_megatron_launcher_never_starts_docker_when_all_cards_busy(self) -> None:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "packaging/megatron/verify").mkdir(parents=True)
+            (root / "scripts").mkdir()
+            for rel in ("packaging/megatron/verify/verify-megatron-backend.sh", "scripts/run_flags.py", "scripts/select_idle_device.py"):
+                (root / rel).write_text((REPO_ROOT / rel).read_text())
+            (root / "configs.yaml").write_text("version: test\n")
+            (root / ".github").mkdir()
+            (root / ".github/build-config.yml").write_text("run:\n  default: ''\n  vendors:\n    nvidia:\n      toolkit: '--gpus all'\n")
+            fake = root / "bin"; fake.mkdir(); log = root / "docker.log"
+            (fake / "nvidia-smi").write_text("""#!/bin/sh
+if [ "$1" = -L ]; then printf 'GPU 0: fake\\n'; exit 0; fi
+if [ "$1" = -i ]; then printf '|   0  Fake 0 | 0000:00:00.0 Off | 0 |\\n| N/A 0C P0 1W / 1W | 999MiB / 1000MiB | 0%% Default |\\n| Processes:\\n|  GPU GI CI PID Type Process name GPU Memory |\\n|  0 N/A N/A 7 C python3 500MiB |\\n'; fi
+""")
+            (fake / "docker").write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" >>\"$DOCKER_LOG\"\nexit 0\n")
+            for f in fake.iterdir(): f.chmod(0o755)
+            env = {"PATH": str(fake)+os.pathsep+os.environ["PATH"], "DOCKER_LOG": str(log),
+                   "VERIFY_IDLE_DEVICE_MAX_WAIT_SECONDS": "0", "VERIFY_IDLE_DEVICE_POLL_SECONDS": "0"}
+            done = subprocess.run(["bash", "packaging/megatron/verify/verify-megatron-backend.sh", "nvidia-cuda13.3", "--stack-version", "test"],
+                                  cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("no idle GPU", done.stderr)
+            # docker rm -f cleanup may be logged, but there must be no `docker run`.
+            self.assertNotIn("run -d", log.read_text() if log.exists() else "")
+
+
 class SettingsAndMainTest(unittest.TestCase):
     def test_settings_defaults_and_env_overrides(self) -> None:
         self.assertEqual(probe.load_settings({}), (120.0, 600.0))
@@ -584,13 +700,14 @@ class SettingsAndMainTest(unittest.TestCase):
     def test_main_env_overrides_control_retry_and_max_wait(self) -> None:
         busy = [WaitTest.busy_card(0)]
         idle = [WaitTest.idle_card(0)]
-        stdout, stderr = io.StringIO(), io.StringIO()
-        env = {probe.POLL_ENV: "0", probe.MAX_WAIT_ENV: "600"}
-        with mock.patch.dict(os.environ, env), mock.patch.object(probe, "probe_vendor", side_effect=[busy, idle]), redirect_stdout(stdout), redirect_stderr(stderr):
-            rc = probe.main(["nvidia"])
-        self.assertEqual(rc, 0)
-        self.assertEqual(stdout.getvalue().strip(), "0")
-        self.assertIn("retrying in 0s", stderr.getvalue())
+        for env in ({probe.POLL_ENV: "0", probe.MAX_WAIT_ENV: "600"},
+                    {probe.LEGACY_POLL_ENV: "0", probe.LEGACY_MAX_WAIT_ENV: "600"}):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with mock.patch.dict(os.environ, env), mock.patch.object(probe, "probe_vendor", side_effect=[busy, idle]), redirect_stdout(stdout), redirect_stderr(stderr):
+                rc = probe.main(["nvidia"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(stdout.getvalue().strip(), "0")
+            self.assertIn("retrying in 0s", stderr.getvalue())
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.dict(os.environ, {probe.MAX_WAIT_ENV: "0"}), mock.patch.object(probe, "probe_vendor", return_value=busy), redirect_stdout(stdout), redirect_stderr(stderr):
             rc = probe.main(["nvidia"])
