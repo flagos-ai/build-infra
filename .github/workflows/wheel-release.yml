@@ -109,13 +109,16 @@ jobs:
               sys.exit(f"::error::package '{name}' is not marked publish.pypi: true — public PyPI is not available")
           print(f"package={name}")
           print(f"target={target}")
+          PY
           # Package traits (env var, wheel glob, cpp/pin support) come from the
           # release script's PACKAGES registry — the single source of truth.
-          # JSON keeps glob patterns intact: the earlier eval form interpreted
-          # `*` as a filename glob and emitted an empty WHEEL_GLOB.
-          import sys as _sys
+          # JSON keeps glob patterns intact; command substitution does not
+          # expand the pattern.
+          traits="$(PACKAGE="$PACKAGE" python3 - <<'PYJ'
+          import json, os, sys as _sys
           _sys.path.insert(0, "scripts")
           from release_wheel import PACKAGES as _PACKAGES
+          name = os.environ["PACKAGE"]
           traits = _PACKAGES.get(name) or {}
           print(json.dumps({
               "build_env_var": traits.get("build_env_var", ""),
@@ -123,16 +126,14 @@ jobs:
               "has_cpp": "true" if traits.get("has_cpp") else "false",
               "update_config": "true" if traits.get("update_config") else "false",
           }))
-          PY
-          ) | {
-          read -r traits
+          PYJ
+          )"
           echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
-          echo "build_env_var=$(jq -r .build_env_var <<<"$traits")" >> "$GITHUB_OUTPUT"
-          echo "wheel_glob=$(jq -r .wheel_glob <<<"$traits")" >> "$GITHUB_OUTPUT"
-          echo "has_cpp=$(jq -r .has_cpp <<<"$traits")" >> "$GITHUB_OUTPUT"
-          echo "update_config=$(jq -r .update_config <<<"$traits")" >> "$GITHUB_OUTPUT"
+          echo "build_env_var=$(jq -rn --argjson t "$traits" '$t.build_env_var')" >> "$GITHUB_OUTPUT"
+          echo "wheel_glob=$(jq -rn --argjson t "$traits" '$t.wheel_glob')" >> "$GITHUB_OUTPUT"
+          echo "has_cpp=$(jq -rn --argjson t "$traits" '$t.has_cpp')" >> "$GITHUB_OUTPUT"
+          echo "update_config=$(jq -rn --argjson t "$traits" '$t.update_config')" >> "$GITHUB_OUTPUT"
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
-          }
           # Self-hosted runner labels for the nexus lane (fast intranet upload);
           # a pypi target ignores this and uses a GitHub-hosted runner.
           echo "nexus_runson=$(python3 -c "import json,yaml;print(json.dumps(yaml.safe_load(open('.github/build-config.yml'))['runners']['default']['labels']))")" >> "$GITHUB_OUTPUT"
