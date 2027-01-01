@@ -25,7 +25,7 @@ one thing that differs is where the version comes from, below.
 The **release** line is the `flaggems_vllm` row of `packaging/flaglibs/`, built
 from the upstream release tag to `flagos-pypi-hosted`; the lines publish
 different versions to different indexes and none replaces another — the same
-relationship `flaggems-wheel.yml` and `flaggems-release.yml` have.
+relationship `flaggems-wheel.yml` and `release-publish.yml` have.
 
 ## Version rule
 

@@ -12,11 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: FlagGems Release Wheels
+name: Release Publish Wheels
 
-# Builds the pure-Python flag_gems wheel and the cpp operator wheels, pushes
-# both to every vendor PyPI, and opens a PR bumping configs.yaml. Requires
-# runtime images at the stack version on each vendor runner.
+# Generic release-publish line. This dispatch currently builds the pure-Python
+# flag_gems wheel and the cpp operator wheels, pushes both to every vendor PyPI,
+# and opens a PR bumping configs.yaml. Requires runtime images at the stack
+# version on each vendor runner.
 
 on:
   workflow_dispatch:
@@ -232,4 +233,4 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/record-wheel-info.yml
     with:
-      workflow: flaggems-release
+      workflow: release-publish
