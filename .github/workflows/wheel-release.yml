@@ -157,6 +157,7 @@ jobs:
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
       PYPI_UPLOAD: ${{ secrets.PYPI_UPLOAD }}
       TEST_PYPI_UPLOAD: ${{ secrets.TEST_PYPI_UPLOAD }}
+      TWINE_VERBOSE: ${{ runner.debug == '1' && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
