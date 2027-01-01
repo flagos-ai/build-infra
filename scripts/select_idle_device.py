@@ -13,13 +13,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Select an idle accelerator for the vLLM verify launcher.
+"""Select idle accelerator(s) for app verify launchers (vLLM, Megatron).
 
 SMI commands and the 120s/600s retry defaults follow FlagGems
 tools/gpu_check_<vendor>.sh.  A card is idle when it has no compute process,
 where the SMI exposes compute processes cheaply; the first such device is
-selected.  Vendors whose SMI reports no process list keep the first-device
-rule.  Memory usage and utilization are diagnostics only.
+selected; `--count N` picks the first N idle devices in that order.
+Vendors whose SMI reports no process list keep the first-device rule.
+Memory usage and utilization are diagnostics only.
 """
 
 from __future__ import annotations
@@ -38,8 +39,10 @@ from typing import Any, Callable, Mapping, Sequence
 
 DEFAULT_POLL_SECONDS = 120.0
 DEFAULT_MAX_WAIT_SECONDS = 600.0
-POLL_ENV = "VLLM_VERIFY_DEVICE_POLL_SECONDS"
-MAX_WAIT_ENV = "VLLM_VERIFY_DEVICE_MAX_WAIT_SECONDS"
+POLL_ENV = "VERIFY_IDLE_DEVICE_POLL_SECONDS"
+MAX_WAIT_ENV = "VERIFY_IDLE_DEVICE_MAX_WAIT_SECONDS"
+LEGACY_POLL_ENV = "VLLM_VERIFY_DEVICE_POLL_SECONDS"
+LEGACY_MAX_WAIT_ENV = "VLLM_VERIFY_DEVICE_MAX_WAIT_SECONDS"
 CAPTURE_TIMEOUT = 120
 
 
@@ -486,23 +489,26 @@ def probe_vendor(vendor: str, runner: Callable[[Sequence[str]], str] | None = No
     return _assemble(spec, rows, procs, shared, known)
 
 
-def select_idle(cards: Sequence[Card]) -> Card:
+def select_idle(cards: Sequence[Card], count: int = 1) -> Card | list[Card]:
+    if count < 1:
+        raise ProbeError("device count must be >= 1")
     if not cards:
         raise ProbeError("device probe returned no devices")
-    for card in cards:
-        if card.idle():
-            return card
+    idle = [card for card in cards if card.idle()]
+    if len(idle) >= count:
+        return idle[0] if count == 1 else idle[:count]
     detail = "; ".join(card.describe() for card in cards)
-    raise NoIdleDevice(f"no idle {cards[0].label} (every device has a compute process): {detail}")
+    reason = "every device has a compute process" if not idle else f"need {count} process-free devices, found {len(idle)}"
+    raise NoIdleDevice(f"no idle {cards[0].label} ({reason}): {detail}")
 
 
 def wait_for_idle(probe: Callable[[], Sequence[Card]], poll_seconds: float = DEFAULT_POLL_SECONDS,
                   max_wait_seconds: float = DEFAULT_MAX_WAIT_SECONDS, sleep: Callable[[float], None] = time.sleep,
-                  clock: Callable[[], float] = time.monotonic) -> Card:
+                  clock: Callable[[], float] = time.monotonic, count: int = 1) -> Card | list[Card]:
     deadline = clock() + max_wait_seconds
     while True:
         try:
-            return select_idle(probe())
+            return select_idle(probe(), count)
         except NoIdleDevice as exc:
             report = str(exc)
         now = clock()
@@ -528,7 +534,14 @@ def load_settings(env: Mapping[str, str] | None = None) -> tuple[float, float]:
             raise ProbeError(f"{name} must be a finite number >= 0, got {raw!r}")
         return value
 
-    return setting(POLL_ENV, DEFAULT_POLL_SECONDS), setting(MAX_WAIT_ENV, DEFAULT_MAX_WAIT_SECONDS)
+    def pick(names: Sequence[str], default: float) -> float:
+        for name in names:
+            if (env.get(name) or "").strip():
+                return setting(name, default)
+        return default
+
+    return (pick((POLL_ENV, LEGACY_POLL_ENV), DEFAULT_POLL_SECONDS),
+            pick((MAX_WAIT_ENV, LEGACY_MAX_WAIT_ENV), DEFAULT_MAX_WAIT_SECONDS))
 
 
 def docker_env(vendor: str, card: Card) -> list[str]:
@@ -536,23 +549,37 @@ def docker_env(vendor: str, card: Card) -> list[str]:
     return [f"{name}={value}" for name in _spec(vendor)["pins"]]
 
 
+def docker_env_for(vendor: str, cards: Sequence[Card]) -> list[str]:
+    pinned = list(dict.fromkeys(pin for card in cards for pin in card.pins))
+    value = ",".join(map(str, pinned))
+    return [f"{name}={value}" for name in _spec(vendor)["pins"]] if pinned else []
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Select an idle accelerator for vLLM verification.")
+    parser = argparse.ArgumentParser(description="Select idle accelerator(s) for app verification.")
     parser.add_argument("vendor", choices=sorted(VENDORS))
+    parser.add_argument("--count", type=int, default=1, help="number of idle devices to select (default: 1)")
     parser.add_argument("--docker-env", action="store_true", help="print KEY=VALUE visibility lines for docker -e")
     args = parser.parse_args(argv)
     try:
         poll, max_wait = load_settings()
-        card = wait_for_idle(lambda: probe_vendor(args.vendor), poll, max_wait)
-        entries = docker_env(args.vendor, card)
+        chosen = wait_for_idle(lambda: probe_vendor(args.vendor), poll, max_wait, count=args.count)
+        cards = [chosen] if isinstance(chosen, Card) else list(chosen)
+        pinned = list(dict.fromkeys(pin for card in cards for pin in card.pins))
+        entries = docker_env_for(args.vendor, cards)
+        if len(pinned) == 1:
+            entries = docker_env(args.vendor, cards[0])
         if not entries:
-            print(f"Warning: {args.vendor} has no usable visibility environment variable; selected {card.label} {card.index} is not pinned in the container", file=sys.stderr)
+            names = ",".join(str(pin) for pin in pinned)
+            target = f"{cards[0].label} {names}"
+            print(f"Warning: {args.vendor} has no usable visibility environment variable; selected {target} is not pinned in the container", file=sys.stderr)
         if args.docker_env:
             if entries:
                 print("\n".join(entries))
         else:
-            print(",".join(map(str, card.pins)))
-        print(f"Selected {card.describe()}", file=sys.stderr)
+            print(",".join(map(str, pinned)))
+        for card in cards:
+            print(f"Selected {card.describe()}", file=sys.stderr)
     except ProbeError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

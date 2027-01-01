@@ -53,7 +53,8 @@
 #   - --app-image mode: the app image tag must exist locally (docker build)
 #
 # Steps:
-#   1. Start runtime container with hardware access (build-config.yml run flags);
+#   1. Pick idle accelerator(s) (shared select_idle_device.py), then start the
+#      runtime container with hardware access (build-config.yml run flags);
 #      with --app-image also start the app image container
 #   2. BEFORE snapshot: torch / triton / flag_gems / numpy (+ site-package path)
 #   3. Default mode: single-step install (no --no-deps) of megatron-core.
@@ -79,6 +80,10 @@ SCENARIO=""
 # own configs.yaml (REPO_ROOT below); explicit --stack-version = use exactly
 # this version, for when the checkout is stale and you don't want to refresh.
 STACK_VERSION=""
+# DEVICE_COUNT: number of idle accelerators to reserve (default 1; the E2E run
+# below is single-process WORLD_SIZE=1, so one device is enough). Pass N to
+# reserve the first N idle enabled devices and pin that set.
+DEVICE_COUNT="${DEVICE_COUNT:-1}"
 
 POSITIONAL_ARGS=()
 while [[ $# -gt 0 ]]; do
@@ -87,11 +92,13 @@ while [[ $# -gt 0 ]]; do
         --app-image) APP_IMAGE="$2"; shift 2 ;;
         --compiler) COMPILER="$2"; shift 2 ;;
         --scenario) SCENARIO="$2"; shift 2 ;;
+        --device-count) DEVICE_COUNT="$2"; shift 2 ;;
         --stack-version) STACK_VERSION="$2"; shift 2 ;;
         --help)
             echo "Usage: $0 <vendor-backend> [--megatron-version <ver>] [--app-image <tag>] [--compiler <c>] [--scenario <training|rl>] [--stack-version <ver>]"
             echo "  --compiler <c>   Compiler path to verify: flagtree | triton (default: runtime default)"
             echo "  --scenario <s>   training (run mock-data pretrain_gpt, the default) | rl (refused — upstream-blocked)"
+            echo "  --device-count N Number of idle devices to reserve and pin (default: 1)"
             echo "  --stack-version  Stack version for the runtime image tag; default: read from the discovered configs.yaml"
             exit 0
             ;;
@@ -111,6 +118,10 @@ BACKEND="${VENDOR_BACKEND#*-}"
 
 if [[ -n "$COMPILER" && "$COMPILER" != "flagtree" && "$COMPILER" != "triton" ]]; then
     echo "Error: --compiler must be 'flagtree' or 'triton' (got '$COMPILER')" >&2
+    exit 1
+fi
+if ! [[ "$DEVICE_COUNT" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Error: --device-count must be a positive integer (got '$DEVICE_COUNT')" >&2
     exit 1
 fi
 
@@ -260,6 +271,30 @@ docker rm -f "${APP_CONTAINER}" 2>/dev/null || true
 # toolkit-over-raw rule and the toolkit_cmd distinction).
 RUN_FLAGS=$(python3 "${REPO_ROOT}/scripts/run_flags.py" "${VENDOR}")
 
+# Pick idle accelerator(s) before starting either container, with the shared
+# selector used by the vLLM launcher: the first DEVICE_COUNT cards with no
+# compute process (memory usage/utilization are reported only). A vendor whose
+# SMI cannot list compute processes is not filtered at all. The visibility env
+# goes after RUN_FLAGS so Docker's last-wins -e override replaces the toolkit
+# default in build-config.yml. The app container gets the same pin because it
+# is the one that runs the E2E step in --app-image mode.
+DEVICE_ENV=()
+_device_env_output=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}" --count "${DEVICE_COUNT}" --docker-env) || { _device_rc=$?; }
+if [[ "${_device_rc:-0}" -ne 0 ]]; then
+    log_error "No idle ${VENDOR} device(s) available (no ${DEVICE_COUNT} card(s) without a compute process); refusing to start the verify container"
+    exit 1
+fi
+while IFS= read -r _device_entry; do
+    [[ -n "${_device_entry}" ]] || continue
+    DEVICE_ENV+=(-e "${_device_entry}")
+done <<< "${_device_env_output}"
+
+if [[ ${#DEVICE_ENV[@]} -eq 0 ]]; then
+    log_warn "${VENDOR} has no usable visibility environment variable; the selected device is not pinned in the container"
+else
+    log_info "Selected ${VENDOR} device(s): ${_device_env_output//$'\n'/ }"
+fi
+
 # Relay the runner proxy into the container. Nodes without direct egress
 # (the 910C ones) only reach the vendor PyPI through the runner proxy — the
 # megatron-app-image.yml build step passes the same proxy to `docker build`,
@@ -281,6 +316,7 @@ fi
 
 docker run -d --name "${CONTAINER}" \
     ${RUN_FLAGS} \
+    "${DEVICE_ENV[@]}" \
     ${PROXY_ARGS} \
     --shm-size=8g \
     "${RUNTIME_IMAGE}" \
@@ -291,6 +327,7 @@ log_info "Container started: ${CONTAINER} (${RUNTIME_IMAGE})"
 if [[ -n "${APP_IMAGE}" ]]; then
     docker run -d --name "${APP_CONTAINER}" \
         ${RUN_FLAGS} \
+        "${DEVICE_ENV[@]}" \
         ${PROXY_ARGS} \
         --shm-size=8g \
         "${APP_IMAGE}" \

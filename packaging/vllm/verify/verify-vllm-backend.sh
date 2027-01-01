@@ -308,10 +308,11 @@ fi
 # replaces the toolkit default in build-config.yml. The app container gets the
 # same pin because it is the one that serves in --app-image mode.
 DEVICE_ENV=()
-_device_env_output=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}" --docker-env) || {
+_device_env_output=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}" --docker-env) || { _device_rc=$?; }
+if [[ "${_device_rc:-0}" -ne 0 ]]; then
     log_error "No idle ${VENDOR} device available (no card without a compute process); refusing to start the verify container"
     exit 1
-}
+fi
 while IFS= read -r _device_entry; do
     [[ -n "${_device_entry}" ]] || continue
     DEVICE_ENV+=(-e "${_device_entry}")
