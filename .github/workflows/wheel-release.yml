@@ -44,6 +44,10 @@ on:
         description: 'pypi target only: upload to test.pypi.org instead of pypi.org (uses TEST_PYPI_UPLOAD)'
         type: boolean
         default: false
+      twine_verbose:
+        description: 'Pass --verbose to twine upload (diagnose HTTP errors)'
+        type: boolean
+        default: false
       version:
         description: 'Full wheel version (transformer_engine only: <upstream>+fl.<flver>, required only for a non-tag ref; a release tag names its own)'
         type: string
@@ -157,7 +161,7 @@ jobs:
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
       PYPI_UPLOAD: ${{ secrets.PYPI_UPLOAD }}
       TEST_PYPI_UPLOAD: ${{ secrets.TEST_PYPI_UPLOAD }}
-      TWINE_VERBOSE: ${{ runner.debug == '1' && '1' || '' }}
+      TWINE_VERBOSE: ${{ inputs.twine_verbose == true && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
