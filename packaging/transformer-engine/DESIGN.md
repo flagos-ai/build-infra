@@ -53,7 +53,7 @@ TE's CUDA kernels are the native path and the dispatch indirection
 recipes install `transformer_engine` from TransformerEngine-FL on NVIDIA too
 (`TE_FL_SKIP_CUDA=1`, same wheel), so the fork runs `--transformer-impl
 transformer_engine` through the plugin dispatch layer there as well. NVIDIA is
-therefore an ordinary fan-out lane from 2026-12-24 on; `scripts/release_te_fl.py`
+therefore an ordinary fan-out lane from 2026-12-24 on; `scripts/release_wheel.py --package transformer_engine`
 has no vendor exclusion list.
 
 The wheel bytes are identical to every other vendor's copy — it still has

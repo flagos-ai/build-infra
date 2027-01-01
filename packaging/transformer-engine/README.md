@@ -50,12 +50,12 @@ not take) or if the version carries no `+fl.<flver>` local label.
 
 ## Release (build + fan-out to every vendor PyPI)
 
-Driven by `scripts/release_te_fl.py`, run from the workflow
-`.github/workflows/te-fl-release.yml`:
+Driven by `scripts/release_wheel.py --package transformer_engine`, run from the generic
+workflow `.github/workflows/wheel-release.yml`:
 
 ```sh
-python3 scripts/release_te_fl.py build-python  --ref v2.17.0+fl.0.3.0
-python3 scripts/release_te_fl.py upload-python  wheels/transformer_engine-2.17.0+fl.0.3.0-py3-none-any.whl
+python3 scripts/release_wheel.py --package transformer_engine build-python  --ref v2.17.0+fl.0.3.0
+python3 scripts/release_wheel.py --package transformer_engine upload-python  wheels/transformer_engine-2.17.0+fl.0.3.0-py3-none-any.whl
 #   --dry-run lists the lanes without uploading
 ```
 
@@ -63,8 +63,8 @@ python3 scripts/release_te_fl.py upload-python  wheels/transformer_engine-2.17.0
 `configs.yaml` is a lane, NVIDIA included — see `DESIGN.md`.
 
 For a non-tag release ref (e.g. `v0.4.0rc1`, whose tag name carries no
-`+fl.<flver>`), pass the full version: `te_fl_ref=v0.4.0rc1`,
-`te_fl_version=2.17.0+fl.0.4.0rc1`.
+`+fl.<flver>`), dispatch with `ref=v0.4.0rc1` and
+`version=2.17.0+fl.0.4.0rc1`.
 
 ## Installing the wheel
 

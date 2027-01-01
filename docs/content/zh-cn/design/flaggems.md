@@ -64,5 +64,5 @@ apt suite。
 
 - [packaging/flaggems/DESIGN.md](https://github.com/flagos-ai/build-infra/blob/main/packaging/flaggems/DESIGN.md) —— 决策，面向维护者。
 - [packaging/flaggems/build.sh](https://github.com/flagos-ai/build-infra/blob/main/packaging/flaggems/build.sh) —— python wheel 构建。
-- [scripts/release_flaggems.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/release_flaggems.py) —— 发布路径（build/upload/update-config）。
+- [scripts/release_wheel.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/release_wheel.py) —— 发布路径（build/upload/update-config）。
 - [scripts/cpp_matrix.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/cpp_matrix.py) —— 哪些后端构建 cpp wheel。

@@ -3,7 +3,7 @@
 Status: **implemented.** `README.md` is the operator-facing companion (how to run the
 build, what the workflow inputs mean); this file is the design of record — why, not what.
 The live answers to "which backends build a cpp wheel" are `scripts/cpp_matrix.py` (filters
-`generate_matrix.py` to rows with a `cmake_backend`) and `scripts/release_flaggems.py`
+`generate_matrix.py` to rows with a `cmake_backend`) and `scripts/release_wheel.py`
 (the release path: build/upload/update-config).
 
 Goal: ship FlagGems two ways — a pure-Python `flag_gems` wheel and per-cmake-backend
@@ -63,9 +63,9 @@ objdump — the objdump gate belongs to the FlagTree line.
 
 - `packaging/flaggems/README.md` — how to run the build, what each workflow input means.
 - `packaging/flaggems/build.sh` — the python-wheel build (clone → stamp → `pip wheel` → gate).
-- `scripts/release_flaggems.py` — the release path: `build-python` / `upload-python` /
+- `scripts/release_wheel.py` — the release path: `build-python` / `upload-python` /
   `build-cpp` / `upload-cpp` / `update-config`.
 - `scripts/cpp_matrix.py` — which backends build a cpp wheel (rows with `cmake_backend`).
-- `.github/workflows/flaggems-wheel.yml` (daily + RC line), `flaggems-release.yml` (release),
+- `.github/workflows/flaggems-wheel.yml` (daily + RC line), `wheel-release.yml` (release),
   `flaggems-deb.yml` (deb release path).
 - Docs site: Design → FlagGems (operator summary, links back here).

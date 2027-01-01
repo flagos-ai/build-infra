@@ -187,7 +187,7 @@ FlagOS runtime 镜像锁定一致——记录于 `configs.yaml` 全局属性 `fl
 （当前 `5.3.2`）。
 
 发现 FlagGems bug 时先提 PR；合并后用**新的** GIT Tag 重新打包、重新上传
-（流程走 build-infra 的 `flaggems-release.yml`）。
+（流程走 build-infra 的 `wheel-release.yml`）。
 
 > **注意（历史教训）：** 曾经出现过删除 `v5.3.2` 再用同名 `v5.3.2` 重打的
 > 操作（见 §6）。改写已发布的 tag 会破坏可复现性，应避免——bug 修复一律用
