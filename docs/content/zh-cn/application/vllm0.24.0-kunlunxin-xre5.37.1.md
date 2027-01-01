@@ -42,7 +42,7 @@ title: "vllm0.24.0-kunlunxin-xre5.37.1"
 `vllm==0.24.0+flagos`
 
 
-`vllm-plugin-fl==0.3.0`
+`vllm-plugin-fl==0.3.1`
 
 ## 环境变量
 
@@ -53,12 +53,12 @@ title: "vllm0.24.0-kunlunxin-xre5.37.1"
 
 ## 启动
 
-**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-kunlunxin-xre5.37.1:2.3.0-0.3.0`
+**已发布:** `harbor.baai.ac.cn/flagos-app/vllm0.24.0-kunlunxin-xre5.37.1:2.3.0-0.3.1`
 
 镜像名较长——先将其设为变量：
 
 ```bash
-IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-kunlunxin-xre5.37.1:2.3.0-0.3.0
+IMG=harbor.baai.ac.cn/flagos-app/vllm0.24.0-kunlunxin-xre5.37.1:2.3.0-0.3.1
 ```
 
 下方命令已包含本后端为该镜像推荐的额外 `docker run` 选项。
