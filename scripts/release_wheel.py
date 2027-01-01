@@ -139,12 +139,16 @@ PACKAGES: dict[str, dict] = {
         "build_env_var": "FLAGGEMS_REF",
         "wheel_glob": "flag_gems-*.whl",
         "version_arg": False,
+        "has_cpp": True,
+        "update_config": True,
     },
     "transformer_engine": {
         "build_script": ROOT / "packaging" / "transformer-engine" / "build.sh",
         "build_env_var": "TE_FL_REF",
         "wheel_glob": "transformer_engine-*.whl",
         "version_arg": True,
+        "has_cpp": False,
+        "update_config": False,
     },
 }
 
@@ -197,10 +201,29 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
     ``--repo`` replaces that whole set with the named repos — the release-cycle
     candidate lane. Hosted and daily are replaced too.
 
-    A package marked ``publish.pypi: true`` in packaging/packages.yaml is also
-    uploaded to public PyPI; the RC lane never does that.
+    A package marked ``publish.pypi: true`` in packaging/packages.yaml can also
+    target public PyPI with ``--target pypi``: the wheel goes to PyPI instead of
+    the internal Nexus fan-out. The RC lane and unmarked packages never do that.
     """
     _package_or_exit(args.package)
+    target = getattr(args, "target", "nexus")
+    if target == "pypi":
+        if not publish_pypi(args.package):
+            sys.exit(
+                f"Error: {args.package} is not marked publish.pypi: true in "
+                "packaging/packages.yaml — public PyPI is not available for it"
+            )
+        if args.repo:
+            sys.exit("Error: --repo is the RC lane and is incompatible with --target pypi")
+        wheel = Path(args.wheel)
+        if args.dry_run:
+            print(f"[dry-run] would upload {wheel.name} to public PyPI ({PUBLIC_PYPI_URL})")
+            return
+        print(">>> uploading to public PyPI")
+        twine_upload(wheel, PUBLIC_PYPI_URL, public=True)
+        print("  OK  public")
+        return
+
     cfg = _load_configs()
     urls = _pypi_urls(cfg)
     # An RC goes to one named repo instead of the fleet, which keeps serving the
@@ -240,14 +263,6 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
     print(f"Uploaded to {ok}/{len(urls)} vendor PyPIs (errors: {fail}).")
     if fail:
         sys.exit(1)
-
-    # Public PyPI has no per-vendor fan-out and rejects a duplicate file;
-    # upload it once, only after the internal release fan-out has succeeded.
-    # The opt-in is conservative: unmarked packages stay Nexus-only.
-    if not args.repo and publish_pypi(args.package):
-        print(">>> uploading to public PyPI")
-        twine_upload(wheel, PUBLIC_PYPI_URL, public=True)
-        print("  OK  public")
 
 
 # ── FlagGems-only: build-cpp ─────────────────────────────────────────────────
@@ -411,6 +426,9 @@ def main() -> None:
     up.add_argument("--repo", action="append", default=[],
                     help="publish to this Nexus repo instead of the vendor fan-out "
                          "(repeatable; e.g. --repo flagos-pypi-230)")
+    up.add_argument("--target", choices=["nexus", "pypi"], default="nexus",
+                    help="nexus (default) = vendor fan-out + daily; "
+                         "pypi = public PyPI (requires publish.pypi: true)")
     up.add_argument("--dry-run", action="store_true", help="Print without uploading")
     up.set_defaults(func=cmd_upload_python)
 
