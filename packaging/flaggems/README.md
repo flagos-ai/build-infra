@@ -107,16 +107,16 @@ the wheel is platform-independent: no backend matrix, no builder stage.
 ## Release workflow, and the RC lane
 
 
-`.github/workflows/wheel-release.yml` dispatches with `flaggems_ref` (the
-tag; the wheel version comes from it) and publishes the same `py3-none-any`
-wheel to every vendor index, hosted and daily, then opens the `update-config`
-PR that moves `configs.yaml` `flaggems:`.
+`.github/workflows/wheel-release.yml` dispatches with `package=flag_gems` and
+`ref=<tag>` (the wheel version comes from the tag) and publishes the same
+`py3-none-any` wheel to every vendor index, hosted and daily, then opens the
+`update-config` PR that moves `configs.yaml` `flaggems:`.
 
 `pypi_repo` replaces that fan-out with one named repo — the release cycle's
 candidate lane (`flagos-pypi-230`):
 
 ```sh
-gh workflow run wheel-release.yml -f flaggems_ref=v5.5.0rc1 -f pypi_repo=flagos-pypi-230
+gh workflow run wheel-release.yml -f package=flag_gems -f ref=v5.5.0rc1 -f pypi_repo=flagos-pypi-230
 ```
 
 Nothing then reaches a vendor index, hosted or daily, and `update-config` is
