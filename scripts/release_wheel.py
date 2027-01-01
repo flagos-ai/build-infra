@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # ── publication helpers ──────────────────────────────────────────────────────
 
 PUBLIC_PYPI_URL = "https://upload.pypi.org/legacy/"
+TEST_PYPI_URL = "https://test.pypi.org/legacy/"
 
 
 def publish_pypi(name: str) -> bool:
@@ -60,15 +61,20 @@ def publish_pypi(name: str) -> bool:
     return False
 
 
-def twine_upload(wheel: Path, repo_url: str, *, public: bool = False) -> None:
+def twine_upload(
+    wheel: Path, repo_url: str, *, public: bool = False,
+    credential: str = "",
+) -> None:
     """Upload a wheel through twine, reading the credential from the environment.
 
     Credentials are passed via env vars so they never appear in logs.
     ``repo_url`` is a pip index URL (ends with ``/simple``) for Nexus; twine
     needs the bare repository URL, so that suffix is stripped. Public PyPI is
-    already in the bare repository form and uses the API token convention.
+    already in the bare repository form and uses the API token convention;
+    test.pypi.org uses the same token convention with ``TEST_PYPI_UPLOAD``.
     """
-    credential = "PYPI_UPLOAD" if public else "NEXUS_TOKEN"
+    if not credential:
+        credential = "PYPI_UPLOAD" if public else "NEXUS_TOKEN"
     token = os.environ.get(credential, "")
     if not token:
         sys.exit(f"ERROR: {credential} env var is empty or unset")
@@ -215,13 +221,17 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
             )
         if args.repo:
             sys.exit("Error: --repo is the RC lane and is incompatible with --target pypi")
+        testpypi = getattr(args, "testpypi", False)
+        url = TEST_PYPI_URL if testpypi else PUBLIC_PYPI_URL
+        lane = "test PyPI" if testpypi else "public PyPI"
+        credential = "TEST_PYPI_UPLOAD" if testpypi else "PYPI_UPLOAD"
         wheel = Path(args.wheel)
         if args.dry_run:
-            print(f"[dry-run] would upload {wheel.name} to public PyPI ({PUBLIC_PYPI_URL})")
+            print(f"[dry-run] would upload {wheel.name} to {lane} ({url})")
             return
-        print(">>> uploading to public PyPI")
-        twine_upload(wheel, PUBLIC_PYPI_URL, public=True)
-        print("  OK  public")
+        print(f">>> uploading to {lane}")
+        twine_upload(wheel, url, public=True, credential=credential)
+        print(f"  OK  {lane}")
         return
 
     cfg = _load_configs()
@@ -429,6 +439,9 @@ def main() -> None:
     up.add_argument("--target", choices=["nexus", "pypi"], default="nexus",
                     help="nexus (default) = vendor fan-out + daily; "
                          "pypi = public PyPI (requires publish.pypi: true)")
+    up.add_argument("--testpypi", action="store_true",
+                    help="with --target pypi, upload to test.pypi.org using "
+                         "TEST_PYPI_UPLOAD instead of upload.pypi.org")
     up.add_argument("--dry-run", action="store_true", help="Print without uploading")
     up.set_defaults(func=cmd_upload_python)
 

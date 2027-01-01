@@ -34,12 +34,16 @@ on:
         type: string
         required: true
       target:
-        description: 'Publish target: nexus (vendor fan-out + daily, default) or pypi (public PyPI, requires publish.pypi: true)'
+        description: 'Publish target: nexus (vendor fan-out + daily, default) or pypi (requires publish.pypi: true)'
         type: choice
         options:
           - nexus
           - pypi
         default: nexus
+      testpypi:
+        description: 'pypi target only: upload to test.pypi.org instead of pypi.org (uses TEST_PYPI_UPLOAD)'
+        type: boolean
+        default: false
       version:
         description: 'Full wheel version (transformer_engine only: <upstream>+fl.<flver>, required only for a non-tag ref; a release tag names its own)'
         type: string
@@ -151,6 +155,7 @@ jobs:
       WHEEL_GLOB: ${{ needs.resolve.outputs.wheel_glob }}
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
       PYPI_UPLOAD: ${{ secrets.PYPI_UPLOAD }}
+      TEST_PYPI_UPLOAD: ${{ secrets.TEST_PYPI_UPLOAD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -174,6 +179,7 @@ jobs:
           wheel=$(ls -t wheels/$WHEEL_GLOB 2>/dev/null | head -1)
           args=(--target "$TARGET")
           [ -n "$PYPI_REPO" ] && args+=(--repo "$PYPI_REPO")
+          [ "${{ inputs.testpypi }}" = "true" ] && args+=(--testpypi)
           python3 scripts/release_wheel.py --package "$PACKAGE" upload-python "$wheel" "${args[@]}"
       - name: Record the publish events in the manifest
         env:
