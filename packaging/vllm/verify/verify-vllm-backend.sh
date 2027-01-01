@@ -301,13 +301,15 @@ if [[ " ${RUN_FLAGS} " != *" --network "* ]]; then
     RUN_FLAGS="${RUN_FLAGS} --network host"
 fi
 
-# Pick an idle accelerator before starting either container. The visibility
-# env is spliced after RUN_FLAGS so Docker's last-wins -e override replaces the
-# toolkit default in build-config.yml. The app container gets the same pin
-# because it is the one that serves in --app-image mode.
+# Pick an idle accelerator before starting either container: the first card
+# with no compute process (memory usage and utilization are reported only, and
+# a vendor whose SMI cannot list compute processes is not filtered at all). The
+# visibility env is spliced after RUN_FLAGS so Docker's last-wins -e override
+# replaces the toolkit default in build-config.yml. The app container gets the
+# same pin because it is the one that serves in --app-image mode.
 DEVICE_ENV=()
 _device_env_output=$(python3 "${REPO_ROOT}/scripts/select_idle_device.py" "${VENDOR}" --docker-env) || {
-    log_error "No idle ${VENDOR} device available; refusing to start the verify container"
+    log_error "No idle ${VENDOR} device available (no card without a compute process); refusing to start the verify container"
     exit 1
 }
 while IFS= read -r _device_entry; do

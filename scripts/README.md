@@ -10,7 +10,7 @@
 | `generate_matrix.py` | 从 configs.yaml 生成 CI matrix JSON（trigger/runtime/verify 等 workflow 的矩阵源） | ✅ |
 | `runner_info.py` | `build-config.yml runners` 的唯一读取处：`labels_for()` 取 `runs-on`，`alias_for()` 取同机 ssh 别名 | ✅ |
 | `run_flags.py` | `build-config.yml run` 的唯一读取处：`docker_flags()` 按 toolkit → raw → default 取 `docker run` 设备 flags（只声明 toolkit_cmd 的包装命令直接报错，不静默返回空），`launch_tiers()` 给文档页提供启动层级 | ✅ |
-| `select_idle_device.py` | vLLM verify 启动前的节点侧空闲卡探测：覆盖 build-config.yml `run.vendors` 全部 14 个厂商；SMI 命令与 30000 MiB 空闲显存阈值对齐 FlagGems `tools/gpu_check_<vendor>.sh`（`VLLM_VERIFY_DEVICE_MIN_FREE_MIB` 可覆盖），选首张显存足够且无计算进程的卡（SMI 能顺便暴露计算进程时判忙并在失败报告中列出进程属主），无空闲卡时每 120s 重试、最长 600s（`VLLM_VERIFY_DEVICE_POLL_SECONDS`/`VLLM_VERIFY_DEVICE_MAX_WAIT_SECONDS` 可覆盖）；`--docker-env` 按厂商输出 `*_VISIBLE_DEVICES` 形式的 docker `-e` pin，stdout 默认输出卡号 | ✅ |
+| `select_idle_device.py` | vLLM verify 启动前的节点侧空闲卡探测：覆盖 build-config.yml `run.vendors` 全部 14 个厂商；SMI 命令与重试默认值对齐 FlagGems `tools/gpu_check_<vendor>.sh`。选首张无计算进程的卡（SMI 能顺便暴露计算进程时判忙并在失败报告中列出每张卡的用量/利用率和进程属主；显存/利用率仅作诊断，不设阈值；SMI 无法列出计算进程的厂商（如 `evas`、`tsingmicro`）保留取首张卡并在报告中注明），无空闲卡时每 120s 重试、最长 600s（`VLLM_VERIFY_DEVICE_POLL_SECONDS`/`VLLM_VERIFY_DEVICE_MAX_WAIT_SECONDS` 可覆盖）；`--docker-env` 按厂商输出 `*_VISIBLE_DEVICES` 形式的 docker `-e` pin，stdout 默认输出卡号 | ✅ |
 | `app_env.py` | configs.yaml `env.app` / `app_launch` 的唯一解析处：`app_env()` 合并裸 app 键与版本限定覆盖键（`vllm0.32.0`），`launch_flags()` 取应用层推荐的额外 `docker run` 选项；build 矩阵、bundle 与 docs 生成共用 | ✅ |
 | `backend_enabled.py` | configs.yaml `enabled: false`（冻结后端）的唯一判定处，build 侧与状态报告共用 | — |
 | `check_disk_space.py` | 每个镜像构建 workflow 的第一步：向 `docker info` 要 data root，按它所在文件系统的空闲量判定（`--min-gb`），并报告 workspace / containerd root；替代了只在 workspace 卷上看的 `df -P .` | ✅ |

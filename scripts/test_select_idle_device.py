@@ -157,7 +157,7 @@ def sample_hygon():
         ("hy-smi", "--showmeminfo", "vram"): mem,
         ("hy-smi", "--showuse"): use,
         ("hy-smi", "--showpids"): "No KFD PIDs currently running!\n",
-    }), 1
+    }), 0
 
 
 def sample_metax():
@@ -243,7 +243,7 @@ def sample_tsingmicro():
         "|                          |  6    0000:5c:00.0   45C   66W / 200W    8224M / 65536M     0%    |",
         "|                          |  7    0000:5d:00.0   43C   65W / 200W    8224M / 65536M     0%    |",
     ]) + "\n"
-    return runner_for({("tsm_smi",): text}), 1
+    return runner_for({("tsm_smi",): text}), 0
 
 
 def sample_enflame():
@@ -269,10 +269,10 @@ def sample_sunrise():
         "| Processes:                                                                      |",
         "|  GPU   GI   CI        PID   Type   Process name                      GPU Memory |",
         "|=================================================================================|",
-        "|    No running processes found                                                   |",
+        "|    0   N/A  N/A   224004      C   python3                                 7452MiB |",
         "+---------------------------------------------------------------------------------+",
     ]) + "\n"
-    return runner_for({("pt_smi",): text}), 0
+    return runner_for({("pt_smi",): text}), 1
 
 
 def sample_evas():
@@ -281,7 +281,7 @@ def sample_evas():
         "|      40C              149W /     400W   |   1540MiB /   49152MiB |                   0% |",
         "+-----------------------------------------+------------------------+----------------------+",
         "|  1  E100                                |  0000:32:00.0          |                  N/A |",
-        "|      37C              146W /     400W   |   1540MiB /   49152MiB |                   0% |",
+        "|      37C              146W /     400W   |    512MiB /   49152MiB |                   0% |",
         "+-----------------------------------------+------------------------+----------------------+",
         "| Processes:                                                                              |",
         "|  TPU    PID            Process name                                     TPU Memory Usage|",
@@ -289,6 +289,7 @@ def sample_evas():
         "|    0    N/A            No running processes                                         N/A |",
         "+-----------------------------------------------------------------------------------------+",
     ]) + "\n"
+    text = text.replace("| Processes:", "| Other:").replace("|    0    N/A            No running processes                                         N/A |\n", "")
     return runner_for({("ev-smi",): text}), 0
 
 
@@ -311,23 +312,31 @@ SAMPLES = {
 
 
 REPO_ROOT = SCRIPT_DIR.parent
-PROCESS_VENDORS = ("amd", "nvidia", "ascend", "metax", "mthreads", "iluvatar", "cambricon", "kunlunxin", "enflame", "thead")
+PROCESS_VENDORS = ("amd", "nvidia", "ascend", "hygon", "metax", "mthreads", "iluvatar", "cambricon", "kunlunxin", "enflame", "sunrise", "thead")
+# Vendors whose SMI has no cheap compute-process view at all.
+NO_PROCESS_VENDORS = {"evas", "tsingmicro"}
+# Whether the fake SMI output for a vendor includes a busy card (rest is "no process").
+BUSY_SAMPLE = set(PROCESS_VENDORS) - {"hygon"}
 OWNERS = {
-    "amd": "python3 (pid 4321, 512 MiB)",
-    "nvidia": "python3 (pid 4321, 512 MiB)",
-    "ascend": "VLLM::EngineCore (pid 583248, 45000 MiB)",
-    "metax": "python3 (pid 224004, 7452 MiB)",
-    "mthreads": "python3 (pid 4321, 512 MiB)",
-    "iluvatar": "python3 (pid 4321, 512 MiB)",
-    "cambricon": "python3 (pid 4321, 512 MiB)",
-    "kunlunxin": "VLLM::EngineCore (pid 583248, 45000 MiB)",
-    "enflame": "python3 (pid 4321)",
-    "thead": "python3 (pid 4321, 512 MiB)",
+    "amd": "python3",
+    "nvidia": "python3",
+    "ascend": "VLLM::EngineCore",
+    "hygon": "python3",
+    "metax": "python3",
+    "mthreads": "python3",
+    "iluvatar": "python3",
+    "cambricon": "python3",
+    "kunlunxin": "VLLM::EngineCore",
+    "enflame": "python3",
+    "sunrise": "python3",
+    "evas": "python3",
+    "tsingmicro": "python3",
+    "thead": "python3",
 }
 EXPECTED_PINS = {
-    "amd": (1,), "nvidia": (1,), "ascend": (2, 3), "hygon": (1,), "metax": (1,),
+    "amd": (1,), "nvidia": (1,), "ascend": (2, 3), "hygon": (0,), "metax": (1,),
     "mthreads": (1,), "iluvatar": (1,), "cambricon": (1,), "kunlunxin": (1,),
-    "tsingmicro": (4, 5, 6, 7), "enflame": (1,), "sunrise": (0,), "evas": (0,),
+    "tsingmicro": (0, 1, 2, 3), "enflame": (1,), "sunrise": (1,), "evas": (0,),
     "thead": (1,),
 }
 
@@ -362,8 +371,27 @@ class VendorTableTest(unittest.TestCase):
         self.assertEqual(set(probe.VENDORS), VENDORS_14)
         for vendor, command in commands.items():
             with self.subTest(vendor=vendor):
-                self.assertTrue(" ".join(probe.VENDORS[vendor].mem[0]).startswith(command))
-        self.assertEqual([v for v in sorted(probe.VENDORS) if not probe.VENDORS[v].pins], ["evas"])
+                self.assertTrue(" ".join(probe.VENDORS[vendor]["mem"][0]).startswith(command))
+        self.assertEqual([v for v in sorted(probe.VENDORS) if not probe.VENDORS[v].get("pins")], ["evas"])
+        # A vendor's fake SMI either exposes a process view (the probe learns "no running
+        # processes" or an owner) or it never claims to know, keeping the first device.
+        no_proc = {vendor for vendor in probe.VENDORS if not probe.probe_vendor(vendor, SAMPLES[vendor]()[0])[0].proc_known}
+        self.assertEqual(no_proc, NO_PROCESS_VENDORS)
+
+
+    def test_smis_without_process_list_keep_first_device(self) -> None:
+        for vendor in sorted(NO_PROCESS_VENDORS):
+            with self.subTest(vendor=vendor):
+                runner, _ = SAMPLES[vendor]()
+                cards = probe.probe_vendor(vendor, runner)
+                self.assertGreater(len(cards), 1)
+                for card in cards:
+                    self.assertFalse(card.proc_known)
+                    self.assertIn("compute processes not reported by SMI (first device kept, no process check)", card.describe())
+                # Less-used cards are not preferred when the SMI has no process list.
+                self.assertTrue(any(card.used < cards[0].used for card in cards[1:]))
+                chosen = probe.select_idle(cards)
+                self.assertEqual((chosen.index, chosen.pins), (0, cards[0].pins))
 
 
 class VendorProbeTest(unittest.TestCase):
@@ -376,25 +404,39 @@ class VendorProbeTest(unittest.TestCase):
                 self.assertEqual([card.index for card in cards], list(range(len(cards))))
                 card = probe.select_idle(cards)
                 self.assertEqual((card.index, card.pins), (expected, EXPECTED_PINS[vendor]))
-                expected_env = [f"{name}={','.join(map(str, card.pins))}" for name in probe.VENDORS[vendor].pins]
+                expected_env = [f"{name}={','.join(map(str, card.pins))}" for name in probe.VENDORS[vendor].get("pins", ())]
                 self.assertEqual(probe.docker_env(vendor, card), expected_env)
+
+    def test_idle_selection_skips_process_owners(self) -> None:
+        for vendor in sorted(SAMPLES):
+            with self.subTest(vendor=vendor):
+                runner, expected = SAMPLES[vendor]()
+                cards = probe.probe_vendor(vendor, runner)
+                if vendor in BUSY_SAMPLE:
+                    self.assertTrue(any(card.procs for card in cards), vendor)
+                card = probe.select_idle(cards)
+                first = next(c for c in cards if not c.procs)
+                self.assertEqual((card.index, card.pins), (first.index, first.pins))
+                self.assertEqual((card.index, card.pins), (expected, EXPECTED_PINS[vendor]))
+                self.assertFalse(card.procs)
 
     def test_no_idle_report_names_every_card_and_process_owner(self) -> None:
         for vendor in sorted(SAMPLES):
             with self.subTest(vendor=vendor):
-                runner, _ = SAMPLES[vendor]()
+                runner, expected = SAMPLES[vendor]()
                 cards = probe.probe_vendor(vendor, runner)
+                owner = probe.Proc("424242", OWNERS[vendor], 123.0)
+                marked = [probe.Card(c.index, c.used, c.total, c.util, (owner,), c.pins, c.label, c.proc_known) for c in cards]
                 with self.assertRaises(probe.NoIdleDevice) as ctx:
-                    probe.select_idle(cards, min_free_mib=10**9)
+                    probe.select_idle(marked)
                 report = str(ctx.exception)
-                self.assertIn("need >= 1000000000 MiB free and no compute process", report)
-                for card in cards:
+                self.assertIn("every device has a compute process", report)
+                for card in marked:
                     self.assertIn(card.describe(), report)
-                    self.assertIn(f"{probe._fmt(card.free)} MiB free", report)
-                if vendor in PROCESS_VENDORS:
-                    self.assertIn(OWNERS[vendor], report)
+                    self.assertIn(f"{probe._fmt(card.used)}/{probe._fmt(card.total)} MiB used", report)
+                self.assertIn(OWNERS[vendor], report)
 
-    def test_process_query_failure_degrades_to_memory_only(self) -> None:
+    def test_process_query_failure_degrades_to_first_device(self) -> None:
         runner, _ = SAMPLES["mthreads"]()
         def run(argv):
             if tuple(argv) == ("mthreads-gmi",):
@@ -402,7 +444,7 @@ class VendorProbeTest(unittest.TestCase):
             return runner(argv)
         cards = probe.probe_vendor("mthreads", run)
         self.assertFalse(cards[0].proc_known)
-        self.assertIn("compute processes unavailable from SMI", cards[0].describe())
+        self.assertIn("compute processes not reported by SMI (first device kept, no process check)", cards[0].describe())
         self.assertEqual(probe.select_idle(cards).index, 0)
 
     def test_hygon_shared_process_fallback_marks_cards_busy(self) -> None:
@@ -412,31 +454,59 @@ class VendorProbeTest(unittest.TestCase):
                 return "HCU[0] : Process id: 12345, Process name: python3, Used memory: 1024 MB\n"
             return runner(argv)
         cards = probe.probe_vendor("hygon", run)
-        self.assertEqual(str(cards[0].procs[0]), "python3 (pid 12345)")
+        self.assertEqual([str(card.procs[0]) for card in cards], ["python3 (pid 12345)", "python3 (pid 12345)"])
         with self.assertRaises(probe.NoIdleDevice) as ctx:
             probe.select_idle(cards)
         self.assertIn("python3 (pid 12345)", str(ctx.exception))
 
 
 class SelectionTest(unittest.TestCase):
-    def test_threshold_boundary_and_utilization_is_informational(self) -> None:
-        def card(index, free, util, procs=()):
-            return probe.Card(index, 100000.0 - free, 100000.0, free, util, tuple(procs), (index,), "GPU")
-        self.assertTrue(card(0, 30000.0, 100.0).idle(30000.0))
-        self.assertFalse(card(0, 29999.9, 0.0).idle(30000.0))
-        self.assertFalse(card(0, 100000.0, 0.0, (probe.Proc("1", "python3"),)).idle(30000.0))
-        chosen = probe.select_idle([card(0, 29999.0, 0.0), card(1, 30000.0, 99.0)])
+    def test_used_memory_without_process_is_idle_and_no_memory_env_remains(self) -> None:
+        env_prefix = "VLLM_VERIFY_DEVICE_"
+        names = [name for name in dir(probe) if name.isupper() or name.startswith("DEFAULT_")]
+        self.assertEqual([name for name in names if "MIN_FREE" in name or "THRESHOLD" in name or "MEM_MIB" in name], [])
+        env_names = sorted(v for v in vars(probe).values() if isinstance(v, str) and v.startswith(env_prefix))
+        self.assertEqual(env_names, [probe.MAX_WAIT_ENV, probe.POLL_ENV])
+        source = (SCRIPT_DIR / "select_idle_device.py").read_text()
+        self.assertNotIn(env_prefix + "MIN_FREE_MIB", source)
+        self.assertNotIn("DEFAULT_MIN_FREE_MIB", source)
+        with mock.patch.dict(os.environ, {env_prefix + "MIN_FREE_MIB": "999999999"}):
+            self.assertEqual(probe.load_settings(), (120.0, 600.0))
+            huge = probe.Card(0, 0.0, 100000.0, 0.0, (), (0,), "GPU")
+            self.assertEqual(probe.select_idle([huge]).index, 0)
+        heavy = probe.Card(0, 80000.0, 100000.0, 100.0, (), (0,), "GPU")
+        later = probe.Card(1, 0.0, 100000.0, 0.0, (), (1,), "GPU")
+        self.assertTrue(heavy.idle())
+        self.assertEqual(probe.select_idle([heavy, later]).index, 0)
+        with mock.patch.dict(os.environ, {probe.POLL_ENV: "7", probe.MAX_WAIT_ENV: "9"}):
+            self.assertEqual(probe.load_settings(), (7.0, 9.0))
+
+    def test_utilization_is_informational_and_first_process_free_card_wins(self) -> None:
+        def card(index, used, util, procs=()):
+            return probe.Card(index, float(used), 100000.0, util, tuple(procs), (index,), "GPU")
+        self.assertTrue(card(0, 100000.0, 100.0).idle())
+        self.assertFalse(card(0, 0.0, 0.0, (probe.Proc("1", "python3"),)).idle())
+        chosen = probe.select_idle([card(0, 99999.0, 0.0, (probe.Proc("1", "python3"),)), card(1, 90000.0, 99.0), card(2, 0.0, 0.0)])
         self.assertEqual(chosen.index, 1)
+
+    def test_no_idle_failure_message_names_all_cards(self) -> None:
+        cards = [probe.Card(0, 45000.0, 81920.0, 0.0, (probe.Proc("1", "python3", 500.0),), (0,), "GPU")]
+        with self.assertRaises(probe.NoIdleDevice) as ctx:
+            probe.select_idle(cards)
+        message = str(ctx.exception)
+        self.assertIn("no idle GPU (every device has a compute process)", message)
+        self.assertIn("45000/81920 MiB used", message)
+        self.assertIn("python3 (pid 1, 500 MiB)", message)
 
 
 class WaitTest(unittest.TestCase):
     @staticmethod
     def busy_card(index=0):
-        return probe.Card(index, 80000.0, 100000.0, 20000.0, 80.0, (probe.Proc("1", "python3", 500.0),), (index,), "GPU")
+        return probe.Card(index, 80000.0, 100000.0, 80.0, (probe.Proc("1", "python3", 500.0),), (index,), "GPU")
 
     @staticmethod
     def idle_card(index=0):
-        return probe.Card(index, 0.0, 100000.0, 100000.0, 0.0, (), (index,), "GPU")
+        return probe.Card(index, 0.0, 100000.0, 0.0, (), (index,), "GPU")
 
     def test_retry_then_success(self) -> None:
         calls, sleeps, now = [], [], [0.0]
@@ -448,7 +518,7 @@ class WaitTest(unittest.TestCase):
             return [self.idle_card(1)] if len(calls) > 2 else [self.busy_card(0)]
         stderr = io.StringIO()
         with redirect_stderr(stderr):
-            card = probe.wait_for_idle(query, 30000.0, 120.0, 600.0, sleep=sleep, clock=lambda: now[0])
+            card = probe.wait_for_idle(query, 120.0, 600.0, sleep=sleep, clock=lambda: now[0])
         self.assertEqual((card.index, len(calls), sleeps), (1, 3, [120.0, 120.0]))
         self.assertIn("retrying in 120s", stderr.getvalue())
 
@@ -461,7 +531,7 @@ class WaitTest(unittest.TestCase):
         stderr = io.StringIO()
         with redirect_stderr(stderr):
             with self.assertRaises(probe.NoIdleDevice) as ctx:
-                probe.wait_for_idle(lambda: cards, 30000.0, 120.0, 600.0, sleep=sleep, clock=lambda: now[0])
+                probe.wait_for_idle(lambda: cards, 120.0, 600.0, sleep=sleep, clock=lambda: now[0])
         message = str(ctx.exception)
         self.assertEqual(sleeps, [120.0, 120.0, 120.0, 120.0, 120.0])
         self.assertIn("timed out after waiting 600s", message)
@@ -481,10 +551,10 @@ class WaitTest(unittest.TestCase):
 
 class SettingsAndMainTest(unittest.TestCase):
     def test_settings_defaults_and_env_overrides(self) -> None:
-        self.assertEqual(probe.load_settings({}), (30000.0, 120.0, 600.0))
-        overridden = {probe.MIN_FREE_ENV: " 100 ", probe.POLL_ENV: "0", probe.MAX_WAIT_ENV: "2.5"}
-        self.assertEqual(probe.load_settings(overridden), (100.0, 0.0, 2.5))
-        for name, value in ((probe.MIN_FREE_ENV, "abc"), (probe.POLL_ENV, "-1"), (probe.MAX_WAIT_ENV, "nan")):
+        self.assertEqual(probe.load_settings({}), (120.0, 600.0))
+        overridden = {probe.POLL_ENV: "0", probe.MAX_WAIT_ENV: "2.5"}
+        self.assertEqual(probe.load_settings(overridden), (0.0, 2.5))
+        for name, value in ((probe.POLL_ENV, "abc"), (probe.POLL_ENV, "-1"), (probe.MAX_WAIT_ENV, "nan")):
             with self.subTest(name=name), self.assertRaises(probe.ProbeError):
                 probe.load_settings({name: value})
 

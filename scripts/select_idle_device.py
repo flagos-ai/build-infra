@@ -15,10 +15,11 @@
 
 """Select an idle accelerator for the vLLM verify launcher.
 
-SMI commands, the 30000 MiB free-memory threshold, and the 120s/600s retry
-defaults follow FlagGems tools/gpu_check_<vendor>.sh.  A card is idle when it
-has enough free memory and, where the SMI exposes compute processes cheaply,
-no compute process is using it.  Utilization is informational only.
+SMI commands and the 120s/600s retry defaults follow FlagGems
+tools/gpu_check_<vendor>.sh.  A card is idle when it has no compute process,
+where the SMI exposes compute processes cheaply; the first such device is
+selected.  Vendors whose SMI reports no process list keep the first-device
+rule.  Memory usage and utilization are diagnostics only.
 """
 
 from __future__ import annotations
@@ -35,10 +36,8 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Sequence
 
-DEFAULT_MIN_FREE_MIB = 30000.0
 DEFAULT_POLL_SECONDS = 120.0
 DEFAULT_MAX_WAIT_SECONDS = 600.0
-MIN_FREE_ENV = "VLLM_VERIFY_DEVICE_MIN_FREE_MIB"
 POLL_ENV = "VLLM_VERIFY_DEVICE_POLL_SECONDS"
 MAX_WAIT_ENV = "VLLM_VERIFY_DEVICE_MAX_WAIT_SECONDS"
 CAPTURE_TIMEOUT = 120
@@ -68,21 +67,21 @@ class Card:
     index: int
     used: float
     total: float
-    free: float
     util: float | None
     procs: tuple[Proc, ...]
     pins: tuple[int, ...]
     label: str
     proc_known: bool = True
 
-    def idle(self, min_free_mib: float) -> bool:
-        return self.free >= min_free_mib and not self.procs
+    def idle(self) -> bool:
+        return not self.procs
 
     def describe(self) -> str:
         util = "util n/a" if self.util is None else f"util {_fmt(self.util)}%"
-        procs = "processes: " + ", ".join(map(str, self.procs)) if self.procs else ("no compute process" if self.proc_known else "compute processes unavailable from SMI")
+        procs = ("processes: " + ", ".join(map(str, self.procs)) if self.procs else "no compute process" if self.proc_known
+                 else "compute processes not reported by SMI (first device kept, no process check)")
         pins = f" [pins {','.join(map(str, self.pins))}]" if self.pins != (self.index,) else ""
-        return f"{self.label} {self.index}{pins}: {_fmt(self.used)}/{_fmt(self.total)} MiB used, {_fmt(self.free)} MiB free, {util}, {procs}"
+        return f"{self.label} {self.index}{pins}: {_fmt(self.used)}/{_fmt(self.total)} MiB used, {util}, {procs}"
 
 
 NUM = r"\d+(?:\.\d+)?"
@@ -107,7 +106,6 @@ CN_PROC = rf"^\|\s*(?P<card>\d+)\s+\S+\s+(?P<pid>\d+)\s+(?P<name>.+?)\s+(?P<used
 TSM_MEM = rf"^\|\s*(?:(?P<card>\d+)\s+[^|\n]*?)?\|\s*(?P<pin>\d+)\s+[^|\n]*?\s+(?P<used>{NUM})\s*M\s*/\s*(?P<total>{NUM})\s*M\s+(?P<util>{NUM})%"
 ENF_TOTAL = rf"Device Mem Info\s+Total Size\s*:\s*(?P<total>{NUM})\s*MiB"
 ENF_USED = rf"Used Size\s*:\s*(?P<used>{NUM})\s*MiB"
-ENF_FREE = rf"Free Size\s*:\s*(?P<free>{NUM})\s*MiB"
 ENF_PROC = r"^\*?(?P<card>\d+)\s+(?P<pid>\d+)\s+\S+\s+\S+\s+(?P<name>.+?)\s*$"
 LIST_GPU = r"^GPU\s+(?P<card>\d+)\s*:"
 LIST_PPU = r"^\s*(?:PPU\s*)?(?P<card>\d+)\s*:"
@@ -121,40 +119,28 @@ KUIPER = (("KUIPER_HOME", "/home/secure/runtime/kuiper"),)
 EVAS = (("EVAS_SDK_ROOT", "/opt/evas"),)
 
 
-@dataclass(frozen=True)
-class Vendor:
-    label: str
-    pins: tuple[str, ...] = ()
-    kind: str = "text"
-    mem: tuple[tuple[str, ...], ...] = ()
-    mem_re: tuple[str, ...] = ()
-    proc: tuple[str, ...] = ()
-    proc_re: tuple[str, ...] = (SIMPLE_PROC,)
-    section: str = SECTION
-    fallback: tuple[str, ...] = ()
-    list_cmd: tuple[str, ...] = ()
-    list_re: str = ""
-    env: tuple[tuple[str, str], ...] = ()
-    paths: tuple[str, ...] = ()
-    libs: tuple[str, ...] = ()
+# Shared descriptor defaults; a vendor row only lists its quirks.
+DEFAULTS: dict[str, Any] = dict(label="GPU", pins=(), kind="text", mem=(), mem_re=(), proc=(), proc_re=(SIMPLE_PROC,), section=SECTION,
+                                fallback=(), list_cmd=(), list_re="", env=(), paths=(), libs=())
 
-
-# Commands and parse quirks mirror FlagGems tools/gpu_check_<vendor>.sh.
-VENDORS: dict[str, Vendor] = {
-    "amd": Vendor("GPU", ("HIP_VISIBLE_DEVICES",), "json", mem=(("rocm-smi", "--showmeminfo", "vram", "--json"),), proc=("amd-smi", "process", "--json"), fallback=("rocm-smi", "--showpids")),
-    "nvidia": Vendor("GPU", ("CUDA_VISIBLE_DEVICES",), list_cmd=("nvidia-smi", "-L"), list_re=LIST_GPU, mem=(("nvidia-smi", "-i", "{idx}"),), mem_re=(PAIR,), proc_re=(GI_PROC,)),
-    "ascend": Vendor("NPU", ("ASCEND_VISIBLE_DEVICES",), mem=(("npu-smi", "info"),), mem_re=(ASCEND_MEM,), section=r"Process id", proc_re=(ASCEND_PROC,)),
-    "hygon": Vendor("DCU", ("DCU_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES"), mem=(("hy-smi", "--showmeminfo", "vram"), ("hy-smi", "--showuse")), mem_re=HYGON_RE, fallback=("hy-smi", "--showpids"), paths=HYGON_PATHS),
-    "metax": Vendor("GPU", ("MACA_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"), mem=(("mx-smi",),), mem_re=(METAX_MEM,)),
-    "mthreads": Vendor("GPU", ("MTHREADS_VISIBLE_DEVICES", "MUSA_VISIBLE_DEVICES"), env=MUSA, paths=("$MUSA_INSTALL_PATH/bin",), libs=("$MUSA_INSTALL_PATH/lib",), list_cmd=("mthreads-gmi", "-L"), list_re=LIST_GPU, mem=(("mthreads-gmi", "-q", "-d", "MEMORY", "-i", "{idx}"),), mem_re=(MTHREADS_MEM,), proc=("mthreads-gmi",)),
-    "iluvatar": Vendor("GPU", ("IX_VISIBLE_DEVICES",), "csv", paths=CORE_X[0], libs=CORE_X[1], mem=(("ixsmi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"), ("ixsmi", "--query-gpu=memory.total", "--format=csv,noheader,nounits")), proc=("ixsmi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits")),
-    "cambricon": Vendor("MLU", ("MLU_VISIBLE_DEVICES",), mem=(("cnmon",),), mem_re=(CN_MEM,), proc_re=(CN_PROC,)),
-    "kunlunxin": Vendor("XPU", ("CXPU_VISIBLE_DEVICES",), env=XPU, paths=("$XPU_HOME/bin",), libs=("$XPU_HOME/lib",), mem=(("xpu-smi",),), mem_re=(CARD_PAIR,), proc_re=(GI_PROC,)),
-    "tsingmicro": Vendor("NPU", ("TSINGMICRO_VISIBLE_DEVICES", "TXDA_VISIBLE_DEVICES"), env=KUIPER, paths=("$KUIPER_HOME/bin",), libs=("$KUIPER_HOME/lib",), mem=(("tsm_smi",),), mem_re=(TSM_MEM,)),
-    "enflame": Vendor("GCU", ("ENFLAME_VISIBLE_DEVICES", "TENCENT_VISIBLE_DEVICES"), list_cmd=("efsmi", "-L"), list_re=LIST_ENF, mem=(("efsmi", "-i", "{idx}", "-q", "-d", "MEMORY"),), mem_re=(ENF_TOTAL, ENF_USED, ENF_FREE), proc=("efsmi", "pmon", "-c", "1"), proc_re=(ENF_PROC,), section=""),
-    "sunrise": Vendor("GPU", ("TANG_VISIBLE_DEVICES",), mem=(("pt_smi",),), mem_re=(CARD_PAIR,), proc_re=(GI_PROC,)),
-    "evas": Vendor("TPU", (), env=EVAS, paths=("$EVAS_SDK_ROOT/tools/ev-smi/bin",), mem=(("ev-smi",),), mem_re=(CARD_PAIR,)),
-    "thead": Vendor("PPU", ("CUDA_VISIBLE_DEVICES",), list_cmd=("ppu-smi", "-L"), list_re=LIST_PPU, mem=(("ppu-smi", "-i", "{idx}"),), mem_re=(PAIR,), proc_re=(GI_PROC,)),
+# One row per vendor.  Commands mirror FlagGems tools/gpu_check_<vendor>.sh; quirks are
+# plain fields (command templates, regexes with the group names used by the generic
+# readers).  Informational memory/util are parsed only for the report.
+VENDORS: dict[str, dict[str, Any]] = {
+    "amd": dict(label="GPU", pins=("HIP_VISIBLE_DEVICES",), kind="json", mem=(("rocm-smi", "--showmeminfo", "vram", "--json"),), proc=("amd-smi", "process", "--json"), fallback=("rocm-smi", "--showpids")),
+    "nvidia": dict(label="GPU", pins=("CUDA_VISIBLE_DEVICES",), list_cmd=("nvidia-smi", "-L"), list_re=LIST_GPU, mem=(("nvidia-smi", "-i", "{idx}"),), mem_re=(PAIR,), proc_re=(GI_PROC,)),
+    "ascend": dict(label="NPU", pins=("ASCEND_VISIBLE_DEVICES",), mem=(("npu-smi", "info"),), mem_re=(ASCEND_MEM,), section=r"Process id", proc_re=(ASCEND_PROC,)),
+    "hygon": dict(label="DCU", pins=("DCU_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES"), mem=(("hy-smi", "--showmeminfo", "vram"), ("hy-smi", "--showuse")), mem_re=HYGON_RE, fallback=("hy-smi", "--showpids"), paths=HYGON_PATHS),
+    "metax": dict(label="GPU", pins=("MACA_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES"), mem=(("mx-smi",),), mem_re=(METAX_MEM,)),
+    "mthreads": dict(label="GPU", pins=("MTHREADS_VISIBLE_DEVICES", "MUSA_VISIBLE_DEVICES"), env=MUSA, paths=("$MUSA_INSTALL_PATH/bin",), libs=("$MUSA_INSTALL_PATH/lib",), list_cmd=("mthreads-gmi", "-L"), list_re=LIST_GPU, mem=(("mthreads-gmi", "-q", "-d", "MEMORY", "-i", "{idx}"),), mem_re=(MTHREADS_MEM,), proc=("mthreads-gmi",)),
+    "iluvatar": dict(label="GPU", pins=("IX_VISIBLE_DEVICES",), kind="csv", paths=CORE_X[0], libs=CORE_X[1], mem=(("ixsmi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"), ("ixsmi", "--query-gpu=memory.total", "--format=csv,noheader,nounits")), proc=("ixsmi", "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits")),
+    "cambricon": dict(label="MLU", pins=("MLU_VISIBLE_DEVICES",), mem=(("cnmon",),), mem_re=(CN_MEM,), proc_re=(CN_PROC,)),
+    "kunlunxin": dict(label="XPU", pins=("CXPU_VISIBLE_DEVICES",), env=XPU, paths=("$XPU_HOME/bin",), libs=("$XPU_HOME/lib",), mem=(("xpu-smi",),), mem_re=(CARD_PAIR,), proc_re=(GI_PROC,)),
+    "tsingmicro": dict(label="NPU", pins=("TSINGMICRO_VISIBLE_DEVICES", "TXDA_VISIBLE_DEVICES"), env=KUIPER, paths=("$KUIPER_HOME/bin",), libs=("$KUIPER_HOME/lib",), mem=(("tsm_smi",),), mem_re=(TSM_MEM,)),
+    "enflame": dict(label="GCU", pins=("ENFLAME_VISIBLE_DEVICES", "TENCENT_VISIBLE_DEVICES"), list_cmd=("efsmi", "-L"), list_re=LIST_ENF, mem=(("efsmi", "-i", "{idx}", "-q", "-d", "MEMORY"),), mem_re=(ENF_TOTAL, ENF_USED), proc=("efsmi", "pmon", "-c", "1"), proc_re=(ENF_PROC,), section=""),
+    "sunrise": dict(label="GPU", pins=("TANG_VISIBLE_DEVICES",), mem=(("pt_smi",),), mem_re=(CARD_PAIR,), proc_re=(GI_PROC,)),
+    "evas": dict(label="TPU", env=EVAS, paths=("$EVAS_SDK_ROOT/tools/ev-smi/bin",), mem=(("ev-smi",),), mem_re=(CARD_PAIR,)),
+    "thead": dict(label="PPU", pins=("CUDA_VISIBLE_DEVICES",), list_cmd=("ppu-smi", "-L"), list_re=LIST_PPU, mem=(("ppu-smi", "-i", "{idx}"),), mem_re=(PAIR,), proc_re=(GI_PROC,)),
 }
 
 
@@ -203,9 +189,14 @@ def _expand(text: str, env: Mapping[str, str]) -> str:
     return re.sub(r"\$\{?(\w+)\}?", lambda m: env.get(m.group(1), ""), text)
 
 
-def _environment(spec: Vendor) -> dict[str, str]:
-    env = {**os.environ, **{name: os.environ.get(name, default) for name, default in spec.env}}
-    for var, entries in (("PATH", spec.paths), ("LD_LIBRARY_PATH", spec.libs)):
+def _spec(vendor: str) -> dict[str, Any]:
+    """Table row with the shared defaults filled in."""
+    return {**DEFAULTS, **VENDORS[vendor]}
+
+
+def _environment(spec: dict[str, Any]) -> dict[str, str]:
+    env = {**os.environ, **{name: os.environ.get(name, default) for name, default in spec["env"]}}
+    for var, entries in (("PATH", spec["paths"]), ("LD_LIBRARY_PATH", spec["libs"])):
         env[var] = os.pathsep.join(p for p in (*map(lambda e: _expand(e, env), entries), env.get(var, "")) if p)
     return env
 
@@ -237,8 +228,9 @@ def _key_unit(key: str, default: str = "B") -> str:
     return match.group(1) if match else default
 
 
-def _json_mem(spec: Vendor, text: str) -> list[dict[str, Any]]:
-    data = _json_load(text, f"{spec.label} SMI")
+def _json_mem(spec: dict[str, Any], text: str) -> list[dict[str, Any]]:
+    label = spec["label"]
+    data = _json_load(text, f"{label} SMI")
     if isinstance(data, dict) and "gpu_data" in data:
         items = list(enumerate(data["gpu_data"]))
     elif isinstance(data, list):
@@ -246,7 +238,7 @@ def _json_mem(spec: Vendor, text: str) -> list[dict[str, Any]]:
     elif isinstance(data, dict):
         items = list(data.items())
     else:
-        raise ProbeError(f"{spec.label} SMI returned unexpected JSON")
+        raise ProbeError(f"{label} SMI returned unexpected JSON")
     rows = []
     for key, item in items:
         if not isinstance(item, dict):
@@ -268,12 +260,13 @@ def _json_mem(spec: Vendor, text: str) -> list[dict[str, Any]]:
         if total is not None and used is not None:
             rows.append({"card": int(card), "pin": int(card), "used": used, "total": total, "util": util})
     if not rows:
-        raise ProbeError(f"{spec.label} SMI returned no device memory")
+        raise ProbeError(f"{label} SMI returned no device memory")
     return rows
 
 
-def _json_procs(spec: Vendor, text: str) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
-    data = _json_load(text, f"{spec.label} process query")
+def _json_procs(spec: dict[str, Any], text: str) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
+    label = spec["label"]
+    data = _json_load(text, f"{label} process query")
     items = data if isinstance(data, list) else data.get("gpu_data", []) if isinstance(data, dict) else []
     by_card: dict[int, list[Proc]] = {}
     shared: list[Proc] = []
@@ -296,21 +289,22 @@ def _json_procs(spec: Vendor, text: str) -> tuple[dict[int, list[Proc]], list[Pr
     return by_card, shared, True
 
 
-def _csv_mem(spec: Vendor, texts: Sequence[str]) -> list[dict[str, Any]]:
+def _csv_mem(spec: dict[str, Any], texts: Sequence[str]) -> list[dict[str, Any]]:
+    label = spec["label"]
     if len(texts) != 2:
-        raise ProbeError(f"{spec.label} SMI expected used and total queries")
+        raise ProbeError(f"{label} SMI expected used and total queries")
     columns = []
     for text in texts:
         values = [_mib(next(csv.reader([line]))[0].strip()) for line in text.splitlines() if line.strip()]
         if not values:
-            raise ProbeError(f"{spec.label} SMI returned no memory values")
+            raise ProbeError(f"{label} SMI returned no memory values")
         columns.append(values)
     if len(columns[0]) != len(columns[1]):
-        raise ProbeError(f"{spec.label} SMI returned mismatched memory columns")
+        raise ProbeError(f"{label} SMI returned mismatched memory columns")
     return [{"card": i, "pin": i, "used": u, "total": t, "util": None} for i, (u, t) in enumerate(zip(*columns))]
 
 
-def _csv_procs(spec: Vendor, text: str) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
+def _csv_procs(spec: dict[str, Any], text: str) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
     by_card: dict[int, list[Proc]] = {}
     shared: list[Proc] = []
     seen = False
@@ -363,11 +357,11 @@ def _shared_procs(text: str) -> tuple[list[Proc], bool]:
     return [], any(line.strip() and _no_proc(line) for line in text.splitlines())
 
 
-def _text_mem(spec: Vendor, texts: Sequence[str], default_card: int | None = None) -> list[dict[str, Any]]:
+def _text_mem(spec: dict[str, Any], texts: Sequence[str], default_card: int | None = None) -> list[dict[str, Any]]:
     rows: dict[tuple[int, int], dict[str, Any]] = {}
     for text in texts:
         last_card = default_card
-        for pattern in spec.mem_re:
+        for pattern in spec["mem_re"]:
             for match in re.finditer(pattern, text, re.M):
                 groups = match.groupdict()
                 if groups.get("card") not in (None, ""):
@@ -376,7 +370,7 @@ def _text_mem(spec: Vendor, texts: Sequence[str], default_card: int | None = Non
                     continue
                 pin = int(groups["pin"]) if groups.get("pin") not in (None, "") else last_card
                 row = rows.setdefault((last_card, pin), {"card": last_card, "pin": pin})
-                for field in ("used", "total", "free"):
+                for field in ("used", "total"):
                     if groups.get(field) not in (None, ""):
                         row[field] = _mib(groups[field], groups.get(f"{field}_unit") or "MiB")
                 if groups.get("util") not in (None, ""):
@@ -385,17 +379,14 @@ def _text_mem(spec: Vendor, texts: Sequence[str], default_card: int | None = Non
     for row in rows.values():
         if "total" not in row:
             continue
-        if "used" not in row and "free" in row:
-            row["used"] = row["total"] - row["free"]
         if "used" in row:
-            row.setdefault("free", row["total"] - row["used"])
             result.append(row)
     return sorted(result, key=lambda row: (row["card"], row["pin"]))
 
 
-def _text_procs(spec: Vendor, text: str, default_card: int | None = None) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
-    if spec.section:
-        marker = re.search(spec.section, text, re.I | re.M)
+def _text_procs(spec: dict[str, Any], text: str, default_card: int | None = None) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
+    if spec["section"]:
+        marker = re.search(spec["section"], text, re.I | re.M)
         if not marker:
             return {}, [], False
         text = text[marker.end():]
@@ -404,7 +395,7 @@ def _text_procs(spec: Vendor, text: str, default_card: int | None = None) -> tup
     by_card: dict[int, list[Proc]] = {}
     shared: list[Proc] = []
     seen: set[tuple[Any, ...]] = set()
-    for pattern in spec.proc_re:
+    for pattern in spec["proc_re"]:
         for match in re.finditer(pattern, text, re.M):
             groups = match.groupdict()
             pid, name = (groups.get("pid") or "").strip(), (groups.get("name") or "").strip()
@@ -421,33 +412,33 @@ def _text_procs(spec: Vendor, text: str, default_card: int | None = None) -> tup
     return by_card, shared, True
 
 
-def _assemble(spec: Vendor, rows: list[dict[str, Any]], procs: Mapping[int, list[Proc]], shared: Sequence[Proc], known: bool) -> list[Card]:
+def _assemble(spec: dict[str, Any], rows: list[dict[str, Any]], procs: Mapping[int, list[Proc]], shared: Sequence[Proc], known: bool) -> list[Card]:
+    label = spec["label"]
     if not rows:
-        raise ProbeError(f"{spec.label} SMI reported no {spec.label} devices")
+        raise ProbeError(f"{label} SMI reported no {label} devices")
     grouped: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
         grouped.setdefault(row["card"], []).append(row)
     cards = []
     for index in sorted(grouped):
         members = grouped[index]
-        frees = [m.get("free", m["total"] - m["used"]) for m in members]
         utils = [m["util"] for m in members if m.get("util") is not None]
         pins = tuple(sorted({m.get("pin", index) for m in members}))
         found = tuple(dict.fromkeys([*shared, *procs.get(index, [])]))
-        cards.append(Card(index, sum(m["used"] for m in members), sum(m["total"] for m in members), min(frees), max(utils) if utils else None, found, pins, spec.label, known))
+        cards.append(Card(index, sum(m["used"] for m in members), sum(m["total"] for m in members), max(utils) if utils else None, found, pins, spec["label"], known))
     return cards
 
 
-def _parse_procs(spec: Vendor, text: str, default_card: int | None = None) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
-    if spec.kind == "json":
+def _parse_procs(spec: dict[str, Any], text: str, default_card: int | None = None) -> tuple[dict[int, list[Proc]], list[Proc], bool]:
+    if spec["kind"] == "json":
         return _json_procs(spec, text)
-    if spec.kind == "csv":
+    if spec["kind"] == "csv":
         return _csv_procs(spec, text)
     return _text_procs(spec, text, default_card)
 
 
 def probe_vendor(vendor: str, runner: Callable[[Sequence[str]], str] | None = None) -> list[Card]:
-    spec = VENDORS[vendor]
+    spec = _spec(vendor)
     env = _environment(spec)
 
     def run(argv: Sequence[str], idx: int | None = None) -> str:
@@ -466,51 +457,52 @@ def probe_vendor(vendor: str, runner: Callable[[Sequence[str]], str] | None = No
         shared.extend(proc for proc in extra if proc not in shared)
         known = known or ok
 
-    if spec.list_cmd:
-        indices = sorted({int(m.group("card")) for m in re.finditer(spec.list_re, run(spec.list_cmd), re.M)})
+    label = spec["label"]
+    if spec["list_cmd"]:
+        indices = sorted({int(m.group("card")) for m in re.finditer(spec["list_re"], run(spec["list_cmd"]), re.M)})
         if not indices:
-            raise ProbeError(f"{spec.label} SMI listed no {spec.label} devices")
+            raise ProbeError(f"{label} SMI listed no {label} devices")
         for index in indices:
-            texts = [run(cmd, index) for cmd in spec.mem]
+            texts = [run(cmd, index) for cmd in spec["mem"]]
             rows.extend(_text_mem(spec, texts, default_card=index))
-            if spec.section and not spec.proc:
+            if spec["section"] and not spec["proc"]:
                 absorb(*_parse_procs(spec, "\n".join(texts), default_card=index))
     else:
-        texts = [run(cmd) for cmd in spec.mem]
-        rows = _json_mem(spec, texts[0]) if spec.kind == "json" else _csv_mem(spec, texts) if spec.kind == "csv" else _text_mem(spec, texts)
-        if spec.kind == "text" and spec.section and not spec.proc:
+        texts = [run(cmd) for cmd in spec["mem"]]
+        rows = _json_mem(spec, texts[0]) if spec["kind"] == "json" else _csv_mem(spec, texts) if spec["kind"] == "csv" else _text_mem(spec, texts)
+        if spec["kind"] == "text" and spec["section"] and not spec["proc"]:
             absorb(*_parse_procs(spec, "\n".join(texts)))
-    if spec.proc:
+    if spec["proc"]:
         try:
-            absorb(*_parse_procs(spec, run(spec.proc)))
+            absorb(*_parse_procs(spec, run(spec["proc"])))
         except ProbeError:
             pass
-    if not known and spec.fallback:
+    if not known and spec["fallback"]:
         try:
-            extra, ok = _shared_procs(run(spec.fallback))
+            extra, ok = _shared_procs(run(spec["fallback"]))
             absorb({}, extra, ok)
         except ProbeError:
             pass
     return _assemble(spec, rows, procs, shared, known)
 
 
-def select_idle(cards: Sequence[Card], min_free_mib: float = DEFAULT_MIN_FREE_MIB) -> Card:
+def select_idle(cards: Sequence[Card]) -> Card:
     if not cards:
         raise ProbeError("device probe returned no devices")
     for card in cards:
-        if card.idle(min_free_mib):
+        if card.idle():
             return card
     detail = "; ".join(card.describe() for card in cards)
-    raise NoIdleDevice(f"no idle {cards[0].label} (need >= {_fmt(min_free_mib)} MiB free and no compute process): {detail}")
+    raise NoIdleDevice(f"no idle {cards[0].label} (every device has a compute process): {detail}")
 
 
-def wait_for_idle(probe: Callable[[], Sequence[Card]], min_free_mib: float = DEFAULT_MIN_FREE_MIB, poll_seconds: float = DEFAULT_POLL_SECONDS,
+def wait_for_idle(probe: Callable[[], Sequence[Card]], poll_seconds: float = DEFAULT_POLL_SECONDS,
                   max_wait_seconds: float = DEFAULT_MAX_WAIT_SECONDS, sleep: Callable[[float], None] = time.sleep,
                   clock: Callable[[], float] = time.monotonic) -> Card:
     deadline = clock() + max_wait_seconds
     while True:
         try:
-            return select_idle(probe(), min_free_mib)
+            return select_idle(probe())
         except NoIdleDevice as exc:
             report = str(exc)
         now = clock()
@@ -521,7 +513,7 @@ def wait_for_idle(probe: Callable[[], Sequence[Card]], min_free_mib: float = DEF
         sleep(delay)
 
 
-def load_settings(env: Mapping[str, str] | None = None) -> tuple[float, float, float]:
+def load_settings(env: Mapping[str, str] | None = None) -> tuple[float, float]:
     env = os.environ if env is None else env
 
     def setting(name: str, default: float) -> float:
@@ -536,12 +528,12 @@ def load_settings(env: Mapping[str, str] | None = None) -> tuple[float, float, f
             raise ProbeError(f"{name} must be a finite number >= 0, got {raw!r}")
         return value
 
-    return setting(MIN_FREE_ENV, DEFAULT_MIN_FREE_MIB), setting(POLL_ENV, DEFAULT_POLL_SECONDS), setting(MAX_WAIT_ENV, DEFAULT_MAX_WAIT_SECONDS)
+    return setting(POLL_ENV, DEFAULT_POLL_SECONDS), setting(MAX_WAIT_ENV, DEFAULT_MAX_WAIT_SECONDS)
 
 
 def docker_env(vendor: str, card: Card) -> list[str]:
     value = ",".join(str(pin) for pin in card.pins)
-    return [f"{name}={value}" for name in VENDORS[vendor].pins]
+    return [f"{name}={value}" for name in _spec(vendor)["pins"]]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -550,8 +542,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--docker-env", action="store_true", help="print KEY=VALUE visibility lines for docker -e")
     args = parser.parse_args(argv)
     try:
-        min_free, poll, max_wait = load_settings()
-        card = wait_for_idle(lambda: probe_vendor(args.vendor), min_free, poll, max_wait)
+        poll, max_wait = load_settings()
+        card = wait_for_idle(lambda: probe_vendor(args.vendor), poll, max_wait)
         entries = docker_env(args.vendor, card)
         if not entries:
             print(f"Warning: {args.vendor} has no usable visibility environment variable; selected {card.label} {card.index} is not pinned in the container", file=sys.stderr)
