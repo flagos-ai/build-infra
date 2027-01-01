@@ -33,12 +33,4 @@
 #                  action itself and are NOT listed here.
 
 image: megatron_training0.18.2-cambricon-neuware4.7.2
-tags:
-- tag: 2.3.0-0.4.0
-  entries:
-  - date: ''
-    reason: |-
-      - First build of the megatron_training 0.18.2 app image on the FlagOS 2.3.0 runtime with megatron-core 0.18.2+0.4.0 (MLF v0.4.0).
-    reason_zh: |-
-      - 在 FlagOS 2.3.0 runtime 上使用 megatron-core 0.18.2+0.4.0（MLF v0.4.0）首次构建 megatron_training 0.18.2 app 镜像。
-    upstream_prs: []
+tags: []
