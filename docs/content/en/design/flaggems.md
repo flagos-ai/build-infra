@@ -71,5 +71,5 @@ The design of record lives beside the code:
 
 - [packaging/flaggems/DESIGN.md](https://github.com/flagos-ai/build-infra/blob/main/packaging/flaggems/DESIGN.md) — the decisions, maintainer-facing.
 - [packaging/flaggems/build.sh](https://github.com/flagos-ai/build-infra/blob/main/packaging/flaggems/build.sh) — the python-wheel build.
-- [scripts/release_flaggems.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/release_flaggems.py) — the release path (build/upload/update-config).
+- [scripts/release_wheel.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/release_wheel.py) — the release path (build/upload/update-config).
 - [scripts/cpp_matrix.py](https://github.com/flagos-ai/build-infra/blob/main/scripts/cpp_matrix.py) — which backends build a cpp wheel.

@@ -227,7 +227,7 @@
 
 ## 已接入与未接入
 
-已接入，共 13 个 workflow：`flagcx-wheel`、`release-publish`（python 与 cpp
+已接入，共 13 个 workflow：`flagcx-wheel`、`wheel-release`（python 与 cpp
 两条构建线）、`te-fl-release`、`flash-attn-wheel`、`flaglibs-wheel`、`vllm-wheel`、
 `vllm-plugin-wheel`、`sglang-wheel`（build 与 shim 两个作业）、
 `sglang-plugin-wheel`、`megatron-wheel`、`flagos-compressor-wheel`、
@@ -262,7 +262,7 @@
   提交的提交，分支名为 `auto/wheel-info-<workflow>`；手写 `desc_zh` 逐字节
   不变，仅目标字段发生变化；新平台的事件新增一条记录而非改写已有记录。
 - 10 个 workflow 的 manifest 步骤已分别抽取、渲染其环境变量并在临时目录中
-  执行：15 个用例（含 megatron provenance 应记录 0 行、release-publish 扇出
+  执行：15 个用例（含 megatron provenance 应记录 0 行、wheel-release 扇出
   14 个发布通道）全部通过；每行均为 4 个制表符分隔字段，`record --dry-run`
   接受其合并结果。
 - `sources:` 的 30 个源码地址（14 个模板，各自填入 `versions[]` 中的版本）

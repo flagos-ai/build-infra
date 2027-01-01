@@ -143,7 +143,7 @@ gh workflow run runtime-image.yml -f backend="nvidia-cuda13.3" -f push="true"
 > **手动触发**
 
 ```bash
-gh workflow run release-publish.yml -f flaggems_ref="v5.3.1"
+gh workflow run wheel-release.yml -f flaggems_ref="v5.3.1"
 ```
 
 工作流自动：
@@ -301,7 +301,7 @@ runtime 重建）已经过验证。** 读 tag 时读它指到的 commit，不要
 - [ ] **泛化自动重试机制** — `gendoc-base.yml` 的 accumulate 已有自触发重试模式
   （restore state branch → 合并 artifact → `missing_versions.py` 查漏 → `gh workflow run`
   自触发，上限 50 次）。应泛化到所有多 backend 构建工作流
-  （`base-image.yml`、`runtime-image.yml`、`release-publish.yml`），避免个别
+  （`base-image.yml`、`runtime-image.yml`、`wheel-release.yml`），避免个别
   runner 因网络 / GitHub 连接波动失联导致整个 release 卡住。
 
   **需应对的失败场景**（环境原因，重试可能恢复）：GitHub / resource.flagos.net

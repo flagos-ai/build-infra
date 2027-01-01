@@ -12,9 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-name: Release Publish Wheels
+name: Wheel Release
 
-# Generic release-publish line. This dispatch currently builds the pure-Python
+# Generic wheel-release line. This dispatch currently builds the pure-Python
 # flag_gems wheel and the cpp operator wheels, pushes both to every vendor PyPI,
 # and opens a PR bumping configs.yaml. Requires runtime images at the stack
 # version on each vendor runner.
@@ -73,7 +73,7 @@ jobs:
           python3 -c "import twine" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages --index-url "$mirror" twine
       - name: Build wheel
-        run: python3 scripts/release_flaggems.py build-python --ref "$FLAGGEMS_REF"
+        run: python3 scripts/release_wheel.py --package flag_gems build-python --ref "$FLAGGEMS_REF"
       - name: Upload to all vendor PyPIs
         env:
           PYPI_REPO: ${{ inputs.pypi_repo }}
@@ -81,7 +81,7 @@ jobs:
           wheel=$(ls -t wheels/flag_gems-*.whl 2>/dev/null | head -1)
           repo_args=()
           [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
-          python3 scripts/release_flaggems.py upload-python "$wheel" "${repo_args[@]}"
+          python3 scripts/release_wheel.py --package flag_gems upload-python "$wheel" "${repo_args[@]}"
       - name: Record the publish events in the manifest
         env:
           PYPI_REPO: ${{ inputs.pypi_repo }}
@@ -91,12 +91,12 @@ jobs:
           if [ -n "${PYPI_REPO}" ]; then
             lanes=("${PYPI_REPO}")
           else
-            # Same lanes as release_flaggems.py uploads to; asked of the module
+            # Same lanes as release_wheel.py uploads to; asked of the module
             # so the two cannot drift.
             mapfile -t lanes < <(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
-          from release_flaggems import _load_configs, _pypi_urls
+          from release_wheel import _load_configs, _pypi_urls
           cfg = _load_configs()
           urls = list(_pypi_urls(cfg).values())
           if cfg.get("pypi_daily"):
@@ -170,7 +170,7 @@ jobs:
 
       - name: Build cpp wheel inside the runtime image
         run: |
-          python3 scripts/release_flaggems.py build-cpp "$BACKEND" \
+          python3 scripts/release_wheel.py --package flag_gems build-cpp "$BACKEND" \
             --ref "$FLAGGEMS_REF" --runtime-image "$RUNTIME_IMAGE" --outdir wheels-cpp
 
       - name: Upload cpp wheel to vendor PyPI
@@ -180,7 +180,7 @@ jobs:
           wheel=$(ls -t wheels-cpp/flag_gems_cpp_*.whl 2>/dev/null | head -1)
           repo_args=()
           [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
-          python3 scripts/release_flaggems.py upload-cpp "$BACKEND" "$wheel" "${repo_args[@]}"
+          python3 scripts/release_wheel.py --package flag_gems upload-cpp "$BACKEND" "$wheel" "${repo_args[@]}"
 
       - name: Record the publish event in the manifest
         env:
@@ -219,7 +219,7 @@ jobs:
       - name: Install PyYAML
         run: python3 -m pip install --user pyyaml
       - name: Set FlagGems version + open PR
-        run: python3 scripts/release_flaggems.py update-config "${{ inputs.flaggems_ref }}"
+        run: python3 scripts/release_wheel.py --package flag_gems update-config "${{ inputs.flaggems_ref }}"
 
   # Shared body lives in record-wheel-info.yml; one committer per run keeps
   # fan-out dispatches from racing on packaging/packages.yaml.
@@ -233,4 +233,4 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/record-wheel-info.yml
     with:
-      workflow: release-publish
+      workflow: wheel-release
