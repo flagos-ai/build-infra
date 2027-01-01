@@ -70,7 +70,7 @@ gh workflow run <line>.yml -f backend=<backend> -f <ref-input>=<ref>
 
 Read the line's own inputs instead of assuming: the flag names, whether a
 backend filter exists, and whether a line publishes unconditionally
-(`release-publish` does — dispatching it is a publish) all differ.
+(`wheel-release` does — dispatching it is a publish) all differ.
 
 The `authorize` job checks the triggering account against
 `.github/builders.txt`. `gh workflow run` returns as soon as the run is queued,

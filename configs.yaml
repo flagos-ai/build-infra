@@ -204,7 +204,7 @@ vendors:
       driver: "6.16.13"
       python: "3.12"
       # No cmake_backend: FlagGems has no ROCm/HIP C++ backend yet
-      # (release_flaggems.py VENDOR_MAP has no HIP/ROCM). Revisit when it lands.
+      # (release_wheel.py VENDOR_MAP has no HIP/ROCM). Revisit when it lands.
       # cmake_backend: hip
       triton: triton-rocm==3.7.1
       flagtree: flagtree==0.8.0+amd3.6

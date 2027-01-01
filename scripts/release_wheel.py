@@ -14,17 +14,17 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Release FlagGems wheels — docs/release-workbook.md steps 5a + 5b.
+"""Release pure-Python wheels for the packages in PACKAGES.
 
 Usage::
 
-    python3 scripts/release_flaggems.py build-python --ref v5.3.1 [--outdir DIR]
-    python3 scripts/release_flaggems.py upload-python WHEEL [--dry-run]
-    python3 scripts/release_flaggems.py build-cpp BACKEND --ref v5.3.1 --runtime-image IMG [--outdir DIR]
-    python3 scripts/release_flaggems.py upload-cpp BACKEND WHEEL [--dry-run]
+    python3 scripts/release_wheel.py --package flag_gems build-python --ref v5.3.1 [--outdir DIR]
+    python3 scripts/release_wheel.py --package flag_gems upload-python WHEEL [--dry-run]
+    python3 scripts/release_wheel.py --package transformer_engine build-python --ref v2.17.0+fl.0.3.0 [--version 2.17.0+fl.0.3.0]
+    python3 scripts/release_wheel.py --package transformer_engine upload-python WHEEL [--dry-run]
 
-Cpp wheel build runs inside the runtime image (step 6), whose venv already has
-torch + deps + compilers, so ``pip wheel ./cpp`` just works.
+FlagGems-only subcommands (build-cpp, upload-cpp, update-config) carry their
+own --package requirement inside the parser.
 
 The NEXUS_TOKEN env var is required for upload commands (``user:token``).
 """
@@ -44,8 +44,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pypi_publish import publish_public, twine_upload  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-FLAGGEMS_REPO = "https://github.com/flagos-ai/FlagGems.git"
-
 
 
 def _load_configs() -> dict:
@@ -56,7 +54,7 @@ def _load_configs() -> dict:
 def _pypi_urls(cfg: dict) -> dict[str, str]:
     """Return {lane: pypi_url} for every vendor in configs.yaml, plus hosted.
 
-    The pure-Python wheel is advertised on flagos-pypi-hosted: it depends only
+    Pure-Python wheels are advertised on flagos-pypi-hosted: they depend only
     on the interpreter, not on a vendor or backend, so that is the lane the
     catalog and the site link to. The vendor copies are distribution
     convenience. The cpp wheels never use this map's hosted entry — upload-cpp
@@ -83,27 +81,59 @@ def _repo_urls(cfg: dict, repos: list[str]) -> dict[str, str]:
     return {r: f"{head}/{r}/simple" for r in repos}
 
 
+# ── package registry ─────────────────────────────────────────────────────────
+
+PACKAGES: dict[str, dict] = {
+    "flag_gems": {
+        "build_script": ROOT / "packaging" / "flaggems" / "build.sh",
+        "build_env_var": "FLAGGEMS_REF",
+        "wheel_glob": "flag_gems-*.whl",
+        "version_arg": False,
+    },
+    "transformer_engine": {
+        "build_script": ROOT / "packaging" / "transformer-engine" / "build.sh",
+        "build_env_var": "TE_FL_REF",
+        "wheel_glob": "transformer_engine-*.whl",
+        "version_arg": True,
+    },
+}
+
+
+def _package_or_exit(name: str) -> dict:
+    spec = PACKAGES.get(name)
+    if not spec:
+        sys.exit(
+            f"Error: unknown package '{name}'. Known: {', '.join(sorted(PACKAGES))}"
+        )
+    return spec
+
+
+# ── build-python ─────────────────────────────────────────────────────────────
 
 
 def cmd_build_python(args: argparse.Namespace) -> str:
-    """Build the pure-Python flag_gems wheel.  Returns the wheel path."""
+    """Build the pure-Python wheel for args.package.  Returns the wheel path."""
+    spec = _package_or_exit(args.package)
     outdir = args.outdir or str(ROOT / "wheels")
     os.makedirs(outdir, exist_ok=True)
 
     env = os.environ.copy()
-    env["FLAGGEMS_REF"] = args.ref
+    env[spec["build_env_var"]] = args.ref
     env["OUTDIR"] = outdir
+    if spec.get("version_arg") and getattr(args, "version", ""):
+        env["TE_FL_VERSION"] = args.version
     subprocess.run(
-        ["bash", str(ROOT / "packaging" / "flaggems" / "build.sh")],
+        ["bash", str(spec["build_script"])],
         env=env, check=True,
     )
-    wheels = sorted(Path(outdir).glob("flag_gems-*.whl"))
+    wheels = sorted(Path(outdir).glob(spec["wheel_glob"]))
     if not wheels:
-        sys.exit("ERROR: no flag_gems wheel produced")
+        sys.exit(f"ERROR: no {args.package} wheel produced")
     print(f"Wheel: {wheels[-1]}")
     return str(wheels[-1])
 
 
+# ── upload-python ────────────────────────────────────────────────────────────
 
 
 def cmd_upload_python(args: argparse.Namespace) -> None:
@@ -116,7 +146,11 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
 
     ``--repo`` replaces that whole set with the named repos — the release-cycle
     candidate lane. Hosted and daily are replaced too.
+
+    A package marked ``publish.pypi: true`` in packaging/packages.yaml is also
+    uploaded to public PyPI; the RC lane never does that.
     """
+    _package_or_exit(args.package)
     cfg = _load_configs()
     urls = _pypi_urls(cfg)
     # An RC goes to one named repo instead of the fleet, which keeps serving the
@@ -158,11 +192,10 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
         sys.exit(1)
 
     if not args.repo:
-        publish_public(wheel, "flag_gems")
+        publish_public(wheel, args.package)
 
 
-
-
+# ── FlagGems-only: build-cpp ─────────────────────────────────────────────────
 
 VENDOR_MAP: dict[str, str] = {
     "CUDA": "cuda",
@@ -223,8 +256,6 @@ def cmd_build_cpp(args: argparse.Namespace) -> str:
     return str(wheels[-1])
 
 
-
-
 def cmd_upload_cpp(args: argparse.Namespace) -> None:
     """Push a cpp wheel to its vendor's PyPI."""
     cfg = _load_configs()
@@ -244,8 +275,6 @@ def cmd_upload_cpp(args: argparse.Namespace) -> None:
             continue
         twine_upload(wheel, url)
         print(f"  OK  {name}")
-
-
 
 
 def cmd_update_config(args: argparse.Namespace) -> None:
@@ -297,41 +326,49 @@ def cmd_update_config(args: argparse.Namespace) -> None:
     print(f"PR opened: flaggems → {version}")
 
 
+# ── cli ───────────────────────────────────────────────────────────────────────
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Release FlagGems wheels",
+        description="Release wheels for the packages in PACKAGES",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
+    )
+    parser.add_argument(
+        "--package", required=True,
+        help="package catalog name, e.g. flag_gems or transformer_engine "
+             "(see PACKAGES)",
     )
     subs = parser.add_subparsers(dest="command", required=True)
 
     # build-python
     bp = subs.add_parser("build-python", help="Build pure-Python wheel")
-    bp.add_argument("--ref", required=True, help="FlagGems git tag/ref")
+    bp.add_argument("--ref", required=True, help="package git tag/ref")
     bp.add_argument("--outdir", help="Output directory for the wheel")
-    bp.set_defaults(func=lambda a: cmd_build_python(a))
+    bp.add_argument("--version", default="",
+                    help="Full wheel version (transformer_engine only)")
+    bp.set_defaults(func=cmd_build_python)
 
     # upload-python
     up = subs.add_parser("upload-python", help="Upload wheel to all vendor PyPIs")
-    up.add_argument("wheel", help="Path to flag_gems-*.whl")
+    up.add_argument("wheel", help="Path to the built wheel")
     up.add_argument("--repo", action="append", default=[],
                     help="publish to this Nexus repo instead of the vendor fan-out "
                          "(repeatable; e.g. --repo flagos-pypi-230)")
     up.add_argument("--dry-run", action="store_true", help="Print without uploading")
-    up.set_defaults(func=lambda a: cmd_upload_python(a))
+    up.set_defaults(func=cmd_upload_python)
 
-    # build-cpp
+    # build-cpp (FlagGems-only)
     bc = subs.add_parser("build-cpp", help="Build cpp wheel inside the runtime image")
     bc.add_argument("backend", help="Backend name, e.g. nvidia-cuda13.3")
     bc.add_argument("--ref", required=True, help="FlagGems git tag/ref")
     bc.add_argument("--runtime-image", required=True,
                     help="runtime image ref to build the wheel in")
     bc.add_argument("--outdir", help="Output directory for the cpp wheel")
-    bc.set_defaults(func=lambda a: cmd_build_cpp(a))
+    bc.set_defaults(func=cmd_build_cpp)
 
-    # upload-cpp
+    # upload-cpp (FlagGems-only)
     uc = subs.add_parser("upload-cpp", help="Upload cpp wheel to vendor PyPI")
     uc.add_argument("backend", help="Backend name, e.g. nvidia-cuda13.3")
     uc.add_argument("wheel", help="Path to flag_gems_cpp_*.whl")
@@ -339,12 +376,12 @@ def main() -> None:
                     help="publish to this Nexus repo instead of the vendor index "
                          "(repeatable)")
     uc.add_argument("--dry-run", action="store_true", help="Print without uploading")
-    uc.set_defaults(func=lambda a: cmd_upload_cpp(a))
+    uc.set_defaults(func=cmd_upload_cpp)
 
-    # update-config
+    # update-config (FlagGems-only)
     ug = subs.add_parser("update-config", help="Set flaggems version + open PR")
     ug.add_argument("version", help="Version, e.g. 5.3.1 or v5.3.1")
-    ug.set_defaults(func=lambda a: cmd_update_config(a))
+    ug.set_defaults(func=cmd_update_config)
 
     args = parser.parse_args()
     args.func(args)

@@ -71,21 +71,21 @@ jobs:
         run: |
           args=(--ref "$TE_FL_REF")
           [ -n "$TE_FL_VERSION" ] && args+=(--version "$TE_FL_VERSION")
-          python3 scripts/release_te_fl.py build-python "${args[@]}"
+          python3 scripts/release_wheel.py --package transformer_engine build-python "${args[@]}"
       - name: Upload to every vendor PyPI
         run: |
           wheel=$(ls -t wheels/transformer_engine-*.whl 2>/dev/null | head -1)
-          python3 scripts/release_te_fl.py upload-python "$wheel"
+          python3 scripts/release_wheel.py --package transformer_engine upload-python "$wheel"
       - name: Record the publish events in the manifest
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          # Same lanes as release_te_fl.py uploads to; asked of the module so
+          # Same lanes as release_wheel.py uploads to; asked of the module so
           # record and upload cannot drift.
           mapfile -t lanes < <(python3 - <<'PY'
           import sys
           sys.path.insert(0, "scripts")
-          from release_te_fl import _load_configs, _pypi_urls
+          from release_wheel import _load_configs, _pypi_urls
           cfg = _load_configs()
           urls = list(_pypi_urls(cfg).values())
           if cfg.get("pypi_daily"):
