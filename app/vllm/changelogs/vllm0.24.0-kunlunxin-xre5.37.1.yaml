@@ -38,7 +38,7 @@ image: vllm0.24.0-kunlunxin-xre5.37.1
 tags:
 - tag: 2.3.0-0.3.1
   entries:
-  - date: ''
+  - date: '2027-01-01T01:39:19.070Z'
     reason: |-
       - Bump the vllm-plugin-FL wheel from 0.3.0 to the 0.3.1 release for the vllm 0.24.0 app layer; rebuild and re-verify on the 2.3.0 runtime stack.
     reason_zh: |-
