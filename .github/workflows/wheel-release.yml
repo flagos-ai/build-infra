@@ -14,26 +14,45 @@
 
 name: Wheel Release
 
-# Generic wheel-release line. This dispatch currently builds the pure-Python
-# flag_gems wheel and the cpp operator wheels, pushes both to every vendor PyPI,
-# and opens a PR bumping configs.yaml. Requires runtime images at the stack
-# version on each vendor runner.
+# Generic wheel-release line for the packages in packaging/packages.yaml.
+# A dispatch picks one package (validated against packages.yaml), builds its
+# pure-Python wheel, and pushes it to the chosen target: the internal Nexus
+# vendor fan-out (default) or public PyPI. Packages with native code (flag_gems
+# cpp operator wheels) and a configs.yaml pin bump are package-specific and
+# run only for those packages. Requires runtime images at the stack version on
+# each vendor runner.
 
 on:
   workflow_dispatch:
     inputs:
-      flaggems_ref:
-        description: 'FlagGems tag/ref to build (e.g. "v5.3.1")'
+      package:
+        description: 'Package name in packaging/packages.yaml (e.g. flag_gems, transformer_engine)'
         type: string
         required: true
-      skip_cpp:
-        description: 'skip cpp operator wheel build + upload'
-        type: boolean
-        default: false
+      ref:
+        description: 'Package tag/ref to build (e.g. "v5.3.1" for flag_gems, "v2.17.0+fl.0.3.0" for transformer_engine)'
+        type: string
+        required: true
+      target:
+        description: 'Publish target: nexus (vendor fan-out + daily, default) or pypi (public PyPI, requires publish.pypi: true)'
+        type: choice
+        options:
+          - nexus
+          - pypi
+        default: nexus
+      version:
+        description: 'Full wheel version (transformer_engine only: <upstream>+fl.<flver>, required only for a non-tag ref; a release tag names its own)'
+        type: string
+        required: false
+        default: ''
       pypi_repo:
-        description: 'Publish into this Nexus repo INSTEAD of the vendor fleet (e.g. flagos-pypi-230 for the release-cycle RC). Blank = every vendor index + hosted + daily, and configs.yaml flaggems: is bumped.'
+        description: 'Nexus target only: publish into this Nexus repo INSTEAD of the vendor fleet (e.g. flagos-pypi-230 for the release-cycle RC). Blank = every vendor index + hosted + daily, and configs.yaml flaggems: is bumped.'
         type: string
         default: ''
+      skip_cpp:
+        description: 'flag_gems only: skip cpp operator wheel build + upload'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -51,14 +70,73 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/check-trigger-author
 
-  # ── pure-Python wheel, all vendor PyPIs ──────────────────────────────
-  python-wheel:
+  # ── resolve the package + validate inputs against packages.yaml ──────
+  resolve:
     needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.r.outputs.package }}
+      build_env_var: ${{ steps.r.outputs.build_env_var }}
+      wheel_glob: ${{ steps.r.outputs.wheel_glob }}
+      has_cpp: ${{ steps.r.outputs.has_cpp }}
+      update_config: ${{ steps.r.outputs.update_config }}
+      target: ${{ steps.r.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install PyYAML
+        run: python3 -m pip install --user pyyaml
+      - id: r
+        env:
+          PACKAGE: ${{ inputs.package }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          python3 - "$PACKAGE" "$TARGET" <<'PY'
+          import sys, yaml
+          name, target = sys.argv[1], sys.argv[2]
+          packages = yaml.safe_load(open("packaging/packages.yaml")).get("wheels") or []
+          names = [w.get("name") for w in packages]
+          if name not in names:
+              sys.exit(f"::error::package '{name}' is not in packaging/packages.yaml; known: {', '.join(names)}")
+          spec = next(w for w in packages if w.get("name") == name)
+          publish = spec.get("publish") or {}
+          if target == "pypi" and not publish.get("pypi", False):
+              sys.exit(f"::error::package '{name}' is not marked publish.pypi: true — public PyPI is not available")
+          print(f"package={name}")
+          print(f"target={target}")
+          PY
+          # Package traits (env var, wheel glob, cpp/pin support) come from the
+          # release script's PACKAGES registry — the single source of truth.
+          eval "$(python3 - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          from release_wheel import PACKAGES
+          name = sys.argv[1] if len(sys.argv) > 1 else ""
+          spec = PACKAGES.get(name) or {}
+          print(f"build_env_var={spec.get('build_env_var', '')}")
+          print(f"wheel_glob={spec.get('wheel_glob', '')}")
+          print(f"has_cpp={'true' if spec.get('has_cpp') else 'false'}")
+          print(f"update_config={'true' if spec.get('update_config') else 'false'}")
+          PY
+          "$PACKAGE")"
+          echo "package=$PACKAGE" >> "$GITHUB_OUTPUT"
+          echo "build_env_var=$build_env_var" >> "$GITHUB_OUTPUT"
+          echo "wheel_glob=$wheel_glob" >> "$GITHUB_OUTPUT"
+          echo "has_cpp=$has_cpp" >> "$GITHUB_OUTPUT"
+          echo "update_config=$update_config" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+
+  # ── pure-Python wheel ─────────────────────────────────────────────────
+  python-wheel:
+    needs: resolve
     # Self-hosted runner for fast upload.
     # The build itself is pure Python and runs anywhere.
     runs-on: [self-hosted, h100]
     env:
-      FLAGGEMS_REF: ${{ inputs.flaggems_ref }}
+      PACKAGE: ${{ needs.resolve.outputs.package }}
+      PACKAGE_REF: ${{ inputs.ref }}
+      TARGET: ${{ needs.resolve.outputs.target }}
+      WHEEL_GLOB: ${{ needs.resolve.outputs.wheel_glob }}
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
       PYPI_UPLOAD: ${{ secrets.PYPI_UPLOAD }}
     steps:
@@ -73,23 +151,28 @@ jobs:
           python3 -c "import twine" 2>/dev/null \
             || python3 -m pip install --user --break-system-packages --index-url "$mirror" twine
       - name: Build wheel
-        run: python3 scripts/release_wheel.py --package flag_gems build-python --ref "$FLAGGEMS_REF"
-      - name: Upload to all vendor PyPIs
+        run: |
+          args=(--ref "$PACKAGE_REF")
+          [ -n "${{ inputs.version }}" ] && args+=(--version "${{ inputs.version }}")
+          python3 scripts/release_wheel.py --package "$PACKAGE" build-python "${args[@]}"
+      - name: Upload to ${{ needs.resolve.outputs.target }}
         env:
           PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
-          wheel=$(ls -t wheels/flag_gems-*.whl 2>/dev/null | head -1)
-          repo_args=()
-          [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
-          python3 scripts/release_wheel.py --package flag_gems upload-python "$wheel" "${repo_args[@]}"
+          wheel=$(ls -t wheels/$WHEEL_GLOB 2>/dev/null | head -1)
+          args=(--target "$TARGET")
+          [ -n "$PYPI_REPO" ] && args+=(--repo "$PYPI_REPO")
+          python3 scripts/release_wheel.py --package "$PACKAGE" upload-python "$wheel" "${args[@]}"
       - name: Record the publish events in the manifest
         env:
           PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
           set -euo pipefail
           mkdir -p .wheel-info
-          if [ -n "${PYPI_REPO}" ]; then
-            lanes=("${PYPI_REPO}")
+          if [ "$TARGET" = "pypi" ]; then
+            lanes=("public-pypi")
+          elif [ -n "$PYPI_REPO" ]; then
+            lanes=("$PYPI_REPO")
           else
             # Same lanes as release_wheel.py uploads to; asked of the module
             # so the two cannot drift.
@@ -120,17 +203,15 @@ jobs:
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
 
-  # ── cpp operator wheels, inside the runtime image ────────────────────
+  # ── cpp operator wheels, inside the runtime image (flag_gems only) ────
   cpp-matrix:
-    needs: python-wheel
-    if: ${{ !inputs.skip_cpp }}
+    needs: [resolve, python-wheel]
+    if: ${{ needs.resolve.outputs.has_cpp == 'true' && !inputs.skip_cpp }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
       - run: python3 -m pip install --user pyyaml
       - id: m
         run: |
@@ -139,14 +220,15 @@ jobs:
           echo "matrix=$(jq -c . matrix.json)" >> "$GITHUB_OUTPUT"
 
   cpp-wheels:
-    needs: [python-wheel, cpp-matrix]
-    if: ${{ !inputs.skip_cpp && needs.cpp-matrix.result == 'success' }}
+    needs: [resolve, python-wheel, cpp-matrix]
+    if: ${{ needs.resolve.outputs.has_cpp == 'true' && !inputs.skip_cpp && needs.cpp-matrix.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.cpp-matrix.outputs.matrix) }}
     runs-on: ${{ fromJSON(matrix.runson) }}
     env:
-      FLAGGEMS_REF: ${{ inputs.flaggems_ref }}
+      PACKAGE: ${{ needs.resolve.outputs.package }}
+      PACKAGE_REF: ${{ inputs.ref }}
       BACKEND: ${{ matrix.name }}
       NEXUS_TOKEN: ${{ secrets.NEXUS_TOKEN }}
     steps:
@@ -170,8 +252,8 @@ jobs:
 
       - name: Build cpp wheel inside the runtime image
         run: |
-          python3 scripts/release_wheel.py --package flag_gems build-cpp "$BACKEND" \
-            --ref "$FLAGGEMS_REF" --runtime-image "$RUNTIME_IMAGE" --outdir wheels-cpp
+          python3 scripts/release_wheel.py --package "$PACKAGE" build-cpp "$BACKEND" \
+            --ref "$PACKAGE_REF" --runtime-image "$RUNTIME_IMAGE" --outdir wheels-cpp
 
       - name: Upload cpp wheel to vendor PyPI
         env:
@@ -179,8 +261,8 @@ jobs:
         run: |
           wheel=$(ls -t wheels-cpp/flag_gems_cpp_*.whl 2>/dev/null | head -1)
           repo_args=()
-          [ -n "${PYPI_REPO}" ] && repo_args=(--repo "${PYPI_REPO}")
-          python3 scripts/release_wheel.py --package flag_gems upload-cpp "$BACKEND" "$wheel" "${repo_args[@]}"
+          [ -n "$PYPI_REPO" ] && repo_args=(--repo "$PYPI_REPO")
+          python3 scripts/release_wheel.py --package "$PACKAGE" upload-cpp "$BACKEND" "$wheel" "${repo_args[@]}"
 
       - name: Record the publish event in the manifest
         env:
@@ -204,14 +286,17 @@ jobs:
           path: .wheel-info/manifest.tsv
           if-no-files-found: error
 
-  # ── update configs.yaml ──────────────────────────────────────────────
+  # ── update configs.yaml (flag_gems pin, Nexus non-RC only) ───────────
   update-config:
-    needs: [python-wheel, cpp-wheels]
+    needs: [resolve, python-wheel, cpp-wheels]
     # A named repo means an RC: it must not move the stack's flaggems pin.
-    if: ${{ always() && needs.python-wheel.result == 'success' && needs.cpp-wheels.result == 'success' && inputs.pypi_repo == '' }}
+    # A pypi target does not bump the pin either — the pin tracks the Nexus
+    # stack version, not the public mirror.
+    if: ${{ always() && needs.resolve.outputs.update_config == 'true' && needs.python-wheel.result == 'success' && needs.cpp-wheels.result == 'success' && inputs.pypi_repo == '' && inputs.target == 'nexus' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      PACKAGE: ${{ needs.resolve.outputs.package }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -219,12 +304,12 @@ jobs:
       - name: Install PyYAML
         run: python3 -m pip install --user pyyaml
       - name: Set FlagGems version + open PR
-        run: python3 scripts/release_wheel.py --package flag_gems update-config "${{ inputs.flaggems_ref }}"
+        run: python3 scripts/release_wheel.py --package "$PACKAGE" update-config "${{ inputs.ref }}"
 
   # Shared body lives in record-wheel-info.yml; one committer per run keeps
   # fan-out dispatches from racing on packaging/packages.yaml.
   record-wheel-info:
-    needs: [python-wheel, cpp-wheels]
+    needs: [resolve, python-wheel, cpp-wheels]
     # always(): a failed publish still leaves a partial manifest; a skipped
     # needs-job must not read as success.
     if: ${{ always() && needs.python-wheel.result == 'success' && !cancelled() }}
