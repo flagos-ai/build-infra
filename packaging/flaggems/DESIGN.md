@@ -66,6 +66,6 @@ objdump — the objdump gate belongs to the FlagTree line.
 - `scripts/release_flaggems.py` — the release path: `build-python` / `upload-python` /
   `build-cpp` / `upload-cpp` / `update-config`.
 - `scripts/cpp_matrix.py` — which backends build a cpp wheel (rows with `cmake_backend`).
-- `.github/workflows/flaggems-wheel.yml` (daily + RC line), `flaggems-release.yml` (release),
+- `.github/workflows/flaggems-wheel.yml` (daily + RC line), `release-publish.yml` (release),
   `flaggems-deb.yml` (deb release path).
 - Docs site: Design → FlagGems (operator summary, links back here).
