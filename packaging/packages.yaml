@@ -148,6 +148,8 @@ wheels:
     os: linux
     arch: linux_x86_64
 - name: flag_gems
+  publish:
+    pypi: true
   short_name: FlagGems
   versions:
   - version: 5.5.0
