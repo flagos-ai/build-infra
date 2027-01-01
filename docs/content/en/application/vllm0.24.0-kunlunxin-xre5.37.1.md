@@ -173,6 +173,12 @@ docker run --rm -it \
 
 ## Changelog
 
+### 2.3.0-0.3.1
+
+*2027-01-01 01:39:19*
+
+- Bump the vllm-plugin-FL wheel from 0.3.0 to the 0.3.1 release for the vllm 0.24.0 app layer; rebuild and re-verify on the 2.3.0 runtime stack.
+
 ### 2.3.0-0.3.0
 
 *2026-10-26 23:13:33*
