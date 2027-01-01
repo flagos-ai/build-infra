@@ -63,7 +63,7 @@ def publish_pypi(name: str) -> bool:
 
 def twine_upload(
     wheel: Path, repo_url: str, *, public: bool = False,
-    credential: str = "",
+    credential: str = "", verbose: bool = False,
 ) -> None:
     """Upload a wheel through twine, reading the credential from the environment.
 
@@ -86,20 +86,19 @@ def twine_upload(
     upload_url = repo_url.rstrip("/")
     if not public:
         upload_url = upload_url.removesuffix("/simple")
-    subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "twine",
-            "upload",
-            "--repository-url",
-            f"{upload_url}/",
-            "--non-interactive",
-            str(wheel),
-        ],
-        check=True,
-        env=env,
-    )
+    args = [
+        sys.executable,
+        "-m",
+        "twine",
+        "upload",
+        "--repository-url",
+        f"{upload_url}/",
+        "--non-interactive",
+    ]
+    if verbose:
+        args.append("--verbose")
+    args.append(str(wheel))
+    subprocess.run(args, check=True, env=env)
 
 
 def _load_configs() -> dict:
@@ -230,7 +229,10 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
             print(f"[dry-run] would upload {wheel.name} to {lane} ({url})")
             return
         print(f">>> uploading to {lane}")
-        twine_upload(wheel, url, public=True, credential=credential)
+        twine_upload(
+            wheel, url, public=True, credential=credential,
+            verbose=bool(os.environ.get("TWINE_VERBOSE")),
+        )
         print(f"  OK  {lane}")
         return
 
