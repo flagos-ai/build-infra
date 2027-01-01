@@ -68,6 +68,19 @@ def _pypi_urls(cfg: dict) -> dict[str, str]:
     return urls
 
 
+def _publish_pypi(name: str) -> bool:
+    """Whether ``packaging/packages.yaml`` opts this wheel package into public PyPI.
+
+    Conservative default: unmarked packages stay on the internal Nexus indexes.
+    """
+    packages = yaml.safe_load((ROOT / "packaging" / "packages.yaml").read_text()) or {}
+    wheels = packages.get("wheels") or []
+    for package in wheels:
+        if package.get("name") == name:
+            return bool((package.get("publish") or {}).get("pypi", False))
+    return False
+
+
 def _repo_urls(cfg: dict, repos: list[str]) -> dict[str, str]:
     """{repo: pypi_url} for repos named by the caller, on the pypi_base host.
 
@@ -154,23 +167,38 @@ def cmd_upload_python(args: argparse.Namespace) -> None:
     if fail:
         sys.exit(1)
 
+    if not args.repo and _publish_pypi("flag_gems"):
+        public_url = "https://upload.pypi.org/legacy/"
+        print(">>> uploading to public PyPI")
+        # Public PyPI has no per-vendor fan-out and rejects a duplicate file;
+        # upload it once, only after the internal release fan-out succeeds.
+        _twine_upload(wheel, public_url, public=True)
+        print("  OK  public")
 
-def _twine_upload(wheel: Path, repo_url: str) -> None:
+
+def _twine_upload(wheel: Path, repo_url: str, *, public: bool = False) -> None:
     """Upload a single wheel to a PyPI repo via twine.
 
     Credentials are passed via env vars so they never appear in logs.
     The ``repo_url`` is a pip index URL (ends with ``/simple``);
     twine needs the bare repository URL, so that suffix is stripped.
+    Public PyPI uses the repo-level ``PYPI_UPLOAD`` API token instead of the
+    Nexus credential.
     """
-    token = os.environ.get("NEXUS_TOKEN", "")
+    credential = "PYPI_UPLOAD" if public else "NEXUS_TOKEN"
+    token = os.environ.get(credential, "")
     if not token:
-        sys.exit("ERROR: NEXUS_TOKEN env var is empty or unset")
-    user, _, pw = token.partition(":")
+        sys.exit(f"ERROR: {credential} env var is empty or unset")
+    user = "__token__" if public else token.partition(":")[0]
+    pw = token if public else token.partition(":")[2]
     env = os.environ.copy()
     env["TWINE_USERNAME"] = user
     env["TWINE_PASSWORD"] = pw
-    # twine wants the bare repo URL, not the pip index URL.
-    upload_url = repo_url.rstrip("/").removesuffix("/simple")
+    # twine wants the bare repo URL, not the pip index URL. Public PyPI is
+    # already in the bare repository form.
+    upload_url = repo_url.rstrip("/")
+    if not public:
+        upload_url = upload_url.removesuffix("/simple")
     subprocess.run(
         [
             sys.executable, "-m", "twine", "upload",
