@@ -143,7 +143,7 @@ gh workflow run runtime-image.yml -f backend="nvidia-cuda13.3" -f push="true"
 > **手动触发**
 
 ```bash
-gh workflow run wheel-release.yml -f flaggems_ref="v5.3.1"
+gh workflow run wheel-release.yml -f package="flag_gems" -f ref="v5.3.1"
 ```
 
 工作流自动：

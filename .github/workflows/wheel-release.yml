@@ -81,6 +81,7 @@ jobs:
       has_cpp: ${{ steps.r.outputs.has_cpp }}
       update_config: ${{ steps.r.outputs.update_config }}
       target: ${{ steps.r.outputs.target }}
+      nexus_runson: ${{ steps.r.outputs.nexus_runson }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install PyYAML
@@ -125,13 +126,21 @@ jobs:
           echo "has_cpp=$has_cpp" >> "$GITHUB_OUTPUT"
           echo "update_config=$update_config" >> "$GITHUB_OUTPUT"
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          # Self-hosted runner labels for the nexus lane (fast intranet upload);
+          # a pypi target ignores this and uses a GitHub-hosted runner.
+          echo "nexus_runson=$(python3 -c "import json,yaml;print(json.dumps(yaml.safe_load(open('.github/build-config.yml'))['runners']['default']['labels']))")" >> "$GITHUB_OUTPUT"
 
   # ── pure-Python wheel ─────────────────────────────────────────────────
   python-wheel:
     needs: resolve
-    # Self-hosted runner for fast upload.
-    # The build itself is pure Python and runs anywhere.
-    runs-on: [self-hosted, h100]
+    # The build itself is pure Python and runs anywhere, but the upload
+    # cannot: the Nexus cluster sits behind the intranet (a GitHub-hosted
+    # runner cannot reach it, and routing the vendor fan-out through it would
+    # be slow), so a nexus target builds and uploads on the self-hosted
+    # runner. Public PyPI is the opposite: upload.pypi.org is effectively
+    # unreachable from the domestic self-hosted nodes, so a pypi target runs
+    # on a GitHub-hosted runner.
+    runs-on: ${{ needs.resolve.outputs.target == 'pypi' && 'ubuntu-latest' || 'fromJSON(needs.resolve.outputs.nexus_runson)' }}
     env:
       PACKAGE: ${{ needs.resolve.outputs.package }}
       PACKAGE_REF: ${{ inputs.ref }}
@@ -206,7 +215,9 @@ jobs:
   # ── cpp operator wheels, inside the runtime image (flag_gems only) ────
   cpp-matrix:
     needs: [resolve, python-wheel]
-    if: ${{ needs.resolve.outputs.has_cpp == 'true' && !inputs.skip_cpp }}
+    # cpp wheels never go to public PyPI (see the upload-cpp comment), so a
+    # pypi target skips the cpp matrix regardless of skip_cpp.
+    if: ${{ needs.resolve.outputs.has_cpp == 'true' && needs.resolve.outputs.target == 'nexus' && !inputs.skip_cpp }}
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
@@ -221,7 +232,7 @@ jobs:
 
   cpp-wheels:
     needs: [resolve, python-wheel, cpp-matrix]
-    if: ${{ needs.resolve.outputs.has_cpp == 'true' && !inputs.skip_cpp && needs.cpp-matrix.result == 'success' }}
+    if: ${{ needs.resolve.outputs.has_cpp == 'true' && needs.resolve.outputs.target == 'nexus' && !inputs.skip_cpp && needs.cpp-matrix.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.cpp-matrix.outputs.matrix) }}
@@ -256,6 +267,10 @@ jobs:
             --ref "$PACKAGE_REF" --runtime-image "$RUNTIME_IMAGE" --outdir wheels-cpp
 
       - name: Upload cpp wheel to vendor PyPI
+        # cpp wheels are vendor-specific Nexus artifacts: they never go to
+        # public PyPI, so the upload stays on the self-hosted lane regardless
+        # of the python-wheel target. A pypi dispatch skips cpp entirely
+        # (the update-config guard below and this comment document that).
         env:
           PYPI_REPO: ${{ inputs.pypi_repo }}
         run: |
