@@ -112,6 +112,11 @@ jobs:
   build:
     needs: [authorize, plan]
     if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    # One lane per line: daily and rc publish to different repos, so they do not
+    # block each other, and a rerun of the same line waits instead of overlapping.
+    concurrency:
+      group: flaggems-wheel-${{ matrix.line }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
