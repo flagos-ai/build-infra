@@ -51,21 +51,6 @@ jobs:
       HARBOR_USER: ${{ secrets.HARBOR_USER }}
       HARBOR_PW: ${{ secrets.HARBOR_PASSWORD }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/pubdoc-publish
         with:
-          fetch-depth: 0
-      - run: python3 -m pip install --user pyyaml
-      - name: Build the image list
-        run: python3 scripts/docs/gen_data.py
-      - name: Refresh the Changelog section
-        # Recompute from changelogs: the readme copy may lag behind main.
-        run: python3 scripts/docs/gen_descriptions.py --changelog-only --layer runtime
-      - name: Upload descriptions to Harbor
-        run: python3 scripts/docs/upload_descriptions.py --layer runtime
-
-      - name: Clean up description branch
-        if: always()
-        run: |
-          label=$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')
-          git push origin --delete "auto/runtime-changelog-${label}" 2>/dev/null || true
-          echo "Cleaned up auto/runtime-changelog-${label}"
+          layer: runtime
