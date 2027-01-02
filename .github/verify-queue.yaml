@@ -1,1 +1,30 @@
-[]
+- app: vllm0.32.0
+  backend: tsingmicro-tsm5.6.3
+  compiler: F
+  scenario: inference
+  image: harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0
+  verify_script: packaging/vllm/verify/verify-vllm-backend.sh
+  verify_args: tsingmicro-tsm5.6.3 --app-image harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0
+    --compiler flagtree
+  failure: 'F: verify rc=1 at critical-package matrix diff: app image AFTER snapshot
+    reports torch/triton/flagtree/flag_gems/numpy NOT_INSTALLED (runtime BEFORE snapshot
+    is correct). Probe of the app image: no /flagos venv, python3=/usr/bin/python3
+    3.10.12, no torch, /etc/profile.d has no zz-flagos.sh, Config.Env lacks VIRTUAL_ENV/PYTHONPATH/LD_LIBRARY_PATH
+    from the runtime image; docker history shows base ''Imported from -'' rather than
+    FROM flagos-runtime-tsingmicro-tsm5.6.3:2.3.0. T not run (same image). Evidence:
+    tsm:/home/secure/verify-evidence/vllm0.32.0/tsingmicro-tsm5.6.3/flagtree.log'
+- app: vllm0.32.0
+  backend: tsingmicro-tsm5.6.3
+  compiler: T
+  scenario: inference
+  image: harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0
+  verify_script: packaging/vllm/verify/verify-vllm-backend.sh
+  verify_args: tsingmicro-tsm5.6.3 --app-image harbor.baai.ac.cn/flagos-app/vllm0.32.0-tsingmicro-tsm5.6.3:2.3.0-0.5.0
+    --compiler triton
+  failure: 'F: verify rc=1 at critical-package matrix diff: app image AFTER snapshot
+    reports torch/triton/flagtree/flag_gems/numpy NOT_INSTALLED (runtime BEFORE snapshot
+    is correct). Probe of the app image: no /flagos venv, python3=/usr/bin/python3
+    3.10.12, no torch, /etc/profile.d has no zz-flagos.sh, Config.Env lacks VIRTUAL_ENV/PYTHONPATH/LD_LIBRARY_PATH
+    from the runtime image; docker history shows base ''Imported from -'' rather than
+    FROM flagos-runtime-tsingmicro-tsm5.6.3:2.3.0. T not run (same image). Evidence:
+    tsm:/home/secure/verify-evidence/vllm0.32.0/tsingmicro-tsm5.6.3/flagtree.log'
