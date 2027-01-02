@@ -176,7 +176,7 @@ jobs:
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
           label="$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')"
-          state_branch="auto/versions-${label}-state"
+          state_branch="auto/versions-runtime-${label}-state"
           if git ls-remote --heads origin "refs/heads/${state_branch}" | grep -q refs; then
             echo "Restoring state from ${state_branch}"
             git fetch origin "${state_branch}"
@@ -246,7 +246,7 @@ jobs:
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
           label="$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')"
-          state_branch="auto/versions-${label}-state"
+          state_branch="auto/versions-runtime-${label}-state"
 
           if [ ! -d versions ] || [ -z "$(ls -A versions 2>/dev/null)" ]; then
             echo "No version data to save"

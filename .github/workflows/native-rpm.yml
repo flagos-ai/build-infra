@@ -77,7 +77,15 @@ env:
   NEXUS_REPO_BASE: https://resource.flagos.net/repository
 
 jobs:
+  authorize:
+    # Manual triggers must be listed in .github/builders.txt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
   build:
+    needs: authorize
     # Native RPMs must build on their target architecture; public hosted arm64
     # runners need no self-hosted pool.
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
@@ -446,7 +454,7 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: build
+    needs: [authorize, build]
     if: ${{ inputs.verify }}
     runs-on: ${{ matrix.arch == 'aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     strategy:
@@ -556,7 +564,7 @@ jobs:
   # Sign on hosted runners to keep RPM_GPG_PRIVATE_KEY off shared self-hosted
   # nodes and avoid depending on their packages or docker.io access.
   sign:
-    needs: [build, verify]
+    needs: [authorize, build, verify]
     if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     steps:
@@ -637,7 +645,7 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: [build, verify, sign]
+    needs: [authorize, build, verify, sign]
     if: ${{ inputs.publish }}
     runs-on: ${{ fromJSON(needs.build.outputs.publish_runs_on) }}
     steps:

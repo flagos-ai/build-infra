@@ -15,7 +15,7 @@
 name: Generate docs for base images
 
 # Finalize shares the record branch so one tag gets one PR (#1570).
-# Extracted TSVs accumulate on auto/versions-<label>-state; partial collections
+# Extracted TSVs accumulate on auto/versions-base-<label>-state; partial collections
 # re-dispatch missing backends until complete or retry 10.
 
 on:
@@ -175,7 +175,7 @@ jobs:
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
           label="$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')"
-          state_branch="auto/versions-${label}-state"
+          state_branch="auto/versions-base-${label}-state"
           if git ls-remote --heads origin "refs/heads/${state_branch}" | grep -q refs; then
             echo "Restoring state from ${state_branch}"
             git fetch origin "${state_branch}"
@@ -242,7 +242,7 @@ jobs:
           GIT_COMMITTER_EMAIL: noreply@flagos.net
         run: |
           label="$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')"
-          state_branch="auto/versions-${label}-state"
+          state_branch="auto/versions-base-${label}-state"
 
           if [ ! -d versions ] || [ -z "$(ls -A versions 2>/dev/null)" ]; then
             echo "No version data to save"
