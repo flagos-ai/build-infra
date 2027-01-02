@@ -31,10 +31,10 @@ on:
         required: false
         default: ''
 
+# Self-hosted verify jobs inherit this read-only grant; each write token
+# lives on the one job that needs it.
 permissions:
-  contents: write
-  actions: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: verify-driver-${{ inputs.apps }}-${{ inputs.backends }}
@@ -175,6 +175,9 @@ jobs:
   record:
     needs: [authorize, plan, verify]
     if: ${{ always() && needs.plan.outputs.has_cells == 'true' }}
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     # Serialize record jobs within one app line: two runs of the same app (the
     # terminate self-trigger loop) would otherwise both force-push the same
@@ -230,6 +233,8 @@ jobs:
   build:
     needs: [authorize, plan, verify]
     if: ${{ always() && needs.plan.outputs.has_cells == 'true' }}
+    permissions:
+      actions: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
