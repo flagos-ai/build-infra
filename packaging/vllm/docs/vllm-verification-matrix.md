@@ -69,7 +69,7 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 昇腾 | CANN 9.2.1 | ✅ | ✅ |
 | 昇腾 | CANN 9.2.1-910c | ✅ | ✅ |
 | 燧原 | TOPS 1.9.29 | ✅ | ✅ |
-| EVAS | E 200-0.2.6.65 | ⬜ | ⬜ |
+| EVAS | E 200-0.2.6.65 | — | ✅ |
 | 海光 | DTK 26.04 | ✅ | ✅ |
 | 海光 | DTK 26.10 | ⬜ | ⬜ |
 | 天数智芯 | COREX 4.5.0 | ⬜ | ⬜ |
@@ -82,12 +82,6 @@ PR 表"状态"列在渲染时经 `gh` 实时查询 PR 合并状态（已合并 /
 | 平头哥 | PPU 2.1.0 | ✅ | — |
 | 平头哥 | PPU 2.2.1 | ⛔ | ✅ |
 | 清微智能 | TSM 5.6.3 | ❌ | ❌ |
-
-- **ascend-cann9.0.0 / ascend-cann9.0.0-910c T ❌**：`--compiler triton` 下 active triton 解析到
-  3.2.0（`/opt/triton` 侧装是 3.5.0），3.2.0 树自相矛盾（`cannot import name 'getenv' from
-  'triton._C.libtriton'` / `'constexpr_type' from 'triton.language.core'`）→ `Failed to load
-  plugin fl`，serve 启动即退；hw04/hw115 各复现两次。F 同镜像通过。待修 triton 侧装目录 /
-  `PYTHONPATH` 顺序（`.github/verify-queue.yaml`）。
 
 **后端级上游 PR（验证/镜像基于 PR 分支 Head 的跟踪项）**
 
