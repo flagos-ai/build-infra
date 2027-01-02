@@ -1,0 +1,65 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Publish image descriptions
+description: |-
+  Run the shared body of the three pubdoc workflows (base, runtime, app):
+  check out the full history, install PyYAML, build the image list, refresh
+  the layer's Changelog section and upload the descriptions to Harbor. The
+  only per-workflow fact is the layer name; everything else was three copies
+  of the same steps, which is how the copies drifted apart.
+
+  The publish job must grant contents: write for the cleanup step (it deletes
+  the layer's record branch once the record PR has merged) and export the
+  HARBOR_HOST, HARBOR_USER and HARBOR_PW environment variables for the upload.
+
+inputs:
+  layer:
+    description: 'Image tree to publish: base, runtime or app'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+
+    - name: Install PyYAML
+      shell: bash
+      run: python3 -m pip install --user pyyaml
+
+    - name: Build the image list
+      shell: bash
+      run: python3 scripts/docs/gen_data.py
+
+    - name: Refresh the Changelog section
+      # Recompute from changelogs: the readme copy may lag behind main.
+      shell: bash
+      run: python3 scripts/docs/gen_descriptions.py --changelog-only --layer ${{ inputs.layer }}
+
+    - name: Upload descriptions to Harbor
+      shell: bash
+      run: python3 scripts/docs/upload_descriptions.py --layer ${{ inputs.layer }}
+
+    # base and runtime record onto auto/<layer>-changelog-<label>; the app layer
+    # records onto per-image branches and never had this cleanup.
+    - name: Clean up description branch
+      if: ${{ always() && inputs.layer != 'app' }}
+      shell: bash
+      run: |
+        label=$(python3 -c 'import yaml;print(yaml.safe_load(open("configs.yaml"))["version"])' 2>/dev/null || echo 'unknown')
+        git push origin --delete "auto/${{ inputs.layer }}-changelog-${label}" 2>/dev/null || true
+        echo "Cleaned up auto/${{ inputs.layer }}-changelog-${label}"
