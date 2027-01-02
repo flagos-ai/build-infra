@@ -71,3 +71,39 @@
     in vllm.triton_utils (HAS_TRITON) and vllm fails at CLI import: ModuleNotFoundError:
     No module named ''triton.experimental''; serve exits during startup. F on the
     same image passed rc=0 (Paris). Evidence: ix23:/home/secure/verify-evidence/vllm0.32.0/iluvatar-corex4.5.0/{flagtree,triton}.log'
+- app: megatron_training0.18.2
+  backend: tsingmicro-tsm5.6.3
+  compiler: F
+  scenario: training
+  image: harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-tsingmicro-tsm5.6.3:2.3.0-0.4.0
+  verify_script: packaging/megatron/verify/verify-megatron-backend.sh
+  verify_args: tsingmicro-tsm5.6.3 --megatron-version 0.18.2+0.4.0 --app-image harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-tsingmicro-tsm5.6.3:2.3.0-0.4.0
+    --compiler flagtree
+  failure: 'F: verify rc=1 three times (reproducible) at megatron initialize_megatron
+    -> _compile_dependencies -> torch.distributed.barrier(): torch.distributed.DistBackendError:
+    TCCL error in ProcessGroupTCCL.cpp:1929, tcclInternalError. Not a stale-container
+    artifact (2 stale svt-tsingmicro-* containers removed, clean-device rerun still
+    fails) and not a tuning-db issue (db cleared between paths). Isolated probe with
+    TSINGMICRO_VISIBLE_DEVICES/TXDA_VISIBLE_DEVICES=0,1,2,3 shows init_process_group
+    succeeds but the first barrier hits tcclInternalError, so the root cause is the
+    torch_txda/TCCL collectives path (upstream vendor runtime bug), not FlagOS packaging.
+    Evidence: tsm:/home/secure/verify-evidence/megatron_training0.18.2/tsingmicro-tsm5.6.3/{flagtree,triton}.log
+    (+ .run1/.run2 repro logs)'
+- app: megatron_training0.18.2
+  backend: tsingmicro-tsm5.6.3
+  compiler: T
+  scenario: training
+  image: harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-tsingmicro-tsm5.6.3:2.3.0-0.4.0
+  verify_script: packaging/megatron/verify/verify-megatron-backend.sh
+  verify_args: tsingmicro-tsm5.6.3 --megatron-version 0.18.2+0.4.0 --app-image harbor.baai.ac.cn/flagos-app/megatron_training0.18.2-tsingmicro-tsm5.6.3:2.3.0-0.4.0
+    --compiler triton
+  failure: 'T: verify rc=1 three times (reproducible) at megatron initialize_megatron
+    -> _compile_dependencies -> torch.distributed.barrier(): torch.distributed.DistBackendError:
+    TCCL error in ProcessGroupTCCL.cpp:1929, tcclInternalError. Not a stale-container
+    artifact (2 stale svt-tsingmicro-* containers removed, clean-device rerun still
+    fails) and not a tuning-db issue (db cleared between paths). Isolated probe with
+    TSINGMICRO_VISIBLE_DEVICES/TXDA_VISIBLE_DEVICES=0,1,2,3 shows init_process_group
+    succeeds but the first barrier hits tcclInternalError, so the root cause is the
+    torch_txda/TCCL collectives path (upstream vendor runtime bug), not FlagOS packaging.
+    Evidence: tsm:/home/secure/verify-evidence/megatron_training0.18.2/tsingmicro-tsm5.6.3/{flagtree,triton}.log
+    (+ .run1/.run2 repro logs)'
