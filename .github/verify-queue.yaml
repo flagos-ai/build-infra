@@ -43,3 +43,17 @@
     and ImportError: cannot import name ''constexpr_type'' from ''triton.language.core''
     (/opt/triton/triton/language/core.py); ''Failed to load plugin fl'', serve exited
     during startup. F on the same image passed rc=0 (Paris). Evidence: hw04:/home/secure/verify-evidence/vllm0.32.0/ascend-cann9.0.0/{flagtree,triton}.log'
+- app: vllm0.32.0
+  backend: ascend-cann9.0.0-910c
+  compiler: T
+  scenario: inference
+  image: harbor.baai.ac.cn/flagos-app/vllm0.32.0-ascend-cann9.0.0-910c:2.3.0-0.5.0
+  verify_script: packaging/vllm/verify/verify-vllm-backend.sh
+  verify_args: ascend-cann9.0.0-910c --app-image harbor.baai.ac.cn/flagos-app/vllm0.32.0-ascend-cann9.0.0-910c:2.3.0-0.5.0
+    --compiler triton
+  failure: 'T: verify rc=1 twice (reproducible) at vllm serve plugin load: with --compiler
+    triton the active triton import resolves to 3.2.0 while /opt/triton side dir is
+    3.5.0, and the 3.2.0 tree is inconsistent: ImportError: cannot import name ''getenv''
+    from ''triton._C.libtriton'' and ImportError: cannot import name ''constexpr_type''
+    from ''triton.language.core''; ''Failed to load plugin fl'', serve exited during
+    startup. F on the same image passed rc=0 (Paris). Evidence: hw115:/home/secure/verify-evidence/vllm0.32.0/ascend-cann9.0.0-910c/{flagtree,triton}.log'
