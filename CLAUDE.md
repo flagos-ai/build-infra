@@ -77,6 +77,7 @@ skill references; skills never duplicate them (agent-protocol layer 1).
 | `publish-wheel` | build + publish a component wheel to a vendor PyPI index; add a new publish line | `docs/wheel-info.md`, `CLAUDE.md` workflow table, `packaging/upload/` |
 | `refresh-runtime-images` | rebuild + push runtime images (stack bump or targeted) | `runtime/changelogs/`, `docs/changelog.md`, `.github/workflows/runtime-image.yml` |
 | `flaglibs-release-tag` | cut a formal FlagLibs release tag, dispatch wheel builds, or review the catalog PR | `packaging/flaglibs/build-config.yaml`, `docs/wheel-info.md`, `packaging/packages.yaml` |
+| `flagtree-wheel` | edit `packaging/flagtree/backends.yaml` daily/rc rows, switch a backend's tracked ref, handle version mismatches | `packaging/flagtree/backends.yaml` header, `packaging/flagtree/DESIGN.md`, `packaging/flagtree/README.md` |
 
 Loading discipline: check the skill before acting; facts a skill references
 are read from the docs it names, never restated inside the skill.
