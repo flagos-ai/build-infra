@@ -82,7 +82,15 @@ env:
   FLAGCX_REPO: https://github.com/flagos-ai/FlagCX.git
 
 jobs:
+  authorize:
+    # Manual triggers must be listed in .github/builders.txt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
   set-matrix:
+    needs: authorize
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.rows.outputs.matrix }}
@@ -129,7 +137,7 @@ jobs:
           fi
 
   build:
-    needs: set-matrix
+    needs: [authorize, set-matrix]
     runs-on: ${{ matrix.runs_on }}
     strategy:
       fail-fast: false
@@ -208,7 +216,7 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: [set-matrix, build]
+    needs: [authorize, set-matrix, build]
     if: ${{ inputs.verify }}
     runs-on: ${{ matrix.runs_on }}
     strategy:
@@ -244,7 +252,7 @@ jobs:
           '
 
   publish:
-    needs: [set-matrix, build, verify]
+    needs: [authorize, set-matrix, build, verify]
     if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     strategy:
