@@ -1,0 +1,65 @@
+# Copyright 2026 FlagOS Contributors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Gendoc extract tail
+description: |-
+  Shared tail of a gendoc extract job (base and runtime layers): record the
+  best-effort verify outcome next to the layer's version TSV, annotate the TSV
+  with the run/verify/revision headers the collector and the description
+  renderer read, and upload it as a per-backend artifact for the accumulate
+  job to merge.
+
+  The layer-specific head of the job — checkout, PyYAML, Harbor login and the
+  verify/extract steps that produce <backend>.tsv — stays in the calling
+  workflow. A composite action cannot read the caller's steps context, so the
+  caller passes the outcomes of its own verify and extract steps.
+
+  The caller runs this action under `if: always()` so the verify outcome is
+  still recorded when extraction fails. Annotate and upload stay gated on the
+  extract step having succeeded, exactly as they were when inline: a backend
+  whose extraction failed uploads no artifact, and the accumulate job counts it
+  missing and retries it.
+
+inputs:
+  backend:
+    description: 'Backend key this extract job processes (the matrix row name)'
+    required: true
+  verify_outcome:
+    description: "Outcome of the caller's best-effort verify step (success, failure or skipped)"
+    required: true
+  extract_outcome:
+    description: "Outcome of the caller's extract step; annotate and upload run only when it succeeded"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Record verify status
+      shell: bash
+      run: |
+        mkdir -p versions
+        echo "${{ inputs.verify_outcome }}" > "versions/${{ inputs.backend }}.verify_outcome"
+
+    - name: Annotate version TSV
+      if: inputs.extract_outcome == 'success'
+      shell: bash
+      run: python3 scripts/annotate_version_tsv.py "${{ inputs.backend }}" versions
+
+    - name: Upload version artifact
+      if: inputs.extract_outcome == 'success'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: versions-${{ inputs.backend }}
+        path: versions/${{ inputs.backend }}.tsv
+        if-no-files-found: warn
