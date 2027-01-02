@@ -81,6 +81,16 @@ x86_64、python 3.12，
   无人校验，所以 builder 留 hash 记录、wheel 阶段三方比对。
 - 空 wheel 的 `_C.abi3.so: undefined symbol: _ZN3c10…` 是**二进制 wheel 与宿主 CUDA
   ABI 不匹配**，非致命（C 扩展优雅降级），但生产要按匹配的 CUDA 源码构建。
+- **cu13 上 TE 最高 2.12.0（不覆盖依赖时）**：TE 2.13.0 起硬引用 cuBLAS 私有符号
+  `cublasLtGroupedMatrixLayoutInit_internal` 等，该符号只在 cuBLAS ≥ 13.4 出现；
+  cuda13.x 的 venv 自带 `nvidia-cublas 13.1.1.3`，torch 的 DT_RPATH 指向 venv，
+  `LD_LIBRARY_PATH` / `LD_PRELOAD` 都赢不过它——唯一有效的覆盖是往 venv 装
+  `nvidia-cublas==13.4.0.1`，与 `cuda-toolkit==13.0.3.0` 声明的 `nvidia-cublas==13.1.1.3.*`
+  冲突（pip 只警告），代价是整个 cu13 矩阵重建重验。**功能代价低**：megatron-core
+  0.18.2 只在三条可选路径上要 TE ≥ 2.13/2.14（`moe_single_grouped_weight`、
+  `sqrtsoftplus` 融合打分、CuTeGEMM MXFP8 融合——H20 是 SM90 不触发），默认训练路径
+  不触发。版本契约：`transformer_engine_torch` 必须与官方 front-end/core 同为无标签版本
+  （TE 有三方版本相等断言），自编 binding 不能带 PEP 440 local label。
 
 ## 平台级 kernel / op 地雷
 
