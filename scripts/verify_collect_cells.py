@@ -30,8 +30,8 @@ verifications, so they are never turned into cells.
 
 App keys are the app name + packaged version, and are the key of APP_VERIFY /
 MATRICES below: megatron_training0.17.1 / megatron_rl0.17.1 / vllm0.24.0 /
-sglang0.5.18 — the same key configs.yaml deps_app and the status matrices are
-keyed by.
+vllm0.32.0 / sglang0.5.18 — the same key configs.yaml deps_app and the status
+matrices are keyed by.
 
 Every pending (⬜) compiler column becomes a cell — FlagTree (F) and Triton
 (T) are each collected when their symbol is ⬜, in F then T order. The driver
@@ -47,7 +47,7 @@ record of where the line stopped, but nothing is built for them to verify.
 See docs/verify-orchestrator.md.
 
 Usage:
-    python scripts/verify_collect_cells.py                       # all 3 apps
+    python scripts/verify_collect_cells.py                       # all 4 apps
     python scripts/verify_collect_cells.py --app vllm0.24.0      # one app
     python scripts/verify_collect_cells.py --json                # one-line (matrix)
 """
@@ -85,6 +85,17 @@ APP_VERIFY = {
         # derives it (plugin_fl_version) instead of hardcoding.
         "derive_plugin": True,
     },
+    "vllm0.32.0": {
+        "script": "packaging/vllm/verify/verify-vllm-backend.sh",
+        "scenario": "inference",
+        "verify_args": "--vllm-version 0.32.0",
+        # derive_plugin: the serve test (Step 6) needs vllm-plugin-fl — without
+        # it `export VLLM_PLUGINS=fl` loads no platform plugin and vllm raises
+        # "Failed to infer device type". The plugin wheel version is per-backend
+        # and encoded in the status matrix image_tag suffix, so the driver
+        # derives it (plugin_fl_version) instead of hardcoding.
+        "derive_plugin": True,
+    },
     "megatron_training0.17.1": {
         "script": "packaging/megatron/verify/verify-megatron-backend.sh",
         "scenario": "training",
@@ -99,6 +110,7 @@ APP_VERIFY = {
 
 MATRICES = {
     "vllm0.24.0": "packaging/vllm/status_matrix.vllm0.24.0.yaml",
+    "vllm0.32.0": "packaging/vllm/status_matrix.vllm0.32.0.yaml",
     "megatron_training0.17.1": "packaging/megatron/status_matrix.megatron_training0.17.1.yaml",
     "megatron_rl0.17.1": "packaging/megatron/status_matrix.megatron_rl0.17.1.yaml",
 }

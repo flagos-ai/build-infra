@@ -24,6 +24,7 @@ workflow instead of re-implementing it.
 
 Mapping:
   vllm0.24.0              -> vllm-app-image.yml      (vllm_version=0.24.0)
+  vllm0.32.0              -> vllm-app-image.yml      (vllm_version=0.32.0)
   megatron_training0.17.1 -> megatron-app-image.yml  (app=megatron_training, megatron_version=0.17.1)
   megatron_rl0.17.1       -> megatron-app-image.yml  (app=megatron_rl, megatron_version=0.17.1)
 
@@ -55,6 +56,7 @@ from pathlib import Path
 
 APP_WORKFLOW = {
     "vllm0.24.0": ("vllm-app-image.yml", {"vllm_version": "0.24.0"}),
+    "vllm0.32.0": ("vllm-app-image.yml", {"vllm_version": "0.32.0"}),
     "megatron_training0.17.1": ("megatron-app-image.yml",
                                {"app": "megatron_training", "megatron_version": "0.17.1"}),
     "megatron_rl0.17.1": ("megatron-app-image.yml",
