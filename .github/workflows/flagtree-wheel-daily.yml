@@ -98,6 +98,11 @@ jobs:
     needs: [authorize, plan]
     # All rows may already be published.
     if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    # One lane per backend: each row publishes its own flagtree-<backend> dist on
+    # its own runner, so a manual run for one backend never waits behind another.
+    concurrency:
+      group: flagtree-wheel-daily-${{ matrix.name }}
+      cancel-in-progress: false
     strategy:
       # Rows run concurrently on backend nodes; one failure must not cancel others.
       fail-fast: false
