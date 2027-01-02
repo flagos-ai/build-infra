@@ -126,6 +126,14 @@ jobs:
       - id: set-matrix
         shell: bash
         run: |
+          set -euo pipefail
+          # Push publishes a backend row; publish-requires-verify is the
+          # repo-wide rule. record_only only re-records bookkeeping, and RC
+          # builds are test deliveries, so both may skip fresh verification.
+          if [[ "${{ inputs.push }}" == "true" && "${{ inputs.verify }}" != "true" && "${{ inputs.record_only }}" != "true" && "${{ inputs.rc }}" != "true" ]]; then
+            echo "::error::push=true requires verify -- an unverified app image must not reach the registry"
+            exit 1
+          fi
           # --tag must follow the nargs="*" positional list or argparse stops parsing it.
           tag_arg=""
           [[ -n "${{ inputs.version }}" ]] && tag_arg="--tag ${{ inputs.version }}"
