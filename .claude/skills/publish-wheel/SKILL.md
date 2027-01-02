@@ -115,6 +115,19 @@ action, and why a call site must not inline its own twine.
 A few older lines still run twine inside the vendor build image. Do not add a
 new one in that shape.
 
+Nexus quirks that shape the upload step:
+
+- **Do not gate on `twine check`.** It is stricter than `twine upload` (and
+  than Nexus/pip): a wheel whose METADATA lacks `Description-Content-Type`
+  fails `check` because the README body is parsed as rst, while `upload` never
+  renders the description and Nexus does not care. Repacking to satisfy
+  `check` would also change the file away from the upstream release hash. Upload
+  as-is.
+- **The simple index lags the upload.** `simple/<pkg>/` is not updated the
+  instant twine returns, so a fresh upload can still look missing from the
+  index. The success signal is twine's own output (`View at:` with no ERROR);
+  confirm on the index after a moment, not during the publish step.
+
 ### 5. Leave the manifest line, then let the recorder commit
 
 After twine succeeds, the publish step appends one line per uploaded wheel to
