@@ -55,24 +55,71 @@ jobs:
     needs: authorize
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    # Reading the upstream run's job list needs actions: read. Granted here and
+    # not workflow-wide: the self-hosted extract jobs keep inheriting only the
+    # read-only contents grant above.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
+      scope: ${{ steps.m.outputs.scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - run: python3 -m pip install --user pyyaml
 
+      # workflow_run carries no copy of the upstream dispatch inputs, and its
+      # display_title is a UI label rather than a contract. The upstream run's
+      # own job list is authoritative: build-<backend> is one job per matrix row
+      # that ran, so it names exactly what was pushed (record-only rows included).
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          UPSTREAM_RUN_ID: ${{ github.event.workflow_run.id }}
+          DISPATCH_SCOPE: ${{ github.event.inputs.backend || 'all' }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" != "workflow_run" ]]; then
+            echo "raw=${DISPATCH_SCOPE}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Any failure here falls back to full fanout rather than narrowing on
+          # a guess: an unparseable upstream run must not drop a pushed backend.
+          backends="$(
+            gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${UPSTREAM_RUN_ID}/jobs?per_page=100" \
+              --jq '.jobs[].name' | sed -n 's/^build-//p' | sort -u | tr '\n' ' '
+          )" || backends=""
+          if [[ -z "${backends}" ]]; then
+            echo "::warning::could not derive the pushed backends from upstream run ${UPSTREAM_RUN_ID} — processing all backends"
+            echo "raw=all" >> "$GITHUB_OUTPUT"
+          else
+            echo "upstream run ${UPSTREAM_RUN_ID} pushed: ${backends}"
+            echo "raw=${backends}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The scope accumulate retries within is the matrix that actually ran,
+      # not the raw request: a name generate_matrix.py drops (frozen, no base/
+      # file) must not stay expected, or every retry would report it missing.
+      # If narrowing leaves nothing buildable (every pushed backend was frozen
+      # since that run), fall back to all rather than retry an empty set.
       - id: m
         env:
-          BACKEND: ${{ github.event.inputs.backend || 'all' }}
+          BACKEND: ${{ steps.scope.outputs.raw }}
         run: |
-          if [[ "${BACKEND}" == "all" ]]; then
-            python3 scripts/generate_matrix.py > matrix.json
-          else
+          if [[ "${BACKEND}" != "all" ]]; then
             python3 scripts/generate_matrix.py ${BACKEND} > matrix.json
+            if [[ "$(jq '.include | length' matrix.json)" == "0" ]]; then
+              echo "::warning::none of the requested backends (${BACKEND}) are buildable — processing all backends"
+              python3 scripts/generate_matrix.py > matrix.json
+            fi
+          else
+            python3 scripts/generate_matrix.py > matrix.json
           fi
           echo "matrix=$(jq -c . matrix.json)" >> "$GITHUB_OUTPUT"
+          echo "scope=$(jq -r '[.include[].name] | join(" ")' matrix.json)" >> "$GITHUB_OUTPUT"
 
   extract:
     needs: set-matrix
@@ -166,6 +213,6 @@ jobs:
         uses: ./.github/actions/gendoc-accumulate
         with:
           layer: base
-          scope: ${{ github.event.inputs.backend || 'all' }}
+          scope: ${{ needs.set-matrix.outputs.scope }}
           retry_count: ${{ github.event.inputs.retry_count || 0 }}
           max_retries: 10
