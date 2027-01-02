@@ -33,10 +33,11 @@ on:
         type: number
         default: 0
 
+# Self-hosted extract jobs inherit this read-only grant; the write tokens
+# live on the accumulate job, which pushes state, opens the PR and
+# self-triggers the retry.
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 defaults:
   run:
@@ -138,6 +139,10 @@ jobs:
   accumulate:
     needs: [set-matrix, extract]
     if: always() && needs.set-matrix.result == 'success'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

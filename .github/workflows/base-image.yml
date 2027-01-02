@@ -40,8 +40,7 @@ on:
         default: false
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   authorize:
@@ -144,11 +143,73 @@ jobs:
           python3 scripts/build_base.py "${{ matrix.name }}" --tag "${IMAGE_TAG}" \
             ${{ inputs.push && '--push' || '' }}
 
-      # record_only: date a changelog for a tag already in the registry.
-      - name: Record base image push
+      # record_only: date a changelog for a tag already in the registry. The
+      # record itself runs in the record job below — this job only hands off
+      # the pushed ref, so no write token reaches the build runner.
+      - name: Write the record manifest
         if: ${{ success() && (inputs.record_only || inputs.push) }}
+        env:
+          BACKEND: ${{ matrix.name }}
+          TAG: ${{ env.IMAGE_TAG }}
+        run: |
+          set -euo pipefail
+          mkdir -p .image-record
+          printf '%s\t%s\t%s\n' "base" "${BACKEND}" "${TAG}" >> .image-record/manifest.tsv
+
+      - name: Upload the record manifest
+        if: ${{ success() && (inputs.record_only || inputs.push) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: image-record-${{ matrix.name }}
+          path: .image-record/manifest.tsv
+          if-no-files-found: error
+
+  # Write token lives here, off the self-hosted build runners; one manifest
+  # per matrix row (merge-multiple would drop all but one).
+  record:
+    needs: [set-matrix, build-matrix]
+    if: ${{ always() && !cancelled() && needs.set-matrix.result == 'success' && fromJSON(needs.set-matrix.outputs.matrix).include[0] != null }}
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      # Same matrix as the build job: one record leg per dispatched row, and
+      # matrix.name addresses that row's manifest artifact.
+      matrix: ${{ fromJSON(needs.set-matrix.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        # No manifest = this row did not push (debug build or a failed push).
+        continue-on-error: true
+        with:
+          pattern: image-record-${{ matrix.name }}
+          path: .image-record-dl
+      - name: Read the pushed ref
+        id: row
+        run: |
+          set -euo pipefail
+          f="$(find .image-record-dl -name '*.tsv' -type f | head -1)"
+          if [ -z "$f" ]; then
+            echo "have=false" >> "$GITHUB_OUTPUT"
+            echo ">>> no record manifest for ${{ matrix.name }} — nothing pushed"
+            exit 0
+          fi
+          # layer, backend, tag
+          IFS=$'\t' read -r layer backend tag < "$f"
+          {
+            echo "have=true"
+            echo "layer=$layer"
+            echo "backend=$backend"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+      - name: Record base image push
+        if: ${{ steps.row.outputs.have == 'true' }}
         uses: ./.github/actions/record-image
         with:
-          layer: base
-          backend: "${{ matrix.name }}"
-          tag: "${{ env.IMAGE_TAG }}"
+          layer: ${{ steps.row.outputs.layer }}
+          backend: ${{ steps.row.outputs.backend }}
+          tag: ${{ steps.row.outputs.tag }}

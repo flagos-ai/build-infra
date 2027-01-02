@@ -62,9 +62,10 @@ on:
         type: boolean
         default: false
 
+# Build and upload jobs inherit this read-only grant; the write tokens
+# live on the two jobs that open PRs.
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 defaults:
   run:
@@ -323,6 +324,9 @@ jobs:
     # A pypi target does not bump the pin either — the pin tracks the Nexus
     # stack version, not the public mirror.
     if: ${{ always() && needs.resolve.outputs.update_config == 'true' && needs.python-wheel.result == 'success' && needs.cpp-wheels.result == 'success' && inputs.pypi_repo == '' && inputs.target == 'nexus' }}
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
