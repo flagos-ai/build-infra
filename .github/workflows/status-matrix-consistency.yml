@@ -19,6 +19,8 @@ name: Status Matrix Consistency
 
 on:
   push:
+    branches:
+      - main
     paths:
       - 'packaging/**/status_matrix.*.yaml'
       - 'app/*/changelogs/*.yaml'
@@ -77,7 +79,6 @@ jobs:
         if: steps.drift.outputs.stale == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
           GIT_AUTHOR_NAME: flagos-ci
           GIT_AUTHOR_EMAIL: noreply@flagos.net
           GIT_COMMITTER_NAME: flagos-ci
@@ -86,11 +87,10 @@ jobs:
           git add -A -- 'packaging/*/docs/*-verification-matrix.md' \
             'docs/content/*/application/*.md' 'app/*/*.md'
           git commit -m "chore(status-matrix): refresh generated output from its sources"
-          branch="auto/status-matrix-fix"
-          git branch -f "$branch" HEAD
-          git push --force origin "$branch"
+          branch="auto/status-matrix-fix-${GITHUB_RUN_ID}"
+          git push origin "$branch"
           if gh pr list --head "$branch" --json number -q '.[0].number' | grep -q .; then
-            echo "PR already open for $branch; force-pushed updated content"
+            echo "PR already open for $branch; pushed updated content"
           else
             body="Refresh the generated output rendered from the status matrices and the
             app changelogs.
@@ -98,7 +98,7 @@ jobs:
             A source changed on this branch but the committed output was stale. This PR
             brings the verification-matrix markdown and the app pages back in sync. No
             functional changes. Schema and refresh mechanism: docs/status-matrix.md."
-            gh pr create --base "$GITHUB_REF_NAME" --head "$branch" \
+            gh pr create --base main --head "$branch" \
               --title "chore(status-matrix): refresh generated output from its sources" \
               --body "$body"
           fi
