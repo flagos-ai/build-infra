@@ -28,7 +28,7 @@ scenarios:
       amd-rocm7.2.4:         {T: "✅", F: "✅"}
       ascend-cann9.2.1:      {T: "✅", F: "✅"}
       ascend-cann9.2.1-910c: {T: "✅", F: "✅"}
-      iluvatar-corex5.0.1:   {T: "⬜", F: "⬜"}
+      iluvatar-corex5.0.1:   {T: "✅", F: "✅"}
       thead-ppu2.1.0:        {T: "⬜", F: "—"}
       thead-ppu2.2.1:        {T: "⛔", F: "✅"}
       hygon-dtk26.04:        {T: "⬜", F: "⬜"}
