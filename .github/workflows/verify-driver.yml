@@ -41,7 +41,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  authorize:
+    # Manual triggers must be listed in .github/builders.txt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
   plan:
+    needs: authorize
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.collect.outputs.matrix }}
@@ -165,7 +173,7 @@ jobs:
           if-no-files-found: ignore
 
   record:
-    needs: [plan, verify]
+    needs: [authorize, plan, verify]
     if: ${{ always() && needs.plan.outputs.has_cells == 'true' }}
     runs-on: ubuntu-latest
     # Serialize record jobs within one app line: two runs of the same app (the
@@ -220,7 +228,7 @@ jobs:
         run: python3 scripts/verify_open_pr.py
 
   build:
-    needs: [plan, verify]
+    needs: [authorize, plan, verify]
     if: ${{ always() && needs.plan.outputs.has_cells == 'true' }}
     runs-on: ubuntu-latest
     steps:
@@ -240,7 +248,7 @@ jobs:
         run: python3 scripts/verify_dispatch_build.py --results-dir results
 
   terminate:
-    needs: [plan, record]
+    needs: [authorize, plan, record]
     if: ${{ always() && needs.plan.outputs.has_cells == 'true' }}
     runs-on: ubuntu-latest
     steps:

@@ -63,7 +63,15 @@ env:
   FLAGGEMS_REPO: https://github.com/flagos-ai/FlagGems.git
 
 jobs:
+  authorize:
+    # Manual triggers must be listed in .github/builders.txt.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/check-trigger-author
+
   build:
+    needs: authorize
     runs-on: ubuntu-latest
     outputs:
       deb_name: ${{ steps.build.outputs.deb_name }}
@@ -227,7 +235,7 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: build
+    needs: [authorize, build]
     if: ${{ inputs.verify }}
     runs-on: ubuntu-latest
     strategy:
@@ -264,7 +272,7 @@ jobs:
           '
 
   publish:
-    needs: [build, verify]
+    needs: [authorize, build, verify]
     if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     steps:
