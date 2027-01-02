@@ -21,7 +21,8 @@
 # workflow writes it against each.
 #
 # Usage: release_verify_selftest.py [WORKFLOW ...]   (default: all)
-# Needs docker.
+#        release_verify_selftest.py --check
+# Needs docker (except for --check, which reads the workflow file only).
 
 import pathlib
 import re
@@ -33,6 +34,7 @@ import tempfile
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SELFTEST_WORKFLOW = 'release-verify-selftest'
 WORKFLOWS = {
     'native-deb': ('deb', 'ubuntu:24.04'),
     'native-rpm': ('rpm', 'fedora:43'),
@@ -248,6 +250,43 @@ def verify_script(workflow):
     return body.replace("'\"'\"'", "'")
 
 
+def check_workflow():
+    """Fail when the selftest workflow's path filter and matrix disagree.
+
+    The workflow only runs on a pull request that touches one of the release
+    workflows named in its `paths:` filter, so a workflow in the matrix but
+    missing from the filter silently never runs (and the reverse runs the
+    selftest for a change it cannot exercise). Both lists must also match the
+    workflows this script actually supports, so a rename cannot leave a stale
+    entry behind.
+    """
+    doc = yaml.safe_load(
+        (ROOT / f'.github/workflows/{SELFTEST_WORKFLOW}.yml').read_text())
+    # This workflow's own file is in the filter so that edits to it re-run
+    # the selftest; it is not itself a release workflow under test.
+    triggers = doc.get('on', doc.get(True))  # PyYAML reads a bare `on:` as True
+    paths = [p for p in triggers['pull_request']['paths']
+             if re.fullmatch(r'\.github/workflows/.*\.ya?ml', p)]
+    filtered = {pathlib.Path(p).stem for p in paths} - {SELFTEST_WORKFLOW}
+    matrix = set(doc['jobs']['selftest']['strategy']['matrix']['workflow'])
+    supported = set(WORKFLOWS)
+
+    checks = (
+        ('the path filter', 'the matrix', filtered, matrix),
+        ('the matrix', 'the path filter', matrix, filtered),
+        ('the path filter', 'the selftest script', filtered, supported),
+        ('the selftest script', 'the path filter', supported, filtered),
+    )
+    problems = [f'{lhs} names {name}, which {rhs} does not'
+                for lhs, rhs, left, right in checks
+                for name in sorted(left - right)]
+    if problems:
+        sys.exit('release-verify-selftest.yml is inconsistent:\n  '
+                 + '\n  '.join(problems))
+    print(f'OK: path filter, matrix and script agree on {len(supported)} workflows: '
+          + ' '.join(sorted(supported)))
+
+
 def main(selected):
     failures = 0
     work = pathlib.Path(tempfile.mkdtemp(prefix='verify-selftest-'))
@@ -291,6 +330,9 @@ def main(selected):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--check']:
+        check_workflow()
+        sys.exit(0)
     names = sys.argv[1:] or list(WORKFLOWS)
     unknown = [n for n in names if n not in WORKFLOWS]
     if unknown:

@@ -23,7 +23,6 @@ on:
     paths:
       - '.github/workflows/native-deb.yml'
       - '.github/workflows/native-rpm.yml'
-      - '.github/workflows/noarch-rpm.yml'
       - '.github/workflows/flagcx-rpm.yml'
       - '.github/workflows/release-verify-selftest.yml'
       - 'scripts/release_verify_selftest.py'
@@ -36,6 +35,18 @@ permissions:
   contents: read
 
 jobs:
+  # The path filter and the matrix below must name the same set of release
+  # workflows; the guard fails the pull request when they drift apart.
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check path filter against matrix
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || pip install -q pyyaml
+          python3 scripts/release_verify_selftest.py --check
+
   selftest:
     runs-on: ubuntu-latest
     strategy:
