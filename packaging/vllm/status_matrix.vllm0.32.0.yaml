@@ -36,7 +36,7 @@ scenarios:
       metax-maca3.10.1.11:   {T: "✅", F: "✅"}
       mthreads-musa5.3.0:    {T: "✅", F: "✅"}
       tsingmicro-tsm5.6.3:   {T: "❌", F: "❌"}
-      nvidia-cuda13.0.3:     {T: "⬜", F: "⬜"}
+      nvidia-cuda13.0.3:     {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "⬜", F: "⬜"}
       ascend-cann9.0.0-910c: {T: "⬜", F: "⬜"}
       enflame-tops1.9.29:    {T: "⬜", F: "⬜"}
