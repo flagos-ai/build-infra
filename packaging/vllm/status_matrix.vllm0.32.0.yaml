@@ -39,7 +39,7 @@ scenarios:
       nvidia-cuda13.0.3:     {T: "✅", F: "✅"}
       ascend-cann9.0.0:      {T: "❌", F: "✅"}
       ascend-cann9.0.0-910c: {T: "❌", F: "✅"}
-      enflame-tops1.9.29:    {T: "⬜", F: "⬜"}
+      enflame-tops1.9.29:    {T: "✅", F: "✅"}
       evas-e200-0.2.6.65:    {T: "⬜", F: "⬜"}
       iluvatar-corex4.5.0:   {T: "⬜", F: "⬜"}
       hygon-dtk26.10:        {T: "⬜", F: "⬜"}
