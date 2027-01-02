@@ -48,3 +48,14 @@ file, not this site.
 - **[verl]({{< relref "verl" >}})** — the fork-source RL-training wheel, one
   `py3-none-any` for all backends, with megatron-core + vllm riding on the
   runtime's existing matrix.
+- **[Torch-FL]({{< relref "torch-fl" >}})** — the per-backend device-plugin
+  wheel, built in upstream's own CI image and ABI-locked to vendor torch.
+- **[FlagGems-vllm]({{< relref "flaggems-vllm" >}})** — the pure-Python
+  operator companion to vllm-plugin-FL and its static-version lane rule.
+- **[FlagOS-Compressor]({{< relref "flagos-compressor" >}})** — the
+  checkpoint/quantization tool's manual, tag-driven release wheel.
+- **[FlashAttention]({{< relref "flash-attn" >}})** — the only self-built
+  nvidia deps_app wheel, ABI-locked to the runtime's torch.
+- **[TransformerEngine (amd)]({{< relref "transformer-engine-amd" >}})** —
+  the RDNA3 source build, its AOTriton image pass, and the gfx1100 runtime
+  boundaries.

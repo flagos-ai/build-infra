@@ -43,3 +43,13 @@ FlagOS 构建与打包方式背后的设计决策——*为什么*某个 wheel �
   后缀，以及零 sgl-kernel 路线。
 - **[verl]({{< relref "verl" >}})** —— fork 源码的 RL 训练 wheel，一个
   `py3-none-any` 通吃全后端，megatron-core + vllm 搭在 runtime 既有矩阵上。
+- **[Torch-FL]({{< relref "torch-fl" >}})** —— per-backend 设备插件 wheel，
+  在上游自己的 CI 镜像内构建并 ABI 锁定 vendor torch。
+- **[FlagGems-vllm]({{< relref "flaggems-vllm" >}})** —— vllm-plugin-FL 的
+  纯 Python 算子伴侣及其静态版本三线规则。
+- **[FlagOS-Compressor]({{< relref "flagos-compressor" >}})** —— 检查点/
+  量化工具的手动、tag 驱动 release wheel。
+- **[FlashAttention]({{< relref "flash-attn" >}})** —— 唯一自建的 NVIDIA
+  deps_app wheel，ABI 锁定 runtime 的 torch。
+- **[TransformerEngine (amd)]({{< relref "transformer-engine-amd" >}})** ——
+  RDNA3 源码构建、AOTriton image 阶段和 gfx1100 运行期边界。
