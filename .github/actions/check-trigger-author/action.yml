@@ -21,12 +21,13 @@ description: |-
   (github-actions[bot], i.e. a dispatch authenticated as the repo
   GITHUB_TOKEN) is allowed so self-healing re-dispatch loops work.
 
+  The caller must have already checked out the repository: this action
+  reads .github/builders.txt from the workspace and performs no checkout
+  of its own.
+
 runs:
   using: composite
   steps:
-    - name: Checkout repo
-      uses: actions/checkout@v7
-
     - name: Check trigger author
       shell: bash
       run: |
@@ -41,6 +42,10 @@ runs:
         if [[ "$actor" == "github-actions[bot]" ]]; then
           echo "Repo automation (github-actions[bot]) — skipping authorization"
           exit 0
+        fi
+        if [[ ! -f .github/builders.txt ]]; then
+          echo "::error::.github/builders.txt not found; the caller must check out the repository before using this action"
+          exit 1
         fi
         if ! grep -Fxq "$actor" .github/builders.txt; then
           echo "::error::$actor is not authorized to trigger this workflow"
